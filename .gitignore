@@ -1,0 +1,35 @@
+/docs
+/dms_backend-UAT
+/dms_ui
+
+# Dependencies / virtualenvs
+node_modules/
+myenv/
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets / credentials
+.env
+.env.*
+!.env.example
+test_accounts*.json
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Generated drafts
+ai-layer/tools/tools.draft.yaml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

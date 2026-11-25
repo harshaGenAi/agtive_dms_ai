@@ -1,0 +1,567 @@
+{
+ "shapes": {
+  "Tile": "{label:str, count:int, change_pct:float, pct_of_total:float}",
+  "Settings": "{platform_name:str, session_timeout_minutes:int, file_upload_size_limit_mb:int, default_list_page_size:int, default_language:str, log_retention_days:int, maintenance_mode:bool, allow_registration:bool}",
+  "Engagement": "{content_id:uuid, view_count:int, like_count:int, share_count:int, download_count:int, liked:bool|null, saved:bool|null}",
+  "Comment": "{comment_id:uuid, content_id:uuid, parent_comment_id:uuid|null, user_id:uuid, user_name:str|null, comment_text:str, like_count:int, is_edited:bool, created_at:datetime, updated_at:datetime, replies:[@Comment]}",
+  "BuildVersion": "{build_version_id:int, version_number:str, notes:str|null, is_active:bool, created_at:datetime, updated_at:datetime}",
+  "ContentFaqNested": "{question:str, answer:str, sort_order:int, faq_id:uuid, content_id:uuid|null, crop_id:str|null, zone_id:str|null, language_id:str|null, faq_category_id:str|null, status_id:str, created_by:uuid|null, created_by_name:str|null, updated_by:uuid|null, published_at:datetime|null, published_by:uuid|null}",
+  "ContentCommon": "content_id:uuid, content_type_id:str, article_type:str|null, title:str, sub_title:str|null, description:str|null, image_url:str|null, slug:str|null, meta_title:str|null, meta_description:str|null, preview_url:str|null, author_id:uuid|null, author_name:str|null, language_id:str|null, language_name:str|null, view_count:int, like_count:int, share_count:int, download_count:int, published_at:datetime|null, created_at:datetime, visibility:str, tags:[{name:str, tag_id:uuid, created_at:datetime}], category:{name:str, category_id:uuid}|null, crops:[{crop_id:str, name:str}], blog_detail:{key_takeaway:str|null, reading_time_minutes:int|null, crop_category:str|null, content_id:uuid}|null, knowledge_detail:{key_takeaway:str|null, reading_time_minutes:int|null, content_id:uuid}|null, video_detail:{video_url:str|null, thumbnail_url:str|null, duration_seconds:int|null, content_id:uuid}|null, overview_items:[{property_name:str, property_value:str, sort_order:int, item_id:uuid}], faqs:[@ContentFaqNested], documents:[{file_name:str, file_url:str, file_size_kb:int|null, document_id:uuid, uploaded_at:datetime}], comment_count:int, is_liked_by_me:bool|null, is_saved_by_me:bool|null",
+  "ContentPublic": "{@ContentCommon fields} (reader view: no status/tenant/audit/targets/regions; is_liked_by_me/is_saved_by_me null when anonymous; title/description replaced by published translation when ?lang= matches)",
+  "ContentFull": "{@ContentCommon fields plus: status_id:str, tenant_id:uuid|null, published_by:uuid|null, scheduled_at:datetime|null, expires_at:datetime|null, is_active:bool, is_deleted:bool, created_by:uuid|null, updated_by:uuid|null, updated_at:datetime, targets:[{target_id:uuid, user_type_id:str|null, custom_segment_id:uuid|null}], regions:[{zone_id:str}]}",
+  "Faq": "{question:str, answer:str, sort_order:int, faq_id:uuid, content_id:uuid|null, crop_id:str|null, zone_id:str|null, language_id:str|null, faq_category_id:str|null, status_id:str, created_by:uuid|null, created_by_name:str|null, updated_by:uuid|null, published_at:datetime|null, published_by:uuid|null}",
+  "Country": "{country_id:str, name:str, iso_code:str, status_id:str, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime}",
+  "State": "{state_id:str, name:str, country_id:str, status_id:str, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime}",
+  "District": "{district_id:str, name:str, state_id:str, status_id:str, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime, in_use:bool, state_name:str|null, zone_id:int|null, zone_name:str|null, division_id:int|null, division_name:str|null}",
+  "Mandal": "{mandal_id:str, name:str, district_id:str, status_id:str, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime}",
+  "Village": "{village_id:str, name:str, mandal_id:str, pincode_id:str|null, status_id:str, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime}",
+  "Pincode": "{pincode_id:str, code:str, district_id:str|null, mandal_id:str|null, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime, village_names:str (comma-joined)}",
+  "Zone": "{zone_id:str, name:str, state_id:str|null, state_name:str|null, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime}",
+  "CustomZone": "{custom_zone_id:int, zone_code:str|null, name:str, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime, state_ids:[str], state_names:[str], created_by:str|null, created_by_name:str|null, district_count:int, mandal_count:int, village_count:int}",
+  "Division": "{division_id:int, division_code:str|null, name:str, state_id:str, state_name:str|null, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime, created_by:str|null, created_by_name:str|null, mandal_ids:[str], district_count:int, mandal_count:int, village_count:int, district_mandals:object {district_name:[mandal_id]}}",
+  "Territory": "{territory_id:int, territory_code:str|null, name:str, state_id:str, zone_id:str|null, custom_zone_id:int|null, district_id:str|null, pincode_id:str|null, division_id:int|null, level:str, parent_territory_id:int|null, created_by:str|null, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime, state_name:str|null, district_name:str|null, zone_name:str|null, pincode_code:str|null, division_name:str|null, division_ids:[int], division_names:[str], custom_zone_name:str|null, district_ids:[str], district_names:[str], mandal_ids:[str], mandal_names:[str], district_mandals:object {district_name:[mandal_id]}, district_count:int, mandal_count:int, village_count:int, selected_village_ids:[str], selected_village_names:[str], selected_village_count:int, dealers:[{dealer_id:str, dealer_name:str, dealer_code:str}], dealer:{dealer_id:str, dealer_name:str, dealer_code:str}|null, status:\"Assigned\"|\"Unassigned\", sub_dealer_count:int, retailer_count:int, created_by_name:str|null}",
+  "PartnerDirectory": "{partner_directory_id:int, partner_id:str|null, name:str, db_host:str, db_port:int, db_name:str, db_user:str, secret_provider:str, status:str, partner_synced:str, total_schemas:int, created_by:str|null, updated_by:str|null, created_at:datetime|null, updated_at:datetime|null} (secret_ref never exposed)",
+  "TransLang": "{language_code:str, language_name:str, total:int, pending:int, machine_translated:int, failed:int, approved:int, is_published:bool, published_at:datetime|null, can_publish:bool, has_unpublished_changes:bool}",
+  "TransDetail": "{content_id:uuid (faq_id:uuid for FAQ rows), content_type_id:str, title:str, status_id:str, language:@TransLang, published:{title:str|null, description:str|null} (FAQ: {question, answer})|null, fields:[{translation_id:int, field_name:str, label:str, is_critical:bool, english:str, translated_text:str|null, status:str, reviewed_by:str|null, reviewed_at:datetime|null, updated_at:datetime}]}",
+  "TransRow": "{translation_id:int, field_name:str, language_code:str, english:str, translated_text:str|null, status:str, reviewed_by:str|null, reviewed_at:datetime|null, updated_at:datetime}",
+  "Product": "{sku_id:str, item_code, name, category_id, subcategory_id, child_category_id, brand_id, brand_name, series_name, product_type, item_form, manufacturer_name, marketing_company, crop_id, target_crops, pack_size_id, uom_id, sales_uom_id, status_id, sap_material_code, hsn_code, standard_price:float|null, ceiling_price:float|null, selling_price:float|null, gst_code, gst_percentage:float|null, pricing_metadata, actual_weight/volumetric_weight/length/breadth/height:float|null, image_url, document_url, document_urls, image_urls, lifestyle_image_urls, infographic_urls, video_urls, short_description, long_description, problem_statement, key_features, composition, storage_guidelines, region_suitability, limitations, safety_measures, compatibility, application_method, application_stage, dosage, usage_instructions, pests_diseases, regulatory_approvals, disclaimer, farmer_address, share_percentage:float|null, parent_id, catalog_source, approval_status, brand_auth_document_url, agency_credentials_document_url, feature_products:bool, feature_products_order, percentage_offer:float|null, offer_from:str|null, offer_to:str|null, smart_forming:bool, featured_product, feature_order, offer_percentage, smart_farming, featuredProduct, featureOrder, offerPercentage, offerFrom, offerTo, smartFarming, is_published:bool, is_active:bool, is_archived:bool, created_at:str|null, updated_at:str|null} (other untyped fields are nullable columns of the partner's product table)"
+ },
+ "rows": {
+  "GET /api/v1/admin/user-activity/summary": {
+   "o": "data:{window_minutes:int, total_active:int, total_change_pct:float, tiles:{dealers:@Tile, sub_dealers:@Tile, retailers:@Tile, end_users:@Tile}, by_type:[{type:\"End Users\"|\"Sub Dealers\"|\"Dealers\"|\"Retailers\", count:int}]}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/user-activity/trend": {
+   "o": "data:{range:str, points:[{captured_at:datetime, total_active:int, dealers:int, sub_dealers:int, retailers:int, end_users:int}]}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/user-activity/geography": {
+   "o": "data:{group_by:\"state\"|\"city\", data:[{group:str, active_users:int, pct_of_total:float}], total:int, withoutLocation:int}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/user-activity/live": {
+   "o": "data:{data:[{session_id:str, user_id:str, user_name:str, user_type:str (dealer/sub_dealer/retailer/end_user bucket), city:str|null, state:str|null, login_location:str|null, registered_city:str|null, registered_state:str|null, last_active_at:datetime, status:\"Online\"|\"Active\", device:str|null, ip_address:str|null}], total:int} (inner data/total, not envelope total)",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/stats": {
+   "o": "data:{total_users:int, active_users:int, admin_count:int, super_admin_count:int, db_status:str}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/settings": {
+   "o": "data:@Settings",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/settings": {
+   "o": "data:{settings:@Settings, updated_by:str}",
+   "c": "exact"
+  },
+  "DELETE /api/v1/content/blogs/{content_id}": {
+   "o": "data:{message:str}",
+   "c": "exact"
+  },
+  "POST /api/v1/content/{content_id}/engagements/view": {
+   "o": "data:@Engagement (liked and saved null)",
+   "c": "exact",
+   "an": "Anonymous allowed (optional login); logged-in user's repeat view not counted again."
+  },
+  "POST /api/v1/content/{content_id}/engagements/download": {
+   "o": "data:@Engagement (liked and saved null)",
+   "c": "exact",
+   "an": "Anonymous allowed (optional login)."
+  },
+  "POST /api/v1/content/{content_id}/engagements/share": {
+   "o": "data:@Engagement (liked and saved null)",
+   "c": "exact",
+   "an": "Anonymous allowed (optional login)."
+  },
+  "POST /api/v1/content/{content_id}/engagements/like": {
+   "o": "data:@Engagement (liked:true, saved null)",
+   "c": "exact",
+   "an": "Acts on caller's own like; one like per user."
+  },
+  "DELETE /api/v1/content/{content_id}/engagements/like": {
+   "o": "data:@Engagement (liked:false, saved null)",
+   "c": "exact",
+   "an": "Acts on caller's own like only."
+  },
+  "GET /api/v1/content/engagements/saved": {
+   "o": "data:[@ContentPublic], total:int",
+   "c": "exact",
+   "an": "Service filters to the caller's own saved items."
+  },
+  "POST /api/v1/content/{content_id}/engagements/save": {
+   "o": "data:@Engagement (saved:true, liked null)",
+   "c": "exact",
+   "an": "Acts on caller's own bookmark."
+  },
+  "DELETE /api/v1/content/{content_id}/engagements/save": {
+   "o": "data:@Engagement (saved:false, liked null)",
+   "c": "exact",
+   "an": "Acts on caller's own bookmark only."
+  },
+  "GET /api/v1/content/{content_id}/comments": {
+   "o": "data:[@Comment] (top-level comments, replies nested)",
+   "c": "exact",
+   "an": "Public read; 404 if content missing.",
+   "af": "Public: no auth dependency on this route; callable without login. Any visitor can read comments."
+  },
+  "POST /api/v1/content/{content_id}/comments": {
+   "o": "data:@Comment (replies empty, 201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/content/comments/{comment_id}": {
+   "o": "data:@Comment",
+   "c": "exact",
+   "an": "Author-only: 403 unless comment belongs to caller."
+  },
+  "DELETE /api/v1/content/comments/{comment_id}": {
+   "o": "data:{message:str}",
+   "c": "exact",
+   "an": "Author or Admin/Platform Admin/Super Admin only."
+  },
+  "GET /api/v1/admin/build-version": {
+   "o": "data:[@BuildVersion], total:int",
+   "c": "exact",
+   "p": "Lists recorded frontend build versions, with optional search.",
+   "af": "Public: no auth dependency on this route; callable without login. Not restricted at all (file note says auth removed on purpose)."
+  },
+  "GET /api/v1/admin/build-version/latest": {
+   "o": "data:@BuildVersion|null (null if none recorded)",
+   "c": "exact",
+   "p": "Gets the most recent active frontend build version, i.e. what is currently deployed.",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "POST /api/v1/admin/build-version": {
+   "o": "data:@BuildVersion (201)",
+   "c": "exact",
+   "p": "Records a new frontend build version number with optional notes.",
+   "af": "Public: no auth dependency on this route; callable without login. Anyone can create a build version (no auth on POST)."
+  },
+  "PUT /api/v1/admin/build-version/{build_version_id}": {
+   "o": "data:@BuildVersion",
+   "c": "exact",
+   "p": "Edits a build version's number, notes or active flag.",
+   "af": "Public: no auth dependency on this route; callable without login. Anyone can update a build version (no auth on PUT)."
+  },
+  "GET /api/v1/content": {
+   "o": "data:[@ContentFull | @ContentPublic], total:int",
+   "c": "exact",
+   "an": "Super Admin and Partner Admin get @ContentFull (Partner only own rows); everyone else/anonymous get @ContentPublic, PUBLISHED+active only."
+  },
+  "GET /api/v1/content/languages": {
+   "o": "data:[{language_id:str, name:str}]",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. Public reference data (explicit in docstring)."
+  },
+  "GET /api/v1/content/segments": {
+   "o": "data:[{name:str, segment_id:uuid, created_at:datetime}]",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. Public reference data."
+  },
+  "GET /api/v1/content/categories": {
+   "o": "data:[{name:str, category_id:uuid}]",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. Public reference data."
+  },
+  "GET /api/v1/content/{content_id}": {
+   "o": "data:@ContentFull | @ContentPublic",
+   "c": "exact",
+   "an": "Optional login. Super Admin (or Partner Admin's own item) gets full; others only PUBLISHED, reader view. Any id works."
+  },
+  "POST /api/v1/content": {
+   "o": "data:@ContentFull (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/content/{content_id}": {
+   "o": "data:@ContentFull",
+   "c": "exact",
+   "an": "Partner Admin limited to own content still in CREATED status."
+  },
+  "PATCH /api/v1/content/{content_id}/availability": {
+   "o": "data:{content_id:uuid, is_active:bool}",
+   "c": "exact"
+  },
+  "POST /api/v1/content/{content_id}/publish": {
+   "o": "data:@ContentFull",
+   "c": "exact"
+  },
+  "DELETE /api/v1/content/{content_id}/documents/{document_id}": {
+   "o": "data:{message:str}",
+   "c": "exact",
+   "an": "Partner Admin limited to own content in CREATED status."
+  },
+  "GET /api/v1/admin/country": {
+   "o": "data:[@Country], total:int",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. Geography master list is open."
+  },
+  "GET /api/v1/admin/country/{country_id}": {
+   "o": "data:@Country",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "POST /api/v1/admin/country": {
+   "o": "data:@Country (201)",
+   "c": "exact",
+   "an": "Guard is READ_ROLES (includes Partner Admin), not the admin-only list."
+  },
+  "PUT /api/v1/admin/country/{country_id}": {
+   "o": "data:@Country",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/custom-zone": {
+   "o": "data:[@CustomZone], total:int",
+   "c": "exact",
+   "an": "bind_geo_owner scopes Partner callers to their own zones."
+  },
+  "GET /api/v1/admin/custom-zone/{custom_zone_id}": {
+   "o": "data:@CustomZone",
+   "c": "exact",
+   "an": "Partner callers see only their own rows."
+  },
+  "POST /api/v1/admin/custom-zone": {
+   "o": "data:@CustomZone (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/custom-zone/{custom_zone_id}": {
+   "o": "data:@CustomZone",
+   "c": "exact"
+  },
+  "DELETE /api/v1/admin/custom-zone/{custom_zone_id}": {
+   "o": "data:{message:str}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/district": {
+   "o": "data:[@District], total:int",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "GET /api/v1/admin/district/{district_id}": {
+   "o": "data:@District",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "POST /api/v1/admin/district": {
+   "o": "data:@District (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/district/{district_id}": {
+   "o": "data:@District",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/division": {
+   "o": "data:[@Division], total:int",
+   "c": "exact",
+   "an": "bind_geo_owner scopes Partner callers to own divisions."
+  },
+  "POST /api/v1/admin/division/coverage": {
+   "o": "data:{dealers:int, retailers:int, farmers:int}",
+   "c": "exact",
+   "p": "Estimates how many active dealers, retailers and farmers fall inside the selected mandals while creating or editing a division."
+  },
+  "GET /api/v1/admin/division/{division_id}": {
+   "o": "data:@Division",
+   "c": "exact"
+  },
+  "POST /api/v1/admin/division": {
+   "o": "data:@Division (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/division/{division_id}": {
+   "o": "data:@Division",
+   "c": "exact"
+  },
+  "DELETE /api/v1/admin/division/{division_id}": {
+   "o": "data:{message:str}",
+   "c": "exact"
+  },
+  "GET /api/v1/content/faq-categories": {
+   "o": "data:[{category_id:str, category_name:str}]",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. Public reference data."
+  },
+  "GET /api/v1/content/faqs": {
+   "o": "data:[@Faq], total:int",
+   "c": "exact",
+   "an": "Optional login. Super Admin all statuses; Partner Admin own FAQs; everyone else PUBLISHED only. Question/answer swapped for published translation if ?lang= matches."
+  },
+  "GET /api/v1/content/faqs/{faq_id}": {
+   "o": "data:@Faq",
+   "c": "exact",
+   "an": "Optional login; non-admins get only PUBLISHED. Any id works."
+  },
+  "POST /api/v1/content/faqs": {
+   "o": "data:@Faq (201; created_by_name null)",
+   "c": "exact",
+   "an": "Partner Admin FAQs start in CREATED; Super Admin's start PUBLISHED."
+  },
+  "PUT /api/v1/content/faqs/{faq_id}": {
+   "o": "data:@Faq",
+   "c": "exact",
+   "an": "Partner Admin limited to own FAQs in CREATED status."
+  },
+  "DELETE /api/v1/content/faqs/{faq_id}": {
+   "o": "data:{message:str}",
+   "c": "exact",
+   "an": "Partner Admin limited to own FAQs in CREATED status."
+  },
+  "POST /api/v1/content/faqs/{faq_id}/publish": {
+   "o": "data:@Faq",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/geography/reference-tree": {
+   "o": "data:[{id:str, name:str, districtCount:int, mandalCount:int, villageCount:int, districts:[{id:str, name:str, mandals:[{id:str, name:str, villages:[{id:str, name:str, pincode:str|null}]}]}], mandals?:[{id:str, name:str, districtId:str, districtName:str}], villages?:[{id:str, name:str, pincode:str|null, mandalId:str, mandalName:str, districtId:str, districtName:str}]}] (mandals/villages only when state_id passed; 404 if that state not found)",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. READ_ROLES is defined in the file but never applied."
+  },
+  "GET /api/v1/admin/geography/state-summary": {
+   "o": "data:[{id:str, name:str, districtCount:int, mandalCount:int, villageCount:int}]",
+   "c": "exact",
+   "p": "Lists every state with its district, mandal and village counts for the geography reference screen.",
+   "af": "Public: no auth dependency on this route; callable without login. READ_ROLES defined but never applied."
+  },
+  "GET /api/v1/admin/mandal": {
+   "o": "data:[@Mandal + district_name:str|null], total:int",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "GET /api/v1/admin/mandal/{mandal_id}": {
+   "o": "data:@Mandal",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "POST /api/v1/admin/mandal": {
+   "o": "data:@Mandal (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/mandal/{mandal_id}": {
+   "o": "data:@Mandal",
+   "c": "exact"
+  },
+  "POST /api/v1/partner-directory": {
+   "o": "data:@PartnerDirectory (201)",
+   "c": "exact"
+  },
+  "GET /api/v1/partner-directory": {
+   "o": "data:[@PartnerDirectory], total:int",
+   "c": "exact"
+  },
+  "GET /api/v1/partner-directory/available": {
+   "o": "data:[@PartnerDirectory]",
+   "c": "exact"
+  },
+  "POST /api/v1/partner-directory/provision-schema/{partner_id}": {
+   "o": "data:@PartnerDirectory",
+   "c": "exact"
+  },
+  "POST /api/v1/partner-directory/sync-schema/{partner_id}": {
+   "o": "data:{tables:[{table:str, created:bool, columns_added:[str], columns_dropped:[str], orphaned_columns:[str]}], procedures:{count:int, names:[str]}, lookup_data:object {schema.table:int}, loyalty_qr:object {schema:str} (free-form), total_schemas:int}",
+   "c": "partial"
+  },
+  "GET /api/v1/partner-directory/partners": {
+   "o": "data:[{partner_directory_id:int, partner_id:str|null, name:str, db_host:str, db_port:int, db_name:str, status:str, partner_synced:str, is_reachable:bool, reason:str, response_time_ms:int, checked_at:str|null}]",
+   "c": "exact"
+  },
+  "GET /api/v1/partner-directory/{partner_id}/products": {
+   "o": "data:[@Product], total:int",
+   "c": "partial"
+  },
+  "GET /api/v1/partner-directory/{entry_id}": {
+   "o": "data:@PartnerDirectory",
+   "c": "exact"
+  },
+  "PATCH /api/v1/partner-directory/{entry_id}": {
+   "o": "data:@PartnerDirectory",
+   "c": "exact"
+  },
+  "DELETE /api/v1/partner-directory/{entry_id}": {
+   "o": "message only (data null)",
+   "c": "exact"
+  },
+  "POST /api/v1/partner-directory/{entry_id}/check-connection": {
+   "o": "data:{partner_directory_id:int, partner_id:str|null, name:str, db_host:str, db_port:int, db_name:str, is_reachable:bool, reason:str, detail:str, response_time_ms:int, previous_status:str, status:str, status_changed:bool, checked_at:str}; message text varies by probe result",
+   "c": "exact"
+  },
+  "POST /api/v1/partner-directory/{entry_id}/retry": {
+   "o": "data:@PartnerDirectory",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/pincode": {
+   "o": "data:[@Pincode], total:int",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "GET /api/v1/admin/pincode/{pincode_id}": {
+   "o": "data:@Pincode",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "POST /api/v1/admin/pincode": {
+   "o": "data:@Pincode (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/pincode/{pincode_id}": {
+   "o": "data:@Pincode",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/state": {
+   "o": "data:[@State], total:int",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "GET /api/v1/admin/state/{state_id}": {
+   "o": "data:@State",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "POST /api/v1/admin/state": {
+   "o": "data:@State (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/state/{state_id}": {
+   "o": "data:@State",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/territory": {
+   "o": "data:[@Territory], total:int",
+   "c": "exact",
+   "an": "bind_geo_owner/visible_to_caller scopes Partner callers to own territories."
+  },
+  "GET /api/v1/admin/territory/overview": {
+   "o": "data:{active_territories:int, total_dealers:int, total_partners:int, state_coverage:[{state_id:str, state_name:str, dealer_count:int, percentage:float}]}",
+   "c": "exact",
+   "an": "Partner callers see only own territories and network; Super Admin sees platform totals."
+  },
+  "GET /api/v1/admin/territory/top-performing": {
+   "o": "data:{items:[{territory_id:int, territory_name:str, territory_code:str|null, partners:int, orders:int, sales:float, growth_pct:float|null}], last_updated_on:str|null, period_label:str}",
+   "c": "exact"
+  },
+  "POST /api/v1/admin/territory/refresh-performance": {
+   "o": "data:{period_month:str (date), territories_updated:int}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/territory/dropdown": {
+   "o": "data:[{territory_id:int, name:str}], total:int",
+   "c": "exact",
+   "an": "visible_to_caller scopes Partner callers; partner_id/seller_id narrow to those partners' territories."
+  },
+  "GET /api/v1/admin/territory/by-pincode/{code}": {
+   "o": "data:{territory_id:int, name:str}|null (null when pincode unmapped)",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/territory/{territory_id}": {
+   "o": "data:@Territory",
+   "c": "exact",
+   "an": "visible_to_caller: Partner callers only own territories (404 otherwise)."
+  },
+  "POST /api/v1/admin/territory": {
+   "o": "data:@Territory (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/territory/{territory_id}": {
+   "o": "data:@Territory",
+   "c": "exact"
+  },
+  "POST /api/v1/admin/territory/{territory_id}/split": {
+   "o": "data:[@Territory] (one per child created, 201)",
+   "c": "exact"
+  },
+  "GET /api/v1/content/translations/languages": {
+   "o": "data:[{language_code:str, language_name:str}]",
+   "c": "exact",
+   "p": "Lists the active target languages (excluding English) available for content translation."
+  },
+  "GET /api/v1/content/translations": {
+   "o": "data:[{content_id:uuid, content_type_id:str, title:str, status_id:str, updated_at:datetime, languages:[@TransLang]}], total:int",
+   "c": "exact",
+   "p": "Lists published English content with a per-language summary of translation progress and whether it is ready to publish."
+  },
+  "GET /api/v1/content/translations/faqs": {
+   "o": "data:[{faq_id:uuid, content_type_id:str (FAQ entity type), title:str (question), status_id:str, created_at:datetime, languages:[@TransLang]}], total:int",
+   "c": "exact",
+   "p": "Lists published standalone FAQs with a per-language summary of translation progress."
+  },
+  "GET /api/v1/content/translations/faqs/{faq_id}": {
+   "o": "data:@TransDetail (faq_id variant)",
+   "c": "exact",
+   "p": "Shows one FAQ's English text next to its translation fields for a chosen language."
+  },
+  "POST /api/v1/content/translations/faqs/{faq_id}/queue": {
+   "o": "data:{entity_type:str, entity_id:str}",
+   "c": "exact",
+   "p": "Queues an FAQ for machine translation in all target languages (and starts it in the background)."
+  },
+  "POST /api/v1/content/translations/faqs/{faq_id}/{language_code}/publish": {
+   "o": "data:@TransDetail (faq_id variant, refreshed after publish)",
+   "c": "exact",
+   "p": "Publishes the approved translation of an FAQ in one language so readers see it."
+  },
+  "DELETE /api/v1/content/translations/faqs/{faq_id}/{language_code}/publish": {
+   "o": "data:@TransDetail (faq_id variant, refreshed after unpublish)",
+   "c": "exact",
+   "p": "Takes an FAQ's translation in one language off the reader side."
+  },
+  "POST /api/v1/content/translations/{content_id}/queue": {
+   "o": "data:{entity_type:str (content type id), entity_id:str}",
+   "c": "exact",
+   "p": "Queues a content item for machine translation in all target languages (and starts it in the background)."
+  },
+  "GET /api/v1/content/translations/{content_id}": {
+   "o": "data:@TransDetail",
+   "c": "exact",
+   "p": "Shows one content item's English text next to its translation fields for a chosen language."
+  },
+  "POST /api/v1/content/translations/items/{translation_id}/approve": {
+   "o": "data:@TransRow",
+   "c": "exact",
+   "p": "Approves one translated field as-is or with a corrected text; not live until published."
+  },
+  "POST /api/v1/content/translations/items/{translation_id}/retranslate": {
+   "o": "data:@TransRow",
+   "c": "exact",
+   "p": "Re-runs machine translation for one not-yet-approved translated field."
+  },
+  "POST /api/v1/content/translations/{content_id}/{language_code}/publish": {
+   "o": "data:@TransDetail (refreshed after publish)",
+   "c": "exact",
+   "p": "Publishes the approved translation of a content item in one language so readers see it."
+  },
+  "DELETE /api/v1/content/translations/{content_id}/{language_code}/publish": {
+   "o": "data:@TransDetail (refreshed after unpublish)",
+   "c": "exact",
+   "p": "Takes a content item's translation in one language off the reader side."
+  },
+  "GET /api/v1/admin/village": {
+   "o": "data:[@Village + mandal_name:str|null], total:int",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "GET /api/v1/admin/village/{village_id}": {
+   "o": "data:@Village",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login."
+  },
+  "POST /api/v1/admin/village": {
+   "o": "data:@Village (201)",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/village/{village_id}": {
+   "o": "data:@Village",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/zone": {
+   "o": "data:[@Zone] (not paginated)",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. Explicit empty dependencies list."
+  },
+  "GET /api/v1/admin/zone/{zone_id}": {
+   "o": "data:@Zone",
+   "c": "exact",
+   "af": "Public: no auth dependency on this route; callable without login. Explicit empty dependencies list."
+  },
+  "PUT /api/v1/admin/zone/{zone_id}": {
+   "o": "data:@Zone",
+   "c": "exact"
+  }
+ }
+}

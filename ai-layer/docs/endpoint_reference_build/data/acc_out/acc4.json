@@ -1,0 +1,479 @@
+{
+ "fix": {
+  "POST /api/v1/qr-codes/packaging/box [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is partner_code in the JSON body (required); no header or query option.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/packaging/unbox [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is partner_code in the JSON body (required); no header or query option.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes/packaging/{parent_qr_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes/packaging/child/{child_qr_id}/parent [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes/{qr_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes/{qr_id}/image [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/generate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is partner_code in the JSON body (required); no header or query option.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/{qr_id}/activate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/bulk-activate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "DELETE /api/v1/qr-codes/{qr_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes/{qr_id}/scans [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes/batches [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/bulk-generate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is partner_code in the JSON body (required); no header or query option.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/bulk-generate/async [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is partner_code in the JSON body (required); no header or query option.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/verify/authenticated [qr]": {
+   "access": "Not authenticated despite its name: delegates to public verify, no token check; tenant from X-Partner-Code header (defaults to 'default'); rate-limited 500/min per IP.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/scan/sale [qr]": {
+   "access": "No auth: dealerId in body is trusted as the scanner (scannerType forced to DEALER); tenant from X-Partner-Code header (defaults to 'default'); rate-limited 500/min per IP.",
+   "note": "Any caller can record a sale scan as any dealerId for any tenant."
+  },
+  "POST /api/v1/qr/packaging/box [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/packaging/unbox [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/packaging/{parent_qr_code}/children [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/packaging/{child_qr_code}/parent [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/printers [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/printers [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "PATCH /api/v1/qr/printers/{printer_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/printers/{printer_id}/rotate-secret [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/print-jobs [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/print-jobs [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/print-jobs/{job_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/dispatch [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/callback [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/validate-scan [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/reject [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/print-jobs/{job_id}/validation-status [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/{qr_code}/trace-events [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/scans/by-scanner/{scanner_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/{qr_code}/trace-events [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/{qr_code}/journey [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/{qr_code}/current-status [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/trace-event-types [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. No tenant input.",
+   "note": ""
+  },
+  "GET /api/v1/qr/{qr_code}/details [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/{qr_code}/download [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/{qr_code}/scan-history [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/{qr_code}/activate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/{qr_code}/deactivate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/{qr_code}/flag-suspicious [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/{qr_code}/clear-suspicious [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/suspicious [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/blacklist [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/counterfeit-reports [qr]": {
+   "access": "No auth: anonymous consumers may file; tenant from X-Partner-Code header (defaults to 'default'). Filing marks the QR suspicious but does not blacklist.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/counterfeit-reports [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/counterfeit-reports/{report_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "PATCH /api/v1/qr/counterfeit-reports/{report_id} [qr]": {
+   "access": "No auth: reviewer is just body reviewedBy; CONFIRMED blacklists the QR. Tenant from X-Partner-Code header (defaults to 'default').",
+   "note": "Report matched by report_id AND the supplied partner_code; any caller can review any tenant's report."
+  },
+  "GET /api/v1/qr/analytics/scans [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/analytics/geographical [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/analytics/product/{product_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/analytics/dealer/{dealer_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/analytics/funnel [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/keys/rotate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/keys [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/keys/{kid}/revoke [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/health [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. No tenant input.",
+   "note": ""
+  },
+  "GET /api/v1/qr/metrics [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/batches [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/batches [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/batches/{batch_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/batches/{batch_id}/approve [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/batches/{batch_id}/generate [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/batches/{batch_id}/serials [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr/batches/{batch_id}/download [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/batches/{batch_id}/recall [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant from X-Partner-Code header only (no query option); defaults to 'default' when missing.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr/verify [qr]": {
+   "access": "Public by design: no login; tenant from X-Partner-Code header (defaults to 'default' when missing); verify POSTs rate-limited to 500/min per IP.",
+   "note": "Scanner identity (scannerId/type) is caller-supplied in the body; lookups filtered by the supplied partner_code."
+  },
+  "GET /api/v1/qr-codes/{qr_id}/product [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/report-fake [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query (no header). Any caller can blacklist a QR immediately.",
+   "note": "Acts on the tenant named by partner_code; qr looked up by code value only."
+  },
+  "POST /api/v1/qr-codes/scan [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "POST /api/v1/qr-codes/{qr_id}/blacklist [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "DELETE /api/v1/qr-codes/{qr_id}/blacklist [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET /api/v1/qr-codes/verify/{qr_value} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. Tenant is the required partner_code query parameter (422 if missing); X-Partner-Code header is not read.",
+   "note": "Rows filtered by the partner_code the caller supplies; any caller can name any tenant."
+  },
+  "GET / [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. No tenant input.",
+   "note": ""
+  },
+  "GET /health [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends and the gateway proxies without a token. No tenant input.",
+   "note": ""
+  },
+  "GET /api/v1/referral/members/me": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller's own data only: keyed by current_user.user_id from the token; no id parameter."
+  },
+  "GET /api/v1/referral/history/me": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller's own data only: keyed by current_user.user_id from the token; no id parameter."
+  },
+  "GET /api/v1/referral/usage-history/me": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller's own data only: keyed by current_user.user_id from the token; no id parameter."
+  },
+  "GET /api/v1/referral/settings": {
+   "access": "Super Admin or Platform Admin (RoleChecker(['Super Admin']); Platform Admin is mapped to Super Admin).",
+   "note": "Global referral reward settings; not org-scoped."
+  },
+  "PUT /api/v1/referral/settings": {
+   "access": "Super Admin or Platform Admin (RoleChecker(['Super Admin']); Platform Admin is mapped to Super Admin).",
+   "note": "Global referral reward settings; not org-scoped."
+  },
+  "POST /api/v1/referral/settings/reset": {
+   "access": "Super Admin or Platform Admin (RoleChecker(['Super Admin']); Platform Admin is mapped to Super Admin).",
+   "note": "Global referral reward settings; not org-scoped."
+  },
+  "GET /api/v1/referral/expiring-points": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller's own data only: keyed by current_user.user_id from the token; no id parameter."
+  },
+  "GET /api/v1/referral/wallet-summary": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller's own data only: keyed by current_user.user_id from the token; no id parameter."
+  },
+  "GET /api/v1/referral/me": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller's own data only: keyed by current_user.user_id from the token; no id parameter."
+  },
+  "POST /api/v1/referral/apply": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller is the referee; own referral code rejected; failed attempts are limited."
+  },
+  "GET /api/v1/referral/summary/me": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Caller's own data only: keyed by current_user.user_id from the token; no id parameter."
+  },
+  "GET /api/v1/returns/audit-logs/export": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Scoped by caller org_type/org_id to returns it raised or received (DEALER, SUB_DEALER, retailer-raised, PARTNER-addressed); other org types get an empty export."
+  },
+  "GET /api/v1/returns/list-returns": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "DEALER/SUB_DEALER/RETAILER: own raised plus addressed to them; PARTNER: addressed to it; FARMER/FPO: own; any other org type (e.g. PLATFORM) is unfiltered and sees all returns."
+  },
+  "GET /api/v1/returns/export": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "DEALER/SUB_DEALER/RETAILER: own raised plus addressed to them; PARTNER: addressed to it; FARMER/FPO: own; any other org type (e.g. PLATFORM) is unfiltered and sees all returns."
+  },
+  "GET /api/v1/returns/{return_id}/export": {
+   "access": "Any logged-in user (get_current_user); no role check.",
+   "note": "Allowed only for the requester org (from_entity_id and requester_type match) or the addressed approver org; otherwise 403 Access denied."
+  },
+  "DELETE /api/v1/admin/roles/{role_id}": {
+   "access": "Roles by role_id (RoleIdChecker): Super Admin R001, Partner Admin R002, Dealer R003, Sub-Dealer Admin R008, Retailer Admin R308. Platform Admin is not auto-mapped.",
+   "note": "PLATFORM org: any role except Super Admin; others: only own org's custom roles (same org_type and org_id), else 403/404; roles in use blocked."
+  },
+  "GET /api/v1/admin/roles/modules": {
+   "access": "Any logged-in user (get_current_user).",
+   "note": "Lists the global module catalogue (search/skip/limit only); not org filtered."
+  },
+  "DELETE /api/v1/admin/roles/modules/{module_id}": {
+   "access": "Roles by role_id (RoleIdChecker): Super Admin R001, Partner Admin R002, Dealer R003, Sub-Dealer Admin R008, Retailer Admin R308. Platform Admin is not auto-mapped.",
+   "note": "Global catalogue entry; no org check, so any of these org-level admins can delete it. Also soft-deletes child modules and their permissions."
+  },
+  "DELETE /api/v1/admin/roles/actions/{action_id}": {
+   "access": "Roles by role_id (RoleIdChecker): Super Admin R001, Partner Admin R002, Dealer R003, Sub-Dealer Admin R008, Retailer Admin R308. Platform Admin is not auto-mapped.",
+   "note": "Global catalogue entry; no org check, so any of these org-level admins can delete it."
+  },
+  "DELETE /api/v1/admin/roles/permissions/{permission_id}": {
+   "access": "Roles by role_id (RoleIdChecker): Super Admin R001, Partner Admin R002, Dealer R003, Sub-Dealer Admin R008, Retailer Admin R308. Platform Admin is not auto-mapped.",
+   "note": "Global catalogue entry; no org check, so any of these org-level admins can delete it."
+  },
+  "PUT /api/v1/users/{user_id}/reset-password": {
+   "access": "Roles by role_id (RoleIdChecker): Super Admin R001, Partner Admin R002, Dealer R003, Sub-Dealer Admin R008, Retailer Admin R308. Platform Admin is not auto-mapped.",
+   "note": "PLATFORM-org admin: any user; other admins only users with the same org_type and org_id, else 403."
+  },
+  "GET /api/v1/users/end-users/{type_name}/count-by-org": {
+   "access": "Any logged-in user (get_current_user).",
+   "note": "Any org_id works (required query); no caller org filter. Counts non-deleted users of that type name in that org."
+  },
+  "PUT /api/v1/users/end-users/{type_name}/{user_id}": {
+   "access": "Super Admin, Platform Admin or Admin (by role name), or any logged-in user acting on their own user_id; otherwise 403.",
+   "note": "Admins any user_id; others own user_id only; type_name in path is not checked against the target. Self-service cannot change login mobile/email."
+  },
+  "PUT /api/v1/users/end-users/{type_name}/{user_id}/land/{land_id}": {
+   "access": "Super Admin, Platform Admin or Admin (by role name), or any logged-in user acting on their own user_id; otherwise 403.",
+   "note": "Admins any user_id; others own user_id only; type_name in path is not checked against the target."
+  },
+  "DELETE /api/v1/users/end-users/{type_name}/{user_id}/land/{land_id}": {
+   "access": "Super Admin, Platform Admin or Admin (by role name), or any logged-in user acting on their own user_id; otherwise 403.",
+   "note": "Admins any user_id; others own user_id only; type_name in path is not checked against the target."
+  },
+  "DELETE /api/v1/users/end-users/{type_name}/{user_id}/crop/{crop_id}": {
+   "access": "Super Admin, Platform Admin or Admin (by role name), or any logged-in user acting on their own user_id; otherwise 403.",
+   "note": "Admins any user_id; others own user_id only; type_name in path is not checked against the target."
+  },
+  "PUT /api/v1/users/me/sensitive": {
+   "access": "Any logged-in user (get_current_user); also needs OTP(s) for mobile, email or bank changes.",
+   "note": "Updates only the caller's own record."
+  },
+  "GET /api/v1/users/me/documents/{document_id}/download": {
+   "access": "Any logged-in user (get_current_user).",
+   "note": "Document looked up by caller's user_id and document_id; another user's document returns 404."
+  },
+  "DELETE /api/v1/users/me/documents/{document_id}": {
+   "access": "Any logged-in user (get_current_user).",
+   "note": "Document looked up by caller's user_id and document_id; another user's document returns 404."
+  },
+  "GET /api/v1/users": {
+   "access": "Any logged-in user (get_current_user); no role gate; scoping is in the helper.",
+   "note": "Non-platform callers forced to own org, except purpose=fpo (org_type FPO, org_id as passed) and INFLUENCER asking FARMER (org_id as passed); caller excluded."
+  },
+  "GET /api/v1/users/export": {
+   "access": "Any logged-in user (get_current_user); no role gate.",
+   "note": "Same scoping as the list: non-platform callers forced to own org, except INFLUENCER asking org_type=FARMER (any org_id); caller excluded when org filter applies."
+  },
+  "GET /api/v1/users/audit-logs/export": {
+   "access": "Any logged-in user (get_current_user); no role gate.",
+   "note": "Same as list: non-platform callers see only actions by actors in their own org_type/org_id; platform callers see all."
+  },
+  "POST /api/v1/wishlist/share": {
+   "access": "Any logged-in user (get_current_user).",
+   "note": "Returns or creates a share token for the caller's own wishlist only; reactivates a disabled share."
+  }
+ },
+ "ok": [
+  "GET /api/v1/public/product/{qr_value} [qr]",
+  "POST /api/v1/admin/analytics/export",
+  "GET /api/v1/returns/partner/{partner_id}/category-coverage",
+  "GET /api/v1/returns/dealer/{dealer_id}/category-coverage",
+  "GET /api/v1/returns/products",
+  "GET /api/v1/reviews/products/{sku_id}",
+  "POST /api/v1/reviews/upload-photo",
+  "GET /api/v1/admin/roles/permissions",
+  "GET /api/v1/admin/roles/actions",
+  "GET /api/v1/admin/roles",
+  "GET /api/v1/support/tickets/lookups",
+  "POST /api/v1/support/tickets/upload-photo",
+  "GET /api/v1/support/contact",
+  "GET /api/v1/users/portal-user",
+  "GET /api/v1/users/{user_id}",
+  "GET /api/v1/users/user-types/dropdown",
+  "PATCH /api/v1/users/end-users/{type_name}/{user_id}/status",
+  "GET /api/v1/users/me",
+  "PATCH /api/v1/users/me/status",
+  "GET /api/v1/users/status-dropdown",
+  "GET /api/v1/users/reporting-managers/dropdown",
+  "GET /api/v1/users/summary",
+  "GET /api/v1/users/audit-logs",
+  "GET /api/v1/users/teams/dropdown",
+  "GET /api/v1/wishlist/shared/{token}"
+ ]
+}

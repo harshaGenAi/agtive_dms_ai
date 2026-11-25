@@ -1,0 +1,299 @@
+{
+ "fix": {
+  "GET /api/v1/non-partner-products": {
+   "access": "Any logged-in user. Super Admin, Platform Admin, Admin and Partner Admin see all dealers' rows; every other role needs an org_id (else 403) and sees only rows whose parent_id equals its org_id.",
+   "note": "non-viewers scoped to own org_id; viewers see all"
+  },
+  "POST /api/v1/non-partner-products/{sku_id}/comments": {
+   "access": "Any logged-in user. Non-reviewers need an org_id (else 403) and can comment only on rows whose parent_id is their org_id; Super Admin, Platform Admin, Admin may comment on any id.",
+   "note": "non-reviewers limited to own org_id rows (404 otherwise); reviewers any id (Partner Admin is not a reviewer here)"
+  },
+  "DELETE /api/v1/non-partner-products/{sku_id}": {
+   "access": "Roles Dealer, Dealer Admin (RoleChecker), and the caller must have an org_id (else 403).",
+   "note": "Only own request (parent_id == caller org_id, else 404) and only while Pending Review"
+  },
+  "POST /api/v1/public/registration/verify-email-otp": {
+   "access": "Public: no login, and no rate limit on this route (only send-email-otp is limited).",
+   "note": "OTP checked against the supplied email; no ownership"
+  },
+  "GET /api/v1/public/registration/upload-limit": {
+   "access": "Public: no login, no rate limit; returns the max upload size setting.",
+   "note": ""
+  },
+  "GET /api/v1/public/registration/check-mobile": {
+   "access": "Public: no login and no rate limit (unlike check-identity); reveals whether a mobile number is already registered.",
+   "note": ""
+  },
+  "GET /api/v1/public/registration/track/{application_id}": {
+   "access": "Public: no login, no rate limit; anyone who knows an application_id sees the applicant's approval timeline.",
+   "note": "Lookup by application_id only; no ownership check"
+  },
+  "GET /api/v1/dealers/sub-dealer-summary": {
+   "access": "Any logged-in user (get_current_user); no role or org check.",
+   "note": "Any parent_dealer_id works; handler passes no caller to the service, so no scoping"
+  },
+  "GET /api/v1/dealers/network-map/entities": {
+   "access": "Any logged-in user. Partner-org callers are forced to their own partner_id; every other caller may pass partner_id or leave it unset to see all partners.",
+   "note": "Partner-org: own network only; others unscoped, optional partner_id"
+  },
+  "GET /api/v1/dealers/{dealer_id}/documents/{document_type}/view": {
+   "access": "get_document_user (Bearer token or document session cookie), then can_view: allowed if platform admin (platform role or org_type PLATFORM) or dealer_id is in the caller's network.",
+   "note": "Partner: whole network; Dealer/Sub-Dealer: self+descendants; Retailer: self. No Partner Admin bypass on this route"
+  },
+  "HEAD /api/v1/dealers/{dealer_id}/documents/{document_type}/view": {
+   "access": "get_document_user (Bearer token or document session cookie), then can_view: allowed if platform admin (platform role or org_type PLATFORM) or dealer_id is in the caller's network.",
+   "note": "Partner: whole network; Dealer/Sub-Dealer: self+descendants; Retailer: self. No Partner Admin bypass on this route"
+  },
+  "DELETE /api/v1/dealers/{dealer_id}": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin (ADMIN_AND_SUPER).",
+   "note": "Any dealer_id works; no partner ownership check, even for Partner Admin"
+  },
+  "GET /api/v1/dealers": {
+   "access": "Any logged-in user (get_current_user); results scoped by org type in handler.",
+   "note": "Partner-org callers: own partner network; Dealer/Sub-Dealer: own descendants; Retailer, platform and others unscoped"
+  },
+  "GET /api/v1/dealers/export": {
+   "access": "Any logged-in user (get_current_user), scoped like the list.",
+   "note": "Partner-org: own partner network; Dealer/Sub-Dealer: own descendants; others unscoped"
+  },
+  "GET /api/v1/dealers/applications": {
+   "access": "Any logged-in user (get_current_user); no role or org check.",
+   "note": "Unscoped: lists all pending and soft-deleted dealers platform-wide, with full dealer fields"
+  },
+  "GET /api/v1/dealers/{dealer_id}": {
+   "access": "Any logged-in user (get_current_user); no ownership or role check.",
+   "note": "Any dealer_id works; response includes pan_number and bank_facilities_data (no Aadhaar field seen)"
+  },
+  "GET /api/v1/debit-notes/{debit_note_id}/export": {
+   "access": "Any logged-in user passes the route; non-PLATFORM org users need an org_id (else 403); service allows only the receiving or issuing organization of that debit note, else 403.",
+   "note": "Receiver: dealer_id+requester_type match caller org; issuer: partner_id+parent_type match. PLATFORM users get 403"
+  },
+  "GET /api/v1/indents/my-parents": {
+   "access": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER, RETAILER or PARTNER.",
+   "note": "DEALER: its partners; SUB_DEALER/RETAILER: own APPROVED parent mappings; PARTNER gets an empty list"
+  },
+  "GET /api/v1/indents/list-indents": {
+   "access": "Any logged-in user; no role check. Scoped by org type: DEALER, SUB_DEALER, RETAILER, FPO and PARTNER see only their own or addressed indents; any other org type (e.g. PLATFORM staff) is unscoped.",
+   "note": "Org types without a branch (PLATFORM, FARMER, etc.) see every indent"
+  },
+  "GET /api/v1/indents/export": {
+   "access": "Any logged-in user; same scoping as list-indents: DEALER, SUB_DEALER, RETAILER, FPO, PARTNER limited to own or addressed indents; any other org type is unscoped.",
+   "note": "Org types without a branch (e.g. PLATFORM) export every indent"
+  },
+  "GET /api/v1/indents/analytics/export": {
+   "access": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER or RETAILER.",
+   "note": "Scoped to caller's own raised indents; same scope helper as /analytics"
+  },
+  "GET /api/v1/indents/export-indent/{indent_id}": {
+   "access": "Any logged-in user passes the route; service returns 403 unless caller is the requester, the addressed approver or the owning partner (reuses get_indent check).",
+   "note": "Requester, addressed approver or owning partner only; 403 otherwise"
+  },
+  "POST /api/v1/indents/create-indent": {
+   "access": "Any logged-in user passes the route. Non-manual: DEALER, SUB_DEALER, RETAILER only (PARTNER gets 400, others 403). Manual orders (manual_order with dealer_id) allowed for PARTNER, DEALER, SUB_DEALER.",
+   "note": "Manual order: any Dealer/Sub-Dealer/Retailer/FPO target, no relationship check; non-manual dealer_id may be any same-tier entity, unchecked"
+  },
+  "POST /api/v1/indents/create-bulk-indent": {
+   "access": "Any logged-in user passes the route; handler returns 403 unless org type is SUB_DEALER or RETAILER.",
+   "note": "Requester is the caller; each entry parent_id is not checked against the caller's approved parents"
+  },
+  "DELETE /api/v1/indents/cancel-indent/{indent_id}": {
+   "access": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER, RETAILER, PARTNER or FPO.",
+   "note": "Own indents only (dealer_id and requester_type must match caller, else 403)"
+  },
+  "GET /api/v1/influencer/dashboard/export": {
+   "access": "Only users whose org_type is INFLUENCER (_require_influencer, else 403), who must also have an influencer profile (else 404).",
+   "note": "Data limited to the caller's own influencer_id"
+  },
+  "GET /api/v1/influencer/notifications/unread-count": {
+   "access": "Only users whose org_type is INFLUENCER (_require_influencer, else 403).",
+   "note": "Counts only the caller's own notifications (user_id)"
+  },
+  "GET /api/v1/inventories/entity/{entity_id}/stock-report": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin (PARTNER_AND_ADMIN_ROLES RoleChecker).",
+   "note": "entity_id used as given, no check against caller's entity; Partner-org callers with an isolated partner database are served from that database"
+  },
+  "GET /api/v1/inventories/partner/{partner_id}/turnover": {
+   "access": "Any logged-in user (get_current_user); no role or org check.",
+   "note": "Any partner_id works; service takes no caller"
+  },
+  "GET /api/v1/inventories/dealer/{dealer_id}/turnover": {
+   "access": "Any logged-in user (get_current_user); no role or org check.",
+   "note": "Any dealer_id works; service takes no caller"
+  },
+  "GET /api/v1/inventories/warehouse/{warehouse_id}/products": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin (PARTNER_AND_ADMIN_ROLES).",
+   "note": "warehouse_id used as given, no check against caller's entity; Partner-org callers with an isolated database are read from it"
+  },
+  "POST /api/v1/inventories/transfer": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin (PARTNER_AND_ADMIN_ROLES).",
+   "note": "from/to warehouse ids passed as given to the stored procedure; no warehouse ownership check in code"
+  },
+  "GET /api/v1/inventories/warehouse/{warehouse_id}/product/{sku_id}/batches": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin (PARTNER_AND_ADMIN_ROLES).",
+   "note": "warehouse_id used as given, no check against caller's entity; Partner-org callers with an isolated database are read from it"
+  },
+  "GET /api/v1/inventories/warehouse/{warehouse_id}/product/{sku_id}/batches/all": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin (PARTNER_AND_ADMIN_ROLES).",
+   "note": "warehouse_id used as given, no check against caller's entity; Partner-org callers with an isolated database are read from it"
+  },
+  "GET /api/v1/inventories/entity/{entity_id}/export": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin (PARTNER_AND_ADMIN_ROLES).",
+   "note": "stock-report uses path entity_id as given; critical-alerts, aging, adjustments, transfers, audit-logs force non-PLATFORM callers to their own org_id"
+  },
+  "GET /api/v1/inventories/analytics/export": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin, Influencer (INVENTORY_ANALYTICS_ROLES).",
+   "note": "PLATFORM: optional entity_id or all; PARTNER/DEALER/SUB_DEALER: own entity plus downstream (other entity_id 403); RETAILER: self; others empty"
+  },
+  "POST /api/v1/inventories/adjustment": {
+   "access": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Dealer, Dealer Admin, Sub-Dealer (also spelled Sub Dealer), Sub-Dealer Admin, Retailer, Retailer Admin (PARTNER_AND_ADMIN_ROLES).",
+   "note": "warehouse_id used as given; no warehouse ownership check; Partner-org callers with an isolated database write to it"
+  },
+  "GET /api/v1/loyalty/audit-logs [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant.",
+   "note": "Rows limited to the X-Partner-Code tenant; no per-user filter"
+  },
+  "GET /api/v1/loyalty/audit-logs/{audit_id} [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant.",
+   "note": "Any audit_id within the X-Partner-Code tenant"
+  },
+  "POST /api/v1/coupons/validate [loyalty]": {
+   "access": "No login: no JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry). X-Partner-Code (else X-Tenant-Id) picks tenant; defaults to dms_partner_001 when both missing.",
+   "note": "code and actorId from body used as given; no caller identity check"
+  },
+  "POST /api/v1/coupons/lock [loyalty]": {
+   "access": "No login: no JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry). X-Partner-Code (else X-Tenant-Id) picks tenant; defaults to dms_partner_001 when both missing.",
+   "note": "code and actorId from body used as given; locks the coupon for that actor, no caller identity check"
+  },
+  "GET /api/v1/coupons/me [loyalty]": {
+   "access": "No login: no JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry). X-Partner-Code (else X-Tenant-Id) picks tenant; defaults to dms_partner_001 when both missing.",
+   "note": "Any actorId works; returns that actor's ISSUED/LOCKED coupons plus unassigned ones (actor_id NULL) in the tenant"
+  },
+  "GET /api/v1/admin/gl-feed [loyalty]": {
+   "access": "Middleware loyalty_contract_auth_guard (GET /api/v1/admin/): Bearer JWT (AUTH_JWT_SECRET) with role FINANCE_CONTROLLER, LM or INTERNAL, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant, defaults to dms_partner_001.",
+   "note": "Whole tenant ledger feed; optional date filter"
+  },
+  "GET /api/v1/admin/metrics [loyalty]": {
+   "access": "Middleware loyalty_contract_auth_guard: Bearer JWT with role INTERNAL or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant, defaults to dms_partner_001.",
+   "note": "Tenant-wide counts only"
+  },
+  "POST /api/v1/loyalty/redeem/quote [loyalty]": {
+   "access": "No login: no JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry). X-Partner-Code (else X-Tenant-Id) picks tenant; defaults to dms_partner_001 when both missing.",
+   "note": "actorType/actorId from body used as given; reserves points for any actor"
+  },
+  "POST /api/v1/loyalty/coupons/issue [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant. X-User-Id header only recorded in audit log.",
+   "note": "member_id from body used as given; no caller identity check"
+  },
+  "POST /api/v1/loyalty/coupons/validate [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant.",
+   "note": "member_id from body used as given; no caller identity check"
+  },
+  "POST /api/v1/loyalty/coupons/redeem [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant.",
+   "note": "member_id from body used as given; no caller identity check"
+  },
+  "GET /api/v1/loyalty/members [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant.",
+   "note": "Lists members of the X-Partner-Code tenant only (max 100 rows)"
+  },
+  "GET /api/v1/loyalty/members/lookup [loyalty]": {
+   "access": "No login: no JWT or role check. Tenant comes from the partner_id query parameter, not a header.",
+   "note": "Any dealer_id (reference id) works within the partner_id tenant"
+  },
+  "GET /api/v1/loyalty/members/{member_id} [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant.",
+   "note": "Any member_id works within the X-Partner-Code tenant"
+  },
+  "GET /api/v1/loyalty/members/{member_id}/balance [loyalty]": {
+   "access": "No login: no JWT or role check (not in CONTRACT_ROLE_POLICIES, so the middleware passes it). X-Partner-Code header required (422 if missing) and trusted as tenant.",
+   "note": "Any member_id works within the X-Partner-Code tenant"
+  }
+ },
+ "ok": [
+  "DELETE /api/v1/inventories/warehouses-management/assignments/{assignment_id}",
+  "GET /api/v1/admin/health [loyalty]",
+  "GET /api/v1/admin/influencers/export",
+  "GET /api/v1/brand-requests",
+  "GET /api/v1/brand-requests/rejection-reasons",
+  "GET /api/v1/brand-requests/{request_id}",
+  "GET /api/v1/campaigns [loyalty]",
+  "GET /api/v1/campaigns/{campaign_id} [loyalty]",
+  "GET /api/v1/campaigns/{campaign_id}/performance [loyalty]",
+  "GET /api/v1/coupons [loyalty]",
+  "GET /api/v1/coupons/influencer/{influencer_id}/attribution [loyalty]",
+  "GET /api/v1/dealer/approvals/list",
+  "GET /api/v1/dealer/parent-mapping-requests/parent-pending",
+  "GET /api/v1/dealers/audit-logs",
+  "GET /api/v1/dealers/bulk-upload/template",
+  "GET /api/v1/dealers/check-license",
+  "GET /api/v1/dealers/license-types",
+  "GET /api/v1/dealers/linkable",
+  "GET /api/v1/dealers/network-users",
+  "GET /api/v1/indents/analytics",
+  "GET /api/v1/indents/child-products",
+  "GET /api/v1/indents/get-indent/{indent_id}",
+  "GET /api/v1/indents/my-children",
+  "GET /api/v1/indents/parent-products",
+  "GET /api/v1/inventories/warehouses-management/assignments",
+  "GET /api/v1/inventories/warehouses-management/assignments/{assignment_id}",
+  "GET /api/v1/inventories/warehouses-management/{warehouse_id}",
+  "GET /api/v1/loyalty/analytics/liability [loyalty]",
+  "GET /api/v1/loyalty/analytics/members [loyalty]",
+  "GET /api/v1/loyalty/analytics/overview [loyalty]",
+  "GET /api/v1/loyalty/analytics/roi [loyalty]",
+  "GET /api/v1/loyalty/analytics/summary [loyalty]",
+  "GET /api/v1/loyalty/balance [loyalty]",
+  "GET /api/v1/loyalty/coupons/campaigns [loyalty]",
+  "GET /api/v1/loyalty/coupons/members/{member_id} [loyalty]",
+  "GET /api/v1/loyalty/ledger [loyalty]",
+  "GET /api/v1/loyalty/members/lookup/memberships [loyalty]",
+  "GET /api/v1/loyalty/members/lookup/summary [loyalty]",
+  "GET /api/v1/loyalty/members/{member_id}/tier [loyalty]",
+  "GET /api/v1/loyalty/rules [loyalty]",
+  "GET /api/v1/non-partner-products/bulk-upload/template",
+  "GET /api/v1/non-partner-products/{sku_id}",
+  "GET /api/v1/non-partner-products/{sku_id}/comments",
+  "GET /api/v1/non-partner-products/{sku_id}/history",
+  "GET /api/v1/public/registration/categories",
+  "GET /api/v1/public/registration/check-identity",
+  "GET /api/v1/public/registration/check-license",
+  "GET /api/v1/public/registration/dealers",
+  "GET /api/v1/public/registration/license-types",
+  "GET /api/v1/public/registration/partners",
+  "GET /api/v1/public/registration/sub-dealers",
+  "GET /api/v1/rewards/catalog [loyalty]",
+  "GET /api/v1/rewards/redemptions [loyalty]",
+  "GET /api/v1/rewards/redemptions/{redemption_id} [loyalty]",
+  "PATCH /api/v1/dealers/{dealer_id}/credit-limit",
+  "PATCH /api/v1/dealers/{dealer_id}/self",
+  "PATCH /api/v1/inventories/warehouses-management/{warehouse_id}/toggle-status",
+  "PATCH /api/v1/loyalty/coupons/campaigns/{campaign_id} [loyalty]",
+  "POST /api/v1/brand-requests/upload-document",
+  "POST /api/v1/dealer/approvals/submit/{dealer_id}",
+  "POST /api/v1/dealer/approvals/{request_id}/resubmit",
+  "POST /api/v1/dealer/parent-mapping-requests/{mapping_request_id}/approve",
+  "POST /api/v1/dealer/parent-mapping-requests/{mapping_request_id}/reject",
+  "POST /api/v1/dealers/upload-document",
+  "POST /api/v1/dealers/upload-image",
+  "POST /api/v1/indents/fpo-checkout",
+  "POST /api/v1/indents/fpo-checkout/preview",
+  "POST /api/v1/inventories/warehouses-management/assignments",
+  "POST /api/v1/loyalty/coupons/campaigns [loyalty]",
+  "POST /api/v1/loyalty/coupons/campaigns/{campaign_id}/activate [loyalty]",
+  "POST /api/v1/loyalty/coupons/campaigns/{campaign_id}/end [loyalty]",
+  "POST /api/v1/loyalty/coupons/campaigns/{campaign_id}/pause [loyalty]",
+  "POST /api/v1/loyalty/coupons/redemptions/reprice [loyalty]",
+  "POST /api/v1/public/registration/register",
+  "POST /api/v1/public/registration/send-email-otp",
+  "POST /api/v1/users/me/fpo-join-request",
+  "POST /api/v1/users/me/new-fpo-request",
+  "PUT /api/v1/dealers/{dealer_id}",
+  "PUT /api/v1/indents/dealer-accept/{indent_id}",
+  "PUT /api/v1/indents/partial-approve/{indent_id}",
+  "PUT /api/v1/indents/reject-indent/{indent_id}",
+  "PUT /api/v1/indents/respond-indent/{indent_id}",
+  "PUT /api/v1/indents/update-indent/{indent_id}",
+  "PUT /api/v1/inventories/warehouses-management/assignments/{assignment_id}",
+  "PUT /api/v1/inventories/warehouses-management/{warehouse_id}"
+ ]
+}

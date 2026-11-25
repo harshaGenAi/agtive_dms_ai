@@ -1,0 +1,548 @@
+{
+ "shapes": {
+  "Review": "{reviewId:str, orderId:str, orderItemId:str, skuId:str, buyerUserId:str, buyerName:str|null, sellerType:str, sellerDealerId:str|null, sellerPartnerId:str|null, sellerId:str|null, rating:float|null, reviewText:str|null, photoUrls:[str], createdAt:isoDatetime|null, updatedAt:isoDatetime|null}",
+  "Crop": "{cropId:str, cropName:str, cropCategoryId:str|null, cropCategoryName:str|null, scientificName:str|null, growingSeason:str|null, description:str|null, isActive:bool, createdAt:datetime|null, updatedAt:datetime|null}",
+  "QRBatchRow": "{batch_id:int, partner_code:str, batch_name:str, batch_description:str|null, qr_type:str, quantity_requested:int, quantity_generated:int, product_id:str|null, inventory_batch_id:str|null, serial_prefix:str|null, qr_data_template:object (free-form), generation_status:str, progress_percent:decimal, requested_at:datetime, started_at:datetime|null, completed_at:datetime|null, zip_file_url:str|null, csv_file_url:str|null, requested_by:str|null, error_message:str|null, approved_by:str|null, approved_at:datetime|null, factory_indent_id:str|null, created_at:datetime, updated_at:datetime}",
+  "QRMasterRow": "{qr_id:int, partner_code:str, qr_code_value:str, qr_code_hash:str, qr_type:str, product_id:str|null, batch_id:str|null, activity_id:str|null, serial_number:str|null, qr_data:object (free-form, may be encrypted {ct,v}), qr_image_url:str|null, generation_batch_id:int|null, generated_by:str|null, generated_at:datetime, status:str, activated_at:datetime|null, activated_by:str|null, activation_location:hex str|null, expiry_date:date|null, max_scans:int|null, current_scan_count:int, first_scan_at:datetime|null, last_scan_at:datetime|null, deactivated_at:datetime|null, deactivation_reason:str|null, is_suspicious:bool, suspicious_reason:str|null, created_at:datetime, updated_at:datetime}",
+  "QRPrinterRow": "{printer_id:str, partner_code:str, printer_name:str, plant_id:str, printer_type:str|null, ip_address:str|null, location:str|null, client_id:str|null, client_secret_hash:str|null, status:str, metadata:object (free-form), created_at:datetime, updated_at:datetime}",
+  "QRPrintJobRow": "{job_id:str, partner_code:str, batch_id:int, printer_id:str, requested_by:str, approved_by:str, validated_by:str|null, status:str, serial_count:int, printed_count:int, failed_count:int, validated_count:int, dispatched_at:datetime|null, completed_at:datetime|null, validator_notes:str|null, metadata:object (free-form), created_at:datetime, updated_at:datetime}",
+  "QRPrintJobSerialRow": "{job_serial_id:int, job_id:str, partner_code:str, qr_id:int|null, qr_code_value:str, print_status:str, callback_error:str|null, printed_at:datetime|null, validated_at:datetime|null, created_at:datetime}",
+  "QRTraceEventRow": "{event_id:uuid, trace_key:str, trace_level:str, event_type:str, at:datetime, location_name:str|null, location_geo:str|null, org_id:str|null, org_name:str|null, actor:str|null, doc_ref:str|null, notes:str|null, metadata:object (free-form)}",
+  "QRScanRow": "{scan_id:int, qr_id:int|null, qr_code_value:str, scanned_by_type:str|null, scanned_by_id:str|null, scanned_by_name:str|null, scanned_by_mobile:str|null, scan_latitude:decimal|null, scan_longitude:decimal|null, scan_location:hex str|null, scan_address:str|null, scan_city:str|null, scan_state:str|null, scan_district:str|null, scan_pincode:str|null, device_info:object|null, verification_status:str|null, verification_message:str|null, distance_from_last_scan_km:decimal|null, time_since_last_scan_hours:decimal|null, is_suspicious:bool, alert_triggered:bool, alert_type:str|null, scanned_at:datetime, created_at:datetime}",
+  "QRCounterfeitReportRow": "{report_id:uuid, partner_code:str, qr_code_value:str, qr_id:int|null, reported_by:str|null, reporter_type:str|null, reporter_name:str|null, reporter_mobile:str|null, reason:str, description:str|null, evidence_urls:[str]|null, location_name:str|null, location_geo:str|null, status:\"PENDING\"|\"INVESTIGATING\"|\"CONFIRMED\"|\"REJECTED\", resolution_notes:str|null, reviewed_by:str|null, reviewed_at:datetime|null, created_at:datetime, updated_at:datetime}",
+  "QRSigningKeyRow": "{key_id:str, partner_code:str, key_version:str, status:str, valid_from:date, valid_until:date|null, revoked_at:datetime|null, created_at:datetime}",
+  "QRPackChild": "{relation_id:int, relation_type:str, packed_at:datetime, qr_id:int, qr_code_value:str, qr_type:str, product_id:str|null, batch_id:str|null, serial_number:str|null, status:str}",
+  "QRPackTree": "{parent_qr_id:int, parent_qr_code_value:str, relation_type:str|null, child_count:int, children:[@QRPackChild]}",
+  "QRPackParent": "{relation_id:int, relation_type:str, packed_at:datetime, parent_qr_id:int, parent_qr_code_value:str, parent_qr_type:str, parent_status:str}",
+  "QRVerifyData": "{verified:bool, verificationStatus:\"GENUINE\"|\"SUSPICIOUS\"|\"EXPIRED\"|\"COUNTERFEIT\"|\"DEACTIVATED\"|str, product:object (free-form: decrypted qr_data + catalogue fields + packaging{parent,child_count,children}; {} when invalid/blacklisted), batch:{batchNumber:str|null, manufactureDate:str|null, expiryDate:str|null, daysToExpiry:int|null, expiringSoon:bool, expired:bool}, qrCode:str|null, productId:str|null, batchId:str|null, serialNumber:str|null, status:str|null, alert:{triggered:bool, type:str|null, severity:str|null, message:str|null, raisedAt:datetime|null}, scanHistory:{firstScannedAt:datetime|null, lastScannedAt:datetime|null, totalScans:int|null, createdAt:datetime|null, generatedAt:datetime|null, verifiedAt:datetime|null}, scanMetrics:{distanceFromLastScanKm:decimal|null, timeSinceLastScanHours:decimal|null, isSuspicious:bool, alertTriggered:bool, alertType:str|null, scannedAt:datetime|null, scanCity:str|null, scanState:str|null}, failureReason:{code:str, label:str, detail:str}|null, support:{partnerName:str|null, phone:str|null, email:str|null}, warnings:[str], message:str|null}"
+ },
+ "rows": {
+  "GET /health": {
+   "o": "raw JSON (no envelope): {service:\"campaign\", status:\"ok\"}",
+   "c": "exact",
+   "p": "Liveness check for the campaign service.",
+   "af": "Public: no login check; unauthenticated health probe."
+  },
+  "GET /api/v1/notifications": {
+   "o": "{code,status,message,data:[{notification_id:str, source:\"CAMPAIGN\"|\"ORDER\"|\"INDENT\"|\"ACTIVITY\", type:str, title:str, message:str, is_read:bool, created_at:datetime}], total:int}",
+   "c": "exact",
+   "an": "service filters to caller's own user_id (plus influencer broadcasts if INFLUENCER)",
+   "af": "Any logged-in user (get_current_user via _svc dependency)."
+  },
+  "PATCH /api/v1/notifications/{source}/{notification_id}/read": {
+   "o": "{code,status,message,data:{success:true, message?:str (only for ACTIVITY source when activity is COMPLETED and caller never marked attendance: \"Activity is completed\")}}",
+   "c": "exact",
+   "an": "update scoped to caller's user_id; 404 if not theirs",
+   "af": "Any logged-in user (get_current_user via _svc dependency)."
+  },
+  "GET /api/v1/audit-logs/filters": {
+   "o": "{code,status,message,data:{entity_types:[str], actions:[str], statuses:[str], entity_type_options:[{value:str,label:str}], action_options:[{value:str,label:str}]}}",
+   "c": "exact"
+  },
+  "GET /api/v1/audit-logs": {
+   "o": "{code,status,message,data:[{log_id:uuid, created_at:datetime, user_id:uuid, user_name:str|null, user_email:str|null, user_avatar_url:str|null, user_role:str|null, user_org_type:str|null, user_org_id:str|null, action:str, status:str (default \"SUCCESS\"), http_method:str|null, endpoint:str|null, entity_type:str|null, entity_id:str|null, entity_name:str|null, target_user_id:uuid|null, target_user_name:str|null, old_value:object|null (free-form JSON, <key>_name siblings added), new_value:object|null (free-form), description:str|null, event_metadata:object|null (free-form)}], total:int}",
+   "c": "partial",
+   "an": "non-Super/Platform Admin sees only own logs (actor/org filters ignored); admins see all"
+  },
+  "GET /api/v1/documents/view": {
+   "o": "file: stored document bytes; Content-Type = stored type (inline for pdf/jpeg/png/webp/gif/mp4, otherwise application/octet-stream attachment); headers Content-Disposition, Cache-Control no-store, X-Content-Type-Options nosniff",
+   "c": "exact",
+   "af": "Any logged-in user: Bearer token or document session cookie (get_document_user -> get_current_user); then caller must be allowed to see the file's owner (platform admin always).",
+   "an": "access.can_view checks file owner (dealer/partner/user/campaign/onboarding scope); 403 otherwise"
+  },
+  "HEAD /api/v1/documents/view": {
+   "o": "no body: HTTP 200 with Cache-Control no-store (existence check only)",
+   "c": "exact",
+   "af": "Any logged-in user: Bearer token or document session cookie (get_document_user -> get_current_user); then caller must be allowed to see the file's owner (platform admin always).",
+   "an": "access.can_view checks file owner (dealer/partner/user/campaign/onboarding scope); 403 otherwise"
+  },
+  "GET /api/v1/documents/view/{ref}": {
+   "o": "file: stored document bytes; Content-Type = stored type (inline for pdf/jpeg/png/webp/gif/mp4, otherwise application/octet-stream attachment); headers Content-Disposition, Cache-Control no-store, X-Content-Type-Options nosniff",
+   "c": "exact",
+   "af": "Any logged-in user: Bearer token or document session cookie (get_document_user -> get_current_user); then caller must be allowed to see the file's owner (platform admin always).",
+   "an": "access.can_view checks file owner (dealer/partner/user/campaign/onboarding scope); 403 otherwise"
+  },
+  "HEAD /api/v1/documents/view/{ref}": {
+   "o": "no body: HTTP 200 with Cache-Control no-store (existence check only)",
+   "c": "exact",
+   "af": "Any logged-in user: Bearer token or document session cookie (get_document_user -> get_current_user); then caller must be allowed to see the file's owner (platform admin always).",
+   "an": "access.can_view checks file owner (dealer/partner/user/campaign/onboarding scope); 403 otherwise"
+  },
+  "GET /api/v1/documents/{document_id}/view": {
+   "o": "file: product PDF bytes (content-type from storage, inline if application/pdf), same headers as other document views",
+   "c": "exact",
+   "af": "Any logged-in user: Bearer token or document session cookie (get_document_user -> get_current_user); then caller must be allowed to see the file's owner (platform admin always).",
+   "an": "access.can_view checks file owner (dealer/partner/user/campaign/onboarding scope); 403 otherwise"
+  },
+  "GET /api/v1/crops": {
+   "o": "{code,status,message,data:[@Crop], total:int}",
+   "c": "exact"
+  },
+  "GET /api/v1/crops/categories": {
+   "o": "{code,status,message,data:[{categoryId:str, categoryName:str, cropCount:int}]}",
+   "c": "exact"
+  },
+  "GET /api/v1/crops/{crop_id}": {
+   "o": "{code,status,message,data:@Crop}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "POST /api/v1/crops": {
+   "o": "{code:201,status,message,data:@Crop}",
+   "c": "exact"
+  },
+  "PUT /api/v1/crops/{crop_id}": {
+   "o": "{code,status,message,data:@Crop}",
+   "c": "exact"
+  },
+  "GET / [qr]": {
+   "o": "raw JSON (no envelope): {service:str, version:\"1.0.0\", status:\"running\", port:int}",
+   "c": "exact",
+   "p": "Root status check for the QR code service.",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /health [qr]": {
+   "o": "raw JSON (no envelope): {status:\"healthy\", service:\"qr-code-service\"}",
+   "c": "exact",
+   "p": "Health check for the QR code service.",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr-codes/alerts/{alert_id}/acknowledge [qr]": {
+   "o": "raw JSON: {message:\"Alert acknowledged successfully\", alert_id:int}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr-codes/alerts/{alert_id}/resolve [qr]": {
+   "o": "raw JSON: {message:\"Alert resolved successfully\", alert_id:int}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/alerts/statistics [qr]": {
+   "o": "raw JSON: {total_alerts:int, critical_alerts:int, high_alerts:int, medium_alerts:int, low_alerts:int, active_alerts:int, resolved_alerts:int, unique_alert_types:int}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/alerts/suspicious-scans [qr]": {
+   "o": "raw JSON list: [{scan_id:int, qr_code_value:str, scanned_at:datetime, location:{city:str|null, state:str|null}, verification_status:str|null, distance_from_last_scan_km:decimal|null, time_since_last_scan_hours:decimal|null, product_id:str|null, batch_id:str|null}]",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/analytics/scans [qr]": {
+   "o": "raw JSON list: [{period:datetime, scan_count:int, genuine_count:int, duplicate_count:int, suspicious_count:int}]",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/analytics/geographic [qr]": {
+   "o": "raw JSON list: [{state:str|null, city:str|null, district:str|null, scan_count:int, genuine_count:int, suspicious_count:int}]",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/analytics/fake-reports [qr]": {
+   "o": "raw JSON list: [{blacklist_id:int, qr_code_value:str, blacklist_reason:str|null, blacklist_description:str, evidence_urls:[str]|null, blacklisted_at:datetime, product_id:str|null, batch_id:str|null}]",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/analytics/product-journey/{qr_id} [qr]": {
+   "o": "raw JSON: {qr_id:int, qr_code_value:str, created_at:datetime, first_scan_at:datetime|null, supply_chain_journey:[{event_type:str, timestamp:datetime, location_name:str|null, location_geo:str|null, org_name:str|null, actor:str|null, notes:str|null}], scan_history:[{timestamp:datetime, location:{city:str|null, state:str|null, district:str|null}, scanned_by:str|null, status:str|null, distance_from_previous_km:decimal|null, time_since_previous_hours:decimal|null}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/analytics/batch-report/{batch_id} [qr]": {
+   "o": "raw JSON: {batch_id:int, batch_name:str, qr_type:str, quantity_requested:int, quantity_generated:int, generation_status:str, requested_at:datetime, completed_at:datetime|null, csv_file_url:str|null, statistics:{total_qr_codes:int, active_qrs:int, scanned_qrs:int, total_scans:int, genuine_scans:int, duplicate_scans:int}, qr_codes:[{qr_id:int, qr_code_value:str, status:str, scan_count:int, first_scan_at:datetime|null, last_scan_at:datetime|null}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/analytics/product-scan-history/{product_id} [qr]": {
+   "o": "raw JSON: {product_id:str, total_scans:int, page:int, page_size:int, scans:[{scan_id:int, qr_id:int, qr_code_value:str, serial_number:str|null, batch_id:str|null, scanned_at:datetime, scanned_by_type:str|null, scanned_by_name:str|null, scanned_by_mobile:str|null, location:{city:str|null, state:str|null, district:str|null}, device_info:object|null, verification_status:str|null}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/analytics/product-qr-list/{product_id} [qr]": {
+   "o": "raw JSON: {product_id:str, total:int, page:int, page_size:int, qr_codes:[{qr_id:int, qr_code_value:str, qr_type:str, serial_number:str|null, batch_id:str|null, status:str, scan_count:int, generated_at:datetime, activated_at:datetime|null, qr_image_url:str|null, parent:{relation_id:int, relation_type:str, packed_at:datetime, parent_qr_id:int, parent_qr_code_value:str, parent_qr_type:str, parent_status:str, carton_name:any|null, unit_count:any|null}|null, carton:{carton_name:any|null, unit_count:any|null, packed_count:int}|null (object only for PACKAGE_QR rows)}]}",
+   "c": "partial",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/public/product/{qr_value} [qr]": {
+   "o": "raw JSON: {qr_code_value:str, qr_type:str, status:str, product_id:str|null, product_name:str|null, batch_number:str|null, lot_number:str|null, manufacturing_date:date|null, expiry_date:date|null, unit_quantity:number|null, uom:str|null, product_details:object (free-form raw qr_data, possibly encrypted {ct,v})}",
+   "c": "partial",
+   "af": "Public consumer portal route, no login; tenant from required partner_code query."
+  },
+  "GET /api/v1/public/manufacturer/{qr_value} [qr]": {
+   "o": "raw JSON: {partner_code:str, manufacturer:str (or \"N/A\"), manufacturing_date:str (or \"N/A\"), batch_no:str (or \"N/A\")}",
+   "c": "exact",
+   "af": "Public consumer portal route, no login; tenant from required partner_code query."
+  },
+  "GET /api/v1/public/scan-history/{qr_value} [qr]": {
+   "o": "raw JSON list: [{scanned_at:datetime, location:str (\"city, state\"), status:str|null}]",
+   "c": "exact",
+   "af": "Public consumer portal route, no login; tenant from required partner_code query."
+  },
+  "POST /api/v1/qr-codes/bulk-generate/async [qr]": {
+   "o": "raw JSON: {task_id:str, batch_id:str (uuid), status:\"queued\", message:str}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/packaging/child/{child_qr_id}/parent [qr]": {
+   "o": "raw JSON (no envelope): @QRPackParent",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/{qr_id}/image [qr]": {
+   "o": "raw JSON: {qr_image_url:str|null}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr-codes/{qr_id}/activate [qr]": {
+   "o": "raw JSON: {message:\"QR code activated successfully\", qr_id:int}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "DELETE /api/v1/qr-codes/{qr_id} [qr]": {
+   "o": "raw JSON: {message:\"QR code deactivated successfully\", qr_id:int}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/batches [qr]": {
+   "o": "raw JSON list (no envelope): [@QRBatchRow]",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/batches [qr]": {
+   "o": "{success:true, data:@QRBatchRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/batches [qr]": {
+   "o": "{success:true, data:[@QRBatchRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/batches/{batch_id} [qr]": {
+   "o": "{success:true, data:@QRBatchRow + stats:{total:int, active:int, scanned:int}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/batches/{batch_id}/approve [qr]": {
+   "o": "{success:true, data:@QRBatchRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/batches/{batch_id}/generate [qr]": {
+   "o": "{success:true, data:{batch_id:int, batch_name:str, quantity_requested:int, quantity_generated:int, csv_file_url:str|null, status:\"COMPLETED\"}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/batches/{batch_id}/serials [qr]": {
+   "o": "{success:true, data:[{qr_id:int, qr_code_value:str, product_id:str|null, batch_id:str|null, serial_number:str|null, qr_image_url:str|null, status:str, current_scan_count:int, created_at:datetime}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/batches/{batch_id}/download [qr]": {
+   "o": "{success:true, data:{downloadUrl:str|null}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/batches/{batch_id}/recall [qr]": {
+   "o": "{success:true, data:{batchId:int, status:\"RECALLED\"}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/verify [qr]": {
+   "o": "{success:true, data:@QRVerifyData}. When a signed payload fails its signature, data is only {verified:false, verificationStatus:\"COUNTERFEIT\", qrCode, failureReason, support, warnings, message}.",
+   "c": "exact",
+   "af": "Public by design: no login; tenant from X-Partner-Code header, verify POSTs rate-limited to 500/min per IP."
+  },
+  "POST /api/v1/qr/verify/authenticated [qr]": {
+   "o": "same as POST /api/v1/qr/verify [qr]",
+   "c": "exact",
+   "af": "Not authenticated despite its name: delegates to public verify, no token check; tenant from X-Partner-Code header; rate-limited 500/min per IP."
+  },
+  "POST /api/v1/qr/scan/sale [qr]": {
+   "o": "same as POST /api/v1/qr/verify [qr], with data.commissionEligible:bool added (true when verificationStatus is GENUINE)",
+   "c": "exact",
+   "af": "No auth: dealerId in body is trusted as the scanner; tenant from X-Partner-Code header; rate-limited 500/min per IP."
+  },
+  "POST /api/v1/qr/packaging/box [qr]": {
+   "o": "{success:true, data:@QRPackTree}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/packaging/unbox [qr]": {
+   "o": "{success:true, data:@QRPackTree}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/packaging/{parent_qr_code}/children [qr]": {
+   "o": "{success:true, data:@QRPackTree}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/packaging/{child_qr_code}/parent [qr]": {
+   "o": "{success:true, data:@QRPackParent}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/printers [qr]": {
+   "o": "{success:true, data:@QRPrinterRow + client_secret:str (plain, shown once)}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/printers [qr]": {
+   "o": "{success:true, data:[@QRPrinterRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "PATCH /api/v1/qr/printers/{printer_id} [qr]": {
+   "o": "{success:true, data:@QRPrinterRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/printers/{printer_id}/rotate-secret [qr]": {
+   "o": "{success:true, data:@QRPrinterRow + client_secret:str (new plain secret)}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/print-jobs [qr]": {
+   "o": "{success:true, data:@QRPrintJobRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/print-jobs [qr]": {
+   "o": "{success:true, data:[@QRPrintJobRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/print-jobs/{job_id} [qr]": {
+   "o": "{success:true, data:@QRPrintJobRow + serials:[@QRPrintJobSerialRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/dispatch [qr]": {
+   "o": "{success:true, data:@QRPrintJobRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/callback [qr]": {
+   "o": "{success:true, data:@QRPrintJobRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/validate-scan [qr]": {
+   "o": "{success:true, data:@QRPrintJobRow + validatedNow:int, eventsPublished:[\"serial.scan.validated\",\"qr.activated\"]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/print-jobs/{job_id}/reject [qr]": {
+   "o": "{success:true, data:@QRPrintJobRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/print-jobs/{job_id}/validation-status [qr]": {
+   "o": "{success:true, data:@QRPrintJobRow + serialStatusCounts:[{print_status:str, count:int}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/{qr_code}/trace-events [qr]": {
+   "o": "{success:true, data:@QRTraceEventRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/scans/by-scanner/{scanner_id} [qr]": {
+   "o": "{success:true, data:{scanner_id:str, statuses:[str], page:int, page_size:int, total:int, total_pages:int, items:[{scan_id:int, qr_code_value:str, verification_status:str|null, verification_message:str|null, scanned_at:datetime, scanned_by_type:str|null, scanned_by_id:str|null, scan_city:str|null, scan_state:str|null, scan_district:str|null, scan_address:str|null, is_suspicious:bool, alert_triggered:bool, alert_type:str|null, qr_id:int|null, product_id:str|null, batch_id:str|null, serial_number:str|null, qr_status:str|null, expiry_date:date|null, product:object (free-form: platform catalogue product fields merged with decrypted qr_data)}]}}",
+   "c": "partial",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/{qr_code}/trace-events [qr]": {
+   "o": "{success:true, data:[@QRTraceEventRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/{qr_code}/journey [qr]": {
+   "o": "{success:true, data:{qrCode:str, qr:@QRMasterRow|null, product:object (free-form: decrypted qr_data + catalogue fields), packaging:{parent:@QRPackParent|null, child_count:int, children:[@QRPackChild]}, latestEvent:@QRTraceEventRow|null, currentOwner:{actor:str|null, orgId:str|null, orgName:str|null, location:str|null, locationGeo:str|null}, movementEvents:[@QRTraceEventRow], scanEvents:[@QRScanRow]}}",
+   "c": "partial",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/{qr_code}/current-status [qr]": {
+   "o": "{success:true, data:{qrCode:str, status:str|null, currentOwner:{actor:str|null, orgId:str|null, orgName:str|null, location:str|null, locationGeo:str|null}, latestEvent:@QRTraceEventRow|null, movementCount:int, scanCount:int}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/trace-event-types [qr]": {
+   "o": "{success:true, data:[str] (sorted list of allowed trace event types)}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/{qr_code}/details [qr]": {
+   "o": "{success:true, data:@QRMasterRow + product:object (free-form: decrypted qr_data + catalogue fields)}",
+   "c": "partial",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/{qr_code}/scan-history [qr]": {
+   "o": "{success:true, data:[@QRScanRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/{qr_code}/activate [qr]": {
+   "o": "{success:true, data:{qrCode:str, status:\"ACTIVE\"}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/{qr_code}/deactivate [qr]": {
+   "o": "{success:true, data:{qrCode:str, status:\"DEACTIVATED\"}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/{qr_code}/flag-suspicious [qr]": {
+   "o": "{success:true, data:{qrCode:str, isSuspicious:true}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/{qr_code}/clear-suspicious [qr]": {
+   "o": "{success:true, data:{qrCode:str, isSuspicious:false}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/suspicious [qr]": {
+   "o": "{success:true, data:[@QRMasterRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/blacklist [qr]": {
+   "o": "{success:true, data:[{qr_code_value:str, blacklist_reason:str|null, blacklist_description:str, blacklisted_at:datetime, reported_by:str|null, product_id:str|null, batch_id:str|null}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/counterfeit-reports [qr]": {
+   "o": "{success:true, data:@QRCounterfeitReportRow}",
+   "c": "exact",
+   "af": "No auth: anonymous consumers may file; tenant from X-Partner-Code header. Filing marks the QR suspicious but does not blacklist."
+  },
+  "GET /api/v1/qr/counterfeit-reports [qr]": {
+   "o": "{success:true, data:[@QRCounterfeitReportRow + product_id:str|null, batch_id:str|null, qr_status:str|null]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/counterfeit-reports/{report_id} [qr]": {
+   "o": "{success:true, data:@QRCounterfeitReportRow + product_id:str|null, batch_id:str|null, qr_status:str|null}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "PATCH /api/v1/qr/counterfeit-reports/{report_id} [qr]": {
+   "o": "{success:true, data:@QRCounterfeitReportRow (updated)}",
+   "c": "exact",
+   "af": "No auth: reviewer is just body reviewedBy; CONFIRMED blacklists the QR. No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/analytics/scans [qr]": {
+   "o": "{success:true, data:[{period:datetime, verification_status:str|null, scan_count:int}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/analytics/geographical [qr]": {
+   "o": "{success:true, data:[{state:str|null, city:str|null, district:str|null, h3Cell:str, h3Resolution:7, latitude:decimal|null, longitude:decimal|null, scanCount:int, suspiciousCount:int}]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/analytics/product/{product_id} [qr]": {
+   "o": "{success:true, data:{total_qrs:int, total_scans:int|null, active_qrs:int}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/analytics/dealer/{dealer_id} [qr]": {
+   "o": "{success:true, data:{dealerId:str, metrics:[{verification_status:str|null, scan_count:int}]}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/analytics/funnel [qr]": {
+   "o": "{success:true, data:{issued:int, activated:int, scanned:int}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/keys/rotate [qr]": {
+   "o": "{success:true, data:@QRSigningKeyRow}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/keys [qr]": {
+   "o": "{success:true, data:[@QRSigningKeyRow]}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr/keys/{kid}/revoke [qr]": {
+   "o": "{success:true, data:@QRSigningKeyRow (status REVOKED)}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr/health [qr]": {
+   "o": "{success:true, data:{status:\"healthy\", service:\"qr-code-service\"}}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "GET /api/v1/qr-codes/{qr_id}/product [qr]": {
+   "o": "raw JSON: {qr_id:int, qr_code_value:str, product_id:str|null, product_name:str|null, batch_number:str|null, lot_number:str|null, manufacturing_date:date|null, expiry_date:date|null, unit_quantity:number|null, uom:str|null, qr_data:object (free-form, possibly encrypted {ct,v})}",
+   "c": "partial",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr-codes/report-fake [qr]": {
+   "o": "raw JSON: {message:\"Fake QR code reported and blacklisted successfully\"}",
+   "c": "exact",
+   "af": "No auth: any caller can blacklist a QR immediately (sets status BLACKLISTED). No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/qr-codes/{qr_id}/blacklist [qr]": {
+   "o": "raw JSON: {message:\"QR code blacklisted successfully\", qr_id:int}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "DELETE /api/v1/qr-codes/{qr_id}/blacklist [qr]": {
+   "o": "raw JSON: {message:\"QR code removed from blacklist successfully\", qr_id:int}",
+   "c": "exact",
+   "af": "No auth in QR service: no middleware or Depends, and the gateway proxies without login. Tenant comes from caller-supplied X-Partner-Code header or partner_code query; anyone reaching it can call."
+  },
+  "POST /api/v1/referral/use-points": {
+   "o": "{code,status,message,data:{transaction_id:str, available_points:int}}. On any error the handler returns an error_response body (code 400, status false, data null) instead of raising.",
+   "c": "exact",
+   "an": "spends caller's own wallet only"
+  },
+  "POST /api/v1/referral/redeem": {
+   "o": "{code,status,message,data:{cart_id:str, points_applied:float, total_amount:float, available_points:int}}. On any error returns error_response body (code 400, status false).",
+   "c": "exact",
+   "an": "applies to caller's own active cart"
+  },
+  "POST /api/v1/reviews/order-items/{order_item_id}": {
+   "o": "{code,status,message,data:@Review}",
+   "c": "exact",
+   "an": "caller must be buyer or the influencer who placed the order"
+  },
+  "PUT /api/v1/reviews/order-items/{order_item_id}": {
+   "o": "{code,status,message,data:@Review}",
+   "c": "exact",
+   "an": "caller must be buyer or the influencer who placed the order"
+  },
+  "GET /api/v1/reviews/products/{sku_id}": {
+   "o": "{code,status,message,data:{reviews:[@Review], total:int, averageRating:float|null, reviewCount:int}}",
+   "c": "exact",
+   "af": "Public: no login required, route has no auth dependency.",
+   "an": "any sku_id works"
+  },
+  "GET /api/v1/reviews/order-items/{order_item_id}": {
+   "o": "{code,status,message,data:@Review|null (null if not yet reviewed)}",
+   "c": "exact",
+   "an": "caller must be buyer or the influencer who placed the order"
+  },
+  "GET /api/v1/wishlist": {
+   "o": "{code,status,message,data:[{wishlistId:str, addedAt:isoDatetime|null, skuId:str, name:str, brandName:str|null, imageUrl:str|null, packSizeId:any, packSizeLabel:str|null, unitPrice:number|null, finalPrice:number|null, retailerId:str|null, retailerName:str|null, retailerPriceMappingId:str|null, savedRetailerId:str|null, dealerId:str|null, dealerName:str|null, dealerPriceMappingId:str|null, savedDealerId:str|null, uomId:any, uomName:str|null, pricePer:any, priceUomId:any, priceUomName:str|null, salesUomId:any, unitPackPrice:any, unitPackUomId:any, rating:null, wishlisted:true, cartQuantity:number, isCart:bool, inStock:bool}]} ([] when empty)",
+   "c": "partial",
+   "an": "service lists caller's own wishlist only"
+  },
+  "GET /api/v1/wishlist/shared/{token}": {
+   "o": "{code,status,message,data:{ownerName:str|null (owner's first name), items:[{skuId:str, name:str, brandName:str|null, imageUrl:str|null, unitPrice:number|null, finalPrice:number|null, priceUomName:str|null}]}}",
+   "c": "partial",
+   "p": "Lets anyone with a share link see a person's shared wishlist products, without logging in.",
+   "af": "Public: no login; access is by the unguessable share token (active share, active owner)."
+  },
+  "POST /api/v1/wishlist/item": {
+   "o": "{code,status,message,data:{wishlistId:str, productId:str, wishlisted:bool, retailerId:str|null, dealerId:str|null}}",
+   "c": "exact",
+   "an": "toggles caller's own item"
+  }
+ }
+}

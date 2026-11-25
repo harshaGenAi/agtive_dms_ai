@@ -1,0 +1,547 @@
+{
+ "shapes": {
+  "IndentItem": "{item_id:str, sku_id:str, product_name:str, category:str|null, category_id:str|null (set only on get-indent), requested_qty:float|null, approved_qty:float|null, sales_qty:float|null, sales_uom_id:str|null, sales_uom_name:str|null, unit_price:float|null, gst_rate:float|null, gst_amount:float|null, dealer_price:float|null, total_amount:float|null, available_qty:number|null (set only on get-indent non-Retailer and fpo-checkout)}",
+  "Indent": "{indent_id:str, request_id:str|null, dealer_id:str, dealer_code:str|null, dealer_name:str|null, sale_order_id:str|null, order_id:str|null, partner_id:str|null, partner_name:str|null, partner_code:str|null, requester_type:str, parent_type:str|null, parent_id:str|null, parent_name:str|null, parent_code:str|null, status:str, priority:str|null, expected_delivery_date:str|null, territory:str|null, split_order:bool|null, total_qty:number, subtotal:float, gst_total:float, grand_total:float, discount_amount:float, coupon_code:str|null, points_to_redeem:int|null, redemption_id:str|null, delivery_address:object|null (stored JSON), shipment_type:str|null, warehouse_id:str|null, ship_to_id:str|null, ship_to_type:str|null, remarks:str|null, total_products:int, created_at:str|null, updated_at:str|null, approved_date:str|null (only when status Approved/Partially Approved/Completed), rejected_date:str|null (only when Rejected), items:[@IndentItem], org_type:str (=requester_type)}. Name/code/order fields (dealer_*, partner_*, parent_name/code, sale_order_id, order_id) are null unless the endpoint supplies lookups",
+  "DealerInfo": "{dealer_id:str, dealer_code:str|null, name:str|null, dealer_type:str|null, contact_person:str|null, mobile:str|null, email:str|null, gst_number:str|null, company_address:str|null, credit_limits_data:object|null (free-form), deposit_amount:float|null, approved_credit_limit:float|null, outstanding_amount:float, available_credit:float} (or {} when not found)",
+  "MappedProduct": "{sku_id:str, sku_code:str|null, product_name:str, category:str|null, uom:str|null, sale_uom_id:str|null, sale_uom_name:str|null, pack_size:float|null, content_conversion_factor:float|null, sale_conversion_factor:float|null, image_url:str|null, mrp:float|null, dealer_price:float|null, discount_percentage:float|null, min_order_qty:int|null, gst_percentage:float|null, available_qty:number|null, catalog_source:str|null}",
+  "Category": "{category_id:str, name:str, description:str|null, parent_category_id:str|null, category_type:str|null, category_image:str|null, gst_percentage:float|null, status:str, created_date:datetime, sub_category_count:int, product_count:int}",
+  "Brand": "{brand_id:str, name:str, brand_type:str|null, country:str|null (country name when id resolvable), partner_id:str|null, image_url:str|null, is_active:bool, is_deleted:bool, created_at:datetime, updated_at:datetime}",
+  "UOM": "{uom_id:str, name:str, description:str|null, uom_code:str|null, uom_category:str|null, base_uom_id:str|null, conversion_factor:number|null, sap_uom_code:str|null, is_base:bool|null, is_active:bool|null, is_system_defined:bool|null, is_deleted:bool, created_at:datetime, updated_at:datetime}",
+  "ProductAdmin": "{sku_id:str, item_code:str|null, name:str, category_id:str|null, subcategory_id:str|null, child_category_id:str|null, brand_id:str|null, brand_name:str|null, series_name:str|null, product_type:str|null, item_form:str|null, manufacturer_name:str|null, marketing_company:str|null, crop_id:str|null, target_crops:str|null, pack_size_id:str|null, uom_id:str|null, sales_uom_id:str|null, status_id:str|null, sap_material_code:str|null, hsn_code:str|null, standard_price:float|null, ceiling_price:float|null, selling_price:float|null, gst_code:str|null, gst_percentage:float|null, pricing_metadata:object|null (free-form), actual_weight:float|null, volumetric_weight:float|null, length:float|null, breadth:float|null, height:float|null, image_url:str|null, document_url:str|null, document_urls:any|null, image_urls:any|null, lifestyle_image_urls:any|null, infographic_urls:any|null, video_urls:any|null, short_description:str|null, long_description:str|null, problem_statement:str|null, key_features:str|null, composition:str|null, storage_guidelines:str|null, region_suitability:str|null, limitations:str|null, safety_measures:str|null, compatibility:str|null, application_method:str|null, application_stage:str|null, dosage:str|null, usage_instructions:str|null, pests_diseases:str|null, regulatory_approvals:str|null, disclaimer:str|null, farmer_address:str|null, share_percentage:float|null, parent_id:str|null, catalog_source:str|null, approval_status:str|null, brand_auth_document_url:str|null, agency_credentials_document_url:str|null, feature_products:bool, feature_products_order:int|null, percentage_offer:float|null, offer_from:str|null, offer_to:str|null, smart_forming:bool, featured_product:bool, feature_order:int|null, offer_percentage:float|null, smart_farming:bool, featuredProduct:bool, featureOrder:int|null, offerPercentage:float|null, offerFrom:str|null, offerTo:str|null, smartFarming:bool, is_published:bool, is_active:bool, is_archived:bool, created_at:str|null, updated_at:str|null}",
+  "PartnerProduct": "{same keys as @ProductAdmin, plus product_code:str|null, stock_quantity:int|null, stock_status:'out_of_stock'|'low'|'healthy'|null}",
+  "SeasonalWindow": "{season_id:int, seasonal_price:float|null, start_date:str|null, end_date:str|null, festival:str|null, states:[str]}",
+  "SeasonalOfferRow": "{sku_id:str, name:str, product_code:str|null, image_url:str|null, category_id:str|null, parent_id:str|null, catalog_source:str|null, standard_price:float|null, ceiling_price:float|null, selling_price:float|null, season_id:int, seasonal_price:float|null, start_date:str|null, end_date:str|null, festival:str|null, states:[str], status:'upcoming'|'active'|'expired'}",
+  "Assignment": "{assignment_id:str, warehouse_id:str, entity_type:str, entity_id:str, is_primary:bool, status:str, assigned_by:str|null, assigned_at:datetime, remarks:str|null}",
+  "WarehouseDetail": "{warehouse_id:str, name:str, location_id:str|null, address:str|null, city:str|null, state_id:str|null, state:str|null, postal_code:str|null, capacity:int|null, manager_id:str|null, manager_name:str|null, is_active:bool}",
+  "BatchRow": "{inventory_batch_id:int|str, batch_number:str, expiry_date:date|null, quantity:decimal, reserved_qty:decimal, damaged_qty:decimal, expired_qty:decimal, available_qty:decimal}",
+  "B2CCard": "{skuId:str, name:str, categoryId:str|null, brandId:str|null, brandName:str|null, cropId:str|null, targetCrops:str|null, packSizeId:str|null, packSizeLabel:str|null, standardPrice:float|null, finalPrice:float|null, imageUrl:str|null, shortDescription:str|null, parentId:str|null, featureProducts:bool, discountPercentage:float|null, offerActive:bool, retailerId:str|null, retailerName:str|null, retailerDistanceKm:float|null, rating:float|null, reviewCount:int, wishlisted:bool, cartQuantity:number, isCart:bool, availableQty:number|null, inStock:bool, pricePer:str|null, priceUomName:str|null, categoryName?:str, categoryType?:str, categoryImageUrl?:str, cropName?:str, cropCategoryId?:str, cropImageUrl?:str, partnerName?:str, dealerId?/dealerName?/dealerPriceMappingId?/dealerDistanceKm? (FPO audience only, may be null), FPO bulk-price keys (priceUomId, unitPrice, unitUomId) for FPO only}. Slim pass removes itemCode, subcategoryId, productType, itemForm, uomId, salesUomId, documentUrl, sellingPrice, gstPercentage, offerFrom, offerTo, isPublished, packSizeValue, packSizeUomId, retailerPriceMappingId and partner legal fields"
+ },
+ "rows": {
+  "GET /api/v1/indents/my-partners": {
+   "o": "{code,status,message,data}; data:[{partner_id:str, name:str, city:str|null, state:str|null, requester_name:str|null, approved_credit_limit:float|null, partner_code:str|null, available_credit:float}] ([] if caller has no dealer record)",
+   "c": "exact",
+   "an": "resolves the caller's own dealer record; lists only partners mapped to it"
+  },
+  "GET /api/v1/indents/my-parents": {
+   "o": "{code,status,message,data}; data:[{parent_id:str, parent_type:'DEALER'|'SUB_DEALER'|'PARTNER', name:str|null, dealer_code:str|null, city:str|null, state:str|null, requester_name:str|null, requester_approved_credit_limit:float|null, requester_available_credit:float|null}]. DEALER caller gets the my-partners row shape instead. PARTNER caller gets []",
+   "c": "exact",
+   "an": "only the caller's own APPROVED parent mappings",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER, RETAILER or PARTNER."
+  },
+  "GET /api/v1/indents/all-parents": {
+   "o": "{code,status,message,data}; data:[{parentId:str, parentType:str|null, name:str|null, dealerCode:str|null, partnerIds:[str], city:str|null, state:str|null, requesterName:str|null, requesterApprovedCreditLimit:float|null, requesterAvailableCredit:float|null}] (camelCase keys)",
+   "c": "exact",
+   "an": "service rejects (403) unless caller is Sub-Dealer or Retailer; lists every Dealer (and Sub-Dealer for Retailers) regardless of mapping"
+  },
+  "GET /api/v1/indents/parent-products": {
+   "o": "{code,status,message,data}; data:[@MappedProduct] (includes unpriced parent-catalog items with dealer_price null)",
+   "c": "exact",
+   "an": "products mapped by the given parent to the caller; parent_id is not checked against the caller's parents",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER, RETAILER or PARTNER (PARTNER gets [])."
+  },
+  "GET /api/v1/indents/partner-products": {
+   "o": "{code,status,message,data}; data:[@MappedProduct] (products the partner mapped and priced to the caller's org)",
+   "c": "exact",
+   "an": "filters by caller's org id as child; partner_id from query"
+  },
+  "GET /api/v1/indents/my-children": {
+   "o": "{code,status,message,data}; data:[{dealer_id:str, name:str|null, dealer_code:str|null, network_type:str|null, city:str|null, state:str|null, address_line1:str|null, address_line2:str|null, postal_code:str|null, primary_contact_name:str|null, primary_contact_mobile:str|null, approved_credit_limit:float|null}]",
+   "c": "exact",
+   "an": "only the caller's own direct or approved-mapped children",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER or SUB_DEALER."
+  },
+  "GET /api/v1/indents/child-products": {
+   "o": "{code,status,message,data}; data:[@MappedProduct]",
+   "c": "exact",
+   "an": "403 unless dealer_id is the caller's own child (direct or approved mapping)",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER or SUB_DEALER and dealer_id is one of its own children."
+  },
+  "GET /api/v1/indents/list-indents": {
+   "o": "{code,status,message,data,total:int}; data:[@Indent] (dealer_*/partner_*/parent_*/sale_order_id/order_id/sales_uom_name filled from lookups; items[].category_id and available_qty null)",
+   "c": "exact",
+   "an": "service scopes by caller's org_type/org_id (requester, addressed approver or partner)",
+   "af": "Any logged-in user; no role check, results scoped to the caller's own org."
+  },
+  "GET /api/v1/indents/indent-summary": {
+   "o": "{code,status,message,data}; data:{total:int, pending:int, partially_approved:int, pending_dealer_response:int, approved:int, rejected:int, modified:int, cancelled:int, completed:int}",
+   "c": "exact",
+   "an": "counts scoped to caller's network"
+  },
+  "GET /api/v1/indents/audit-logs": {
+   "o": "{code,status,message,data,total:int}; data:[{log_id:str, entity_id:str, action:str, action_label:str, description:str|null, performed_by:str (name or '-'), performed_by_role:str|null, created_at:str|null}]",
+   "c": "exact",
+   "an": "limited to audit rows of indents in the caller's network"
+  },
+  "GET /api/v1/indents/analytics": {
+   "o": "{code,status,message,data}; data:{summary:{total_indents:int, total_indents_change_pct:float, pending_indents:int, pending_indents_change_pct:float, approved_indents:int, approved_indents_change_pct:float, rejected_indents:int, rejected_indents_change_pct:float, indent_conversion_rate:float, indent_conversion_rate_change_pct:float}, indent_trend:[{week:str, week_start:str, indent_value:float, order_value:float}], indent_status_share:{approved:{count:int,pct:float}, pending:{count:int,pct:float}, rejected:{count:int,pct:float}}, top_indented_products:[{sku_id:str, product_name:str, quantity:float}], pending_indent_aging:[{bucket:'0-7 Days'|'7-15 Days'|'15-30 Days'|'30+ Days', count:int}]}",
+   "c": "exact",
+   "an": "scoped to caller's own raised indents",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER or RETAILER."
+  },
+  "GET /api/v1/indents/get-indent/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent plus extra keys {dealer_info:@DealerInfo, parent_info:@DealerInfo|{}, ship_to_info:@DealerInfo|{}, warehouse_info:{warehouse_id:str, name:str, location_id:str|null}|{}}; items[].category_id set, items[].available_qty set (null/absent for RETAILER callers)",
+   "c": "exact",
+   "an": "service: requester, addressed approver or owning partner only (403 otherwise)",
+   "af": "Any logged-in user passes the route; service returns 403 unless caller is the requester, the addressed approver or the owning partner."
+  },
+  "POST /api/v1/indents/create-indent": {
+   "o": "{code,status,message,data} (created); data:@Indent (manual order auto-approves; then sale_order_id/order_id are filled)",
+   "c": "exact",
+   "an": "inline: PARTNER/DEALER/SUB_DEALER may place manual orders for any Dealer/Sub-Dealer/Retailer/FPO target without relationship check",
+   "af": "Any logged-in user passes the route; non-manual indents need org type DEALER, SUB_DEALER or RETAILER (else 403); PARTNER, DEALER, SUB_DEALER can also place manual orders via dealer_id."
+  },
+  "POST /api/v1/indents/fpo-checkout/preview": {
+   "o": "{code,status,message,data}; data:{subtotal:float, coupon_discount:float, points_discount:float, gst:float, net:float, item_count:int, partial:bool, coupon_code:str|null}",
+   "c": "exact",
+   "an": "reads the caller's own active cart",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is FPO."
+  },
+  "POST /api/v1/indents/fpo-checkout": {
+   "o": "{code,status,message,data} (created); data:[@Indent] (one per partner/dealer in the cart; dealer_code/dealer_name from the FPO's own info, partner and parent names filled, items[].available_qty set)",
+   "c": "exact",
+   "an": "uses caller's own cart",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is FPO."
+  },
+  "PUT /api/v1/indents/update-indent/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent (no lookups: dealer_*/partner_name/parent_name/sale_order_id null)",
+   "c": "exact",
+   "an": "service: only the requester's own indent (403 otherwise)",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER, RETAILER, PARTNER or FPO; service also requires own indent."
+  },
+  "PUT /api/v1/indents/submit-indent/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent (no lookups)",
+   "c": "exact",
+   "an": "service: own indents only"
+  },
+  "PUT /api/v1/indents/approve-indent/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent (sale_order_id/order_id filled when the auto-created order exists)",
+   "c": "exact",
+   "an": "service: addressed approver only (403 'Access denied')"
+  },
+  "PUT /api/v1/indents/partial-approve/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent (no lookups)",
+   "c": "exact",
+   "an": "service: addressed approver only",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is PARTNER, DEALER or SUB_DEALER; service also checks it is the addressed approver."
+  },
+  "PUT /api/v1/indents/reject-indent/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent (no lookups)",
+   "c": "exact",
+   "an": "service: requester or addressed approver only",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is PARTNER, DEALER, SUB_DEALER, RETAILER or FPO; service checks party to the indent."
+  },
+  "PUT /api/v1/indents/respond-indent/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent (no lookups)",
+   "c": "exact",
+   "an": "service: addressed approver only",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is PARTNER, DEALER or SUB_DEALER."
+  },
+  "PUT /api/v1/indents/dealer-accept/{indent_id}": {
+   "o": "{code,status,message,data}; data:@Indent (no lookups)",
+   "c": "exact",
+   "an": "service: requester only",
+   "af": "Any logged-in user passes the route; handler returns 403 unless org type is DEALER, SUB_DEALER, RETAILER, PARTNER or FPO."
+  },
+  "GET /api/v1/inventories/audit-logs": {
+   "o": "{code,status,message,data,total:int}; data:[{audit_id:int|str, action_type:str, from_warehouse_name:str, to_warehouse_name:str, product_name:str|null, quantity:decimal, batch_number:str|null, performed_by_name:str, ref_id:str|null, remark:str|null, created_at:datetime}]",
+   "c": "exact",
+   "an": "scoped to caller's own org_id warehouses"
+  },
+  "GET /api/v1/inventories/entity/{entity_id}/stock-report": {
+   "o": "{code,status,message,data,total:int}; data:[{sku_id:uuid, product_name:str, category_id:str|null, category_name:str|null, brand_name:str|null, warehouse_id:str, warehouse_name:str, quantity:decimal, reserved_qty:decimal, damaged_qty:decimal, expired_qty:decimal, available_qty:decimal, inventory_status:'Out of Stock'|'Low Stock'|'Moderate Stock'|'Healthy'|'In Stock', pack_size_value:decimal|null, uom_name:str|null, uom_code:str|null, available_capacity:decimal, worst_batch_status:str|null, batch_count:int, uom:str|null, sales_uom:str|null, conversion_factor:decimal|null, sales_uom_quantity:decimal|null, available_sales_uom_quantity:decimal|null}]",
+   "c": "exact",
+   "an": "entity_id from path used as given, no ownership filter: any id works"
+  },
+  "GET /api/v1/inventories/partner/{partner_id}/turnover": {
+   "o": "{code,status,message,data}; data:{avg_inventory_value:float, cogs_estimate:float, turnover_ratio:float, quarterly_turnover:[{quarter:str, turnover_ratio:float}]}",
+   "c": "exact",
+   "an": "any id works; no ownership check"
+  },
+  "GET /api/v1/inventories/dealer/{dealer_id}/turnover": {
+   "o": "{code,status,message,data}; data:{avg_inventory_value:float, cogs_estimate:float, turnover_ratio:float, quarterly_turnover:[{quarter:str, turnover_ratio:float}]}",
+   "c": "exact",
+   "an": "any id works; no ownership check"
+  },
+  "GET /api/v1/inventories/warehouses": {
+   "o": "{code,status,message,data}; data:[{warehouse_id:str, warehouse_name:str, has_stock:bool}]",
+   "c": "exact",
+   "an": "warehouses of caller's own org_id"
+  },
+  "GET /api/v1/inventories/warehouse/{warehouse_id}/products": {
+   "o": "{code,status,message,data}; data:[{sku_id:uuid, name:str|null, available_qty:decimal, standard_price:decimal|null, batch_numbers:str|null (comma-joined)}]",
+   "c": "exact",
+   "an": "any warehouse id works; no ownership check"
+  },
+  "GET /api/v1/inventories/entity/{entity_id}/critical-alerts": {
+   "o": "{code,status,message,data,total:int}; data:[{sku_id:uuid, product_name:str|null, category_id:str|null, category_name:str|null, warehouse_id:str, warehouse_name:str, quantity:decimal, reserved_qty:decimal, damaged_qty:decimal, expired_qty:decimal, available_qty:decimal, reorder_level:decimal, batch_number:str|null, alert_type:'Out of Stock'|'Low Stock', status:'Critical'|'Warning'}]",
+   "c": "exact",
+   "an": "non-PLATFORM callers are forced to their own org_id regardless of path entity_id"
+  },
+  "GET /api/v1/inventories/entity/{entity_id}/stock-aging": {
+   "o": "{code,status,message,data}; data:[{product_name:str|null, batch_number:str, category:str|null, available_qty:decimal, expired_qty:decimal, warehouse_name:str, stock_value:decimal|null, expiry_date:date|null, days_to_expiry:int|null, stock_status:'GOOD'|'EXPIRING SOON'|'EXPIRED'|'OUT OF STOCK'}]",
+   "c": "exact",
+   "an": "non-PLATFORM callers are forced to their own org_id regardless of path entity_id"
+  },
+  "GET /api/v1/inventories/entity/{entity_id}/stock-adjustments": {
+   "o": "{code,status,message,data,total:int}; data:[{product_name:str|null, warehouse_name:str, batch_number:str|null, adjustment:float (qty_in minus qty_out), reason:str (movement type id), performed_by:str|null, remarks:str|null, created_at:datetime}]",
+   "c": "exact",
+   "an": "non-PLATFORM callers are forced to their own org_id regardless of path entity_id"
+  },
+  "GET /api/v1/inventories/warehouse/{warehouse_id}/product/{sku_id}/batches": {
+   "o": "{code,status,message,data}; data:[@BatchRow] (only batches with available_qty > 0)",
+   "c": "exact",
+   "an": "any warehouse id works; no ownership check"
+  },
+  "GET /api/v1/inventories/my-products": {
+   "o": "{code,status,message,data}; data:PARTNER: [{sku_id:uuid, name:str, standard_price:decimal|null}]; DEALER/SUB_DEALER/RETAILER: [{sku_id:uuid, name:str, mrp:decimal|null, dealer_price:decimal|null}]",
+   "c": "exact",
+   "an": "uses caller's own org_type/org_id"
+  },
+  "GET /api/v1/inventories/warehouse/{warehouse_id}/product/{sku_id}/batches/all": {
+   "o": "{code,status,message,data}; data:[@BatchRow] (all batches, incl. available_qty 0)",
+   "c": "exact",
+   "an": "any warehouse id works; no ownership check"
+  },
+  "GET /api/v1/inventories/entity/{entity_id}/stock-transfers": {
+   "o": "{code,status,message,data,total:int}; data:[{product_name:str|null, from_warehouse:str, to_warehouse:str, quantity:decimal, transfer_direction:'Transfer Out', performed_by:str, batch_number:str|null, balance_after:decimal|null, available_before:decimal, available_after:decimal|null, reserved_qty:decimal, damaged_qty:decimal, expired_qty:decimal, available_qty:decimal, created_at:datetime}]",
+   "c": "exact",
+   "an": "non-PLATFORM callers are forced to their own org_id regardless of path entity_id"
+  },
+  "GET /api/v1/inventories/dashboard": {
+   "o": "{code,status,message,data}; data:{total_skus:int, in_stock:int, low_out_of_stock:int, active_warehouses:int}",
+   "c": "exact",
+   "an": "caller's own org_id"
+  },
+  "GET /api/v1/inventories/analytics": {
+   "o": "{code,status,message,data}; data:{summary:{total_inventory_value:float, total_inventory_value_change_pct:float, total_skus:int, total_skus_change_pct:float, low_stock_items:int, low_stock_change_pct:float, out_of_stock_items:int, out_of_stock_change_pct:float, stock_turnover_rate:float, stock_turnover_change:float}, fast_moving_products:[{sku_id:str, product_name:str|null, category_name:str|null, qty_moved:float}], slow_moving_products:[{sku_id:str, product_name:str|null, category_name:str|null, qty_moved:float}], stock_availability:{total:int, available:{count:int,pct:float}, low_stock:{count:int,pct:float}, out_of_stock:{count:int,pct:float}}, inventory_value_by_category:[{category_id:str|null, category_name:str|null, value:float}], stock_aging:[{stock_status:'GOOD'|'EXPIRING SOON'|'EXPIRED'|'OUT OF STOCK', batch_count:int, value:float}]}",
+   "c": "exact",
+   "an": "entity_id param honoured for Super Admin only; others scoped to own entity and downstream network"
+  },
+  "POST /api/v1/inventories/purchase-stock-in": {
+   "o": "{code,status,message,data}; data:{warehouse_id:str, sku_id:str, batch_number:str, expiry_date:date|null, qty_in:decimal, performed_by:str, remarks:str|null}",
+   "c": "exact",
+   "an": "no check that warehouse_id belongs to the caller"
+  },
+  "POST /api/v1/inventories/warehouses-management": {
+   "o": "{code,status,message,data} (created); data:{warehouse_id:str, name:str, location_id:str|null, state_id:str|null, state:str|null, postal_code:str|null, capacity:int|null, manager_id:str|null, is_active:bool}",
+   "c": "exact",
+   "an": "warehouse is assigned to the caller's own entity as primary"
+  },
+  "GET /api/v1/inventories/warehouses-management": {
+   "o": "{code,status,message,data}; data:[{warehouse_id:str, name:str, location_id:str|null, address:str|null, city:str|null, state_id:str|null, state:str|null, postal_code:str|null, manager_id:str|null, manager_name:str|null, capacity:int|null, is_active:bool}]",
+   "c": "exact",
+   "an": "entity_id query (default caller's org) is not checked against the caller: any entity works"
+  },
+  "POST /api/v1/inventories/warehouses-management/assignments": {
+   "o": "{code,status,message,data} (created); data:@Assignment",
+   "c": "exact",
+   "an": "no ownership check on warehouse or entity"
+  },
+  "GET /api/v1/inventories/warehouses-management/assignments": {
+   "o": "{code,status,message,data}; data:[@Assignment]",
+   "c": "exact",
+   "an": "unscoped filters; any assignments visible"
+  },
+  "GET /api/v1/inventories/warehouses-management/assignments/{assignment_id}": {
+   "o": "{code,status,message,data}; data:@Assignment",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "PUT /api/v1/inventories/warehouses-management/assignments/{assignment_id}": {
+   "o": "{code,status,message,data}; data:@Assignment",
+   "c": "exact",
+   "an": "any id works; no ownership check"
+  },
+  "DELETE /api/v1/inventories/warehouses-management/assignments/{assignment_id}": {
+   "o": "{code,status,message,data}; data:{assignment_id:str}",
+   "c": "exact",
+   "an": "any id works; no ownership check"
+  },
+  "GET /api/v1/inventories/warehouses-management/managers": {
+   "o": "{code,status,message,data}; data:[{user_id:str, name:str, email:str|null, mobile:str|null, role_id:int|str|null, org_type:str|null, org_id:str|null, status:str|null, is_active:bool, assigned:bool}]",
+   "c": "exact",
+   "an": "limited to Warehouse Manager users of the caller's org scope"
+  },
+  "GET /api/v1/inventories/warehouses-management/managers/check": {
+   "o": "{code,status,message,data}; data:{manager_id:str, assigned:bool, available:bool, warehouse_id:str|null}",
+   "c": "exact",
+   "an": "manager must be an active Warehouse Manager created by the caller"
+  },
+  "GET /api/v1/inventories/warehouses-management/{warehouse_id}": {
+   "o": "{code,status,message,data}; data:@WarehouseDetail",
+   "c": "exact",
+   "an": "any id works; no ownership check"
+  },
+  "PUT /api/v1/inventories/warehouses-management/{warehouse_id}": {
+   "o": "{code,status,message,data}; data:@WarehouseDetail",
+   "c": "exact",
+   "an": "any id works; no ownership check on update"
+  },
+  "DELETE /api/v1/inventories/warehouses-management/{warehouse_id}": {
+   "o": "{code,status,message,data}; data:{warehouse_id:str}",
+   "c": "exact",
+   "an": "400 unless the warehouse is assigned to caller's own entity"
+  },
+  "PATCH /api/v1/inventories/warehouses-management/{warehouse_id}/toggle-status": {
+   "o": "{code,status,message,data}; data:{warehouse_id:str, is_active:bool, message:str}",
+   "c": "exact",
+   "an": "any id works; no ownership check"
+  },
+  "GET /api/v1/catalog/audit-logs": {
+   "o": "{code,status,message,data,total:int}; data:[{audit_id:uuid, entity_type:'CATEGORY'|'BRAND'|'UOM'|'PRODUCT_STATUS'|'PACK_SIZE'|'PRODUCT', entity_id:str, action_type:'CREATE'|'UPDATE'|'DELETE', changes:object|null (free-form JSON snapshot {before?:{...}, after?:{...}}), created_at:datetime, performed_by_name:str, product_code:str|null, product_name:str|null}]",
+   "c": "partial",
+   "an": "PARTNER org callers see only PRODUCT rows of their own products; platform staff see all",
+   "af": "Roles: Super Admin, Platform Admin, Admin, Partner Admin, Sub-Dealer Admin, Sub-Dealer, Sub Dealer (RoleChecker); Partner org users are scoped to own products."
+  },
+  "POST /api/v1/products/qr/generate-carton": {
+   "o": "{code,status,message,data}; data:{qr_id:int, qr_code_value:str, printed_qr_value:str|null, qr_image_url:str, status:str, partnerCode:str} (raw snake_case from the QR service, plus partnerCode)",
+   "c": "exact",
+   "an": "partner users get their own partner code; admin callers resolve it from the SKU"
+  },
+  "POST /api/v1/products/qr/packaging/box": {
+   "o": "{code,status,message,data}; data:{parent_qr_id:int, parent_qr_code_value:str, relation_type:str|null, child_count:int, children:[{relation_id:int, relation_type:str, packed_at:datetime, qr_id:int, qr_code_value:str, qr_type:str, product_id:str|null, batch_id:str|null, serial_number:str|null, status:str}]} (snake_case from the QR service)",
+   "c": "exact",
+   "an": "tenant resolved from payload.partner_code or QR value, not checked against caller's partner"
+  },
+  "POST /api/v1/products/qr/verify": {
+   "o": "{code,status,message,data}; data:{verified:bool, verificationStatus:'GENUINE'|'SUSPICIOUS'|'EXPIRED'|'COUNTERFEIT'|'DEACTIVATED'|str, product:object (free-form camelCased label/catalog fields), batch:{batchNumber:str|null, manufactureDate:str|null, expiryDate:str|null, daysToExpiry:int|null, expiringSoon:bool, expired:bool}, qrCode:str|null, productId:str|null, batchId:str|null, serialNumber:str|null, status:str|null, alert:{triggered:bool, type:str|null, severity:str|null, message:str|null, raisedAt:datetime|null}, scanHistory:{firstScannedAt, lastScannedAt, totalScans:int|null, createdAt, generatedAt, verifiedAt}, scanMetrics:{distanceFromLastScanKm:float|null, timeSinceLastScanHours:float|null, isSuspicious:bool, alertTriggered:bool, alertType:str|null, scannedAt, scanCity:str|null, scanState:str|null}, failureReason:object|null, support:{partnerName:str|null, phone:str|null, email:str|null}, warnings:[str], message:str|null, partnerCode:str} (invalid-signature scans return a shorter object: verified:false, verificationStatus:'COUNTERFEIT', qrCode, failureReason, support, warnings, message, partnerCode)",
+   "c": "partial",
+   "an": "scanner identity taken from the token; tenant from payload or QR value"
+  },
+  "GET /api/v1/products/qr/my-scans": {
+   "o": "{code,status,message,data}; data:{scannerId:str, statuses:[str], page:int, pageSize:int, total:int, totalPages:int, items:[{scanId:int, qrCodeValue:str, verificationStatus:str, verificationMessage:str|null, scannedAt:datetime, scannedByType:str|null, scannedById:str, scanCity:str|null, scanState:str|null, scanDistrict:str|null, scanAddress:str|null, isSuspicious:bool, alertTriggered:bool, alertType:str|null, qrId:int|null, productId:str|null, batchId:str|null, serialNumber:str|null, qrStatus:str|null, expiryDate:date|null, product:object (free-form catalog + label fields, camelCased)}], partnerCode:str}",
+   "c": "partial",
+   "an": "always the caller's own scans (scanner id from token)",
+   "af": "Roles: QR_VERIFY_ROLES = the partner/admin role list (Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer*, Retailer*, Employee, TSM, ASM, ZM, Sales Officer) plus Farmer and FPO, not only Farmer/FPO."
+  },
+  "GET /api/v1/products/qr/product/{sku_id}/scan-history": {
+   "o": "{code,status,message,data}; data:{productId:str, totalScans:int, page:int, pageSize:int, scans:[{scanId:int, qrId:int, qrCodeValue:str, serialNumber:str|null, batchId:str|null, scannedAt:datetime, scannedByType:str|null, scannedByName:str|null, scannedByMobile:str|null, location:{city:str|null, state:str|null, district:str|null}, deviceInfo:object|null, verificationStatus:str}], skuId:str, productName:str, partnerCode:str}",
+   "c": "exact",
+   "an": "any id works: partner resolved from the product, no check that caller owns it"
+  },
+  "POST /api/v1/products/qr/report-counterfeit": {
+   "o": "{code,status,message,data}; data:{reportId:uuid, partnerCode:str, qrCodeValue:str, qrId:int|null, reportedBy:str|null, reporterType:'STAFF', reporterName:str|null, reporterMobile:str|null, reason:str, description:str|null, evidenceUrls:[str], locationName:str|null, locationGeo:str|null, status:'PENDING', resolutionNotes:str|null, reviewedBy:str|null, reviewedAt:datetime|null, createdAt:datetime, updatedAt:datetime}",
+   "c": "exact",
+   "an": "reporter id taken from the token",
+   "af": "Roles: QR_VERIFY_ROLES = the partner/admin role list (Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer*, Retailer*, Employee, TSM, ASM, ZM, Sales Officer) plus Farmer and FPO, not only Farmer/FPO."
+  },
+  "GET /api/v1/products/qr/counterfeit-reports/{report_id}": {
+   "o": "{code,status,message,data}; data:{reportId:uuid, partnerCode:str, qrCodeValue:str, qrId:int|null, reportedBy:str|null, reporterType:str|null, reporterName:str|null, reporterMobile:str|null, reason:str, description:str|null, evidenceUrls:[str], locationName:str|null, locationGeo:str|null, status:'PENDING'|'INVESTIGATING'|'CONFIRMED'|'REJECTED', resolutionNotes:str|null, reviewedBy:str|null, reviewedAt:datetime|null, createdAt:datetime, updatedAt:datetime, productId:str|null, batchId:str|null, qrStatus:str|null}",
+   "c": "exact",
+   "an": "partner_code query param trusted; any partner tenant's report readable",
+   "af": "Roles: QR_VERIFY_ROLES = the partner/admin role list (Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer*, Retailer*, Employee, TSM, ASM, ZM, Sales Officer) plus Farmer and FPO, not only Farmer/FPO."
+  },
+  "PATCH /api/v1/products/qr/counterfeit-reports/{report_id}": {
+   "o": "{code,status,message,data}; data:{reportId:uuid, partnerCode:str, qrCodeValue:str, qrId:int|null, reportedBy:str|null, reporterType:str|null, reporterName:str|null, reporterMobile:str|null, reason:str, description:str|null, evidenceUrls:[str], locationName:str|null, locationGeo:str|null, status:'PENDING'|'INVESTIGATING'|'CONFIRMED'|'REJECTED', resolutionNotes:str|null, reviewedBy:str|null, reviewedAt:datetime|null, createdAt:datetime, updatedAt:datetime} (row after update)",
+   "c": "exact",
+   "an": "no ownership/tenant check; partner_code query param trusted",
+   "af": "Roles: QR_VERIFY_ROLES = the partner/admin role list (Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer*, Retailer*, Employee, TSM, ASM, ZM, Sales Officer) plus Farmer and FPO, not only Farmer/FPO. COUNTERFEIT_REVIEW_ROLES (admins only) is defined but not applied, so any of these roles can confirm/reject a report and blacklist the QR."
+  },
+  "POST /api/v1/products/qr/verify-image": {
+   "o": "{code,status,message,data}; data:{verified:bool, verificationStatus:'GENUINE'|'SUSPICIOUS'|'EXPIRED'|'COUNTERFEIT'|'DEACTIVATED'|str, product:object (free-form camelCased label/catalog fields), batch:{batchNumber:str|null, manufactureDate:str|null, expiryDate:str|null, daysToExpiry:int|null, expiringSoon:bool, expired:bool}, qrCode:str|null, productId:str|null, batchId:str|null, serialNumber:str|null, status:str|null, alert:{triggered:bool, type:str|null, severity:str|null, message:str|null, raisedAt:datetime|null}, scanHistory:{firstScannedAt, lastScannedAt, totalScans:int|null, createdAt, generatedAt, verifiedAt}, scanMetrics:{distanceFromLastScanKm:float|null, timeSinceLastScanHours:float|null, isSuspicious:bool, alertTriggered:bool, alertType:str|null, scannedAt, scanCity:str|null, scanState:str|null}, failureReason:object|null, support:{partnerName:str|null, phone:str|null, email:str|null}, warnings:[str], message:str|null, partnerCode:str, scannedValue:str, decodedQrCode:str, codesFoundInImage:int} (invalid-signature scans return a shorter object: verified:false, verificationStatus:'COUNTERFEIT', qrCode, failureReason, support, warnings, message, partnerCode)",
+   "c": "partial",
+   "an": "scanner identity from the token"
+  },
+  "GET /api/v1/categories/tree": {
+   "o": "{code,status,message,data}; data:[{...@Category fields (sub_category_count=0, product_count=0), children:[same node recursively]}] (only non-inactive categories; roots at top)",
+   "c": "exact"
+  },
+  "GET /api/v1/categories/roots": {
+   "o": "{code,status,message,data}; data:[{category_id:str, name:str, category_type:str|null, status:str, created_date:datetime}]",
+   "c": "exact"
+  },
+  "GET /api/v1/categories/types": {
+   "o": "{code,status,message,data}; data:[str] (distinct category_type values)",
+   "c": "exact"
+  },
+  "GET /api/v1/categories/next-id": {
+   "o": "{code,status,message,data}; data:{category_id:str} (suggested next free CATnnnn)",
+   "c": "exact"
+  },
+  "GET /api/v1/categories": {
+   "o": "{code,status,message,data,total:int}; data:[@Category]",
+   "c": "exact"
+  },
+  "GET /api/v1/categories/{category_id}": {
+   "o": "{code,status,message,data}; data:@Category",
+   "c": "exact"
+  },
+  "POST /api/v1/categories": {
+   "o": "{code,status,message,data} (created); data:@Category (counts 0)",
+   "c": "exact"
+  },
+  "PUT /api/v1/categories/{category_id}": {
+   "o": "{code,status,message,data}; data:@Category",
+   "c": "exact"
+  },
+  "DELETE /api/v1/categories/{category_id}": {
+   "o": "{code,status,message,data}; data:@Category (the deleted category as it was)",
+   "c": "exact"
+  },
+  "GET /api/v1/brands": {
+   "o": "{code,status,message,data,total:int}; data:[@Brand]",
+   "c": "exact",
+   "an": "PARTNER org callers are forced to their own partner's active brands",
+   "af": "Roles via RoleChecker (partner/admin list); Partner org users only see their own partner's brands."
+  },
+  "GET /api/v1/brands/{brand_id}": {
+   "o": "{code,status,message,data}; data:@Brand",
+   "c": "exact"
+  },
+  "POST /api/v1/brands": {
+   "o": "{code,status,message,data} (created); data:@Brand",
+   "c": "exact"
+  },
+  "PUT /api/v1/brands/{brand_id}": {
+   "o": "{code,status,message,data}; data:@Brand",
+   "c": "exact"
+  },
+  "GET /api/v1/uoms": {
+   "o": "{code,status,message,data,total:int}; data:[@UOM]",
+   "c": "exact"
+  },
+  "GET /api/v1/uoms/{uom_id}": {
+   "o": "{code,status,message,data}; data:@UOM",
+   "c": "exact"
+  },
+  "POST /api/v1/uoms": {
+   "o": "{code,status,message,data} (created); data:@UOM",
+   "c": "exact"
+  },
+  "PUT /api/v1/uoms/{uom_id}": {
+   "o": "{code,status,message,data}; data:@UOM",
+   "c": "exact"
+  },
+  "GET /api/v1/product-statuses": {
+   "o": "{code,status,message,data}; data:[{status_id:str, name:str}]",
+   "c": "exact"
+  },
+  "POST /api/v1/product-statuses": {
+   "o": "{code,status,message,data} (created); data:{status_id:str, name:str}",
+   "c": "exact"
+  },
+  "GET /api/v1/pack-sizes": {
+   "o": "{code,status,message,data}; data:{data:[{pack_size_id:str, value:float|null, uom_id:str|null}], total:int} (not paginated_response; list nested inside data)",
+   "c": "exact"
+  },
+  "POST /api/v1/pack-sizes": {
+   "o": "{code,status,message,data} (created); data:{pack_size_id:str, value:float|null, uom_id:str|null}",
+   "c": "exact"
+  },
+  "GET /api/v1/products/dashboard": {
+   "o": "{code,status,message,data}; data:{bestSellers:[@B2CCard], recommendedProducts:[@B2CCard], recentlyViewed:[@B2CCard], todayOffers:[@B2CCard], growthPromoters:[@B2CCard], activeCampaignProducts:[@B2CCard] ([] unless Influencer), categories:[{categoryId:str, categoryImageUrl:str|null, categoryName:str, categoryType:str|null}], partners:[{parentId:str, partnerCode:str|null, name:str, legalEntityName:str|null, entityType:str|null, industryType:str|null, partnerImageUrl:str|null, discountPercentage:float|null}], crops:[{cropId:str, cropImageUrl:str|null, cropName:str, cropCategoryId:str|null}], nearestRetailerProducts:[{retailerId:str, retailerName:str, rating:float|null, reviewCount:int|null, distanceMeters:float|null, distanceKm:float|null, addressLine1:str|null, addressLine2:str|null, city:str|null, state:str|null, postalCode:str|null, products:[@B2CCard]}] ([] for FPO or no retailer), promotionalPosterUrl:[{id:'1', url:''}], exploreeKnowledgePosterUrl:'', knowMorePosterUrl:''}",
+   "c": "partial",
+   "an": "guest allowed; personalisation (wishlist, cart, recommendations) only when logged in",
+   "af": "Public (login optional). Anonymous callers get the guest FARMER catalogue; if logged in, org type must be FARMER, FPO or INFLUENCER (else 403)."
+  },
+  "GET /api/v1/products": {
+   "o": "{code,status,message,data,total:int}; data:[@ProductAdmin (+ dealer_name:str|null on non_partner_product rows)]",
+   "c": "exact",
+   "an": "Dealer/Sub-Dealer/Retailer callers see only products mapped to them; partner callers with an isolated DB read their own catalog"
+  },
+  "POST /api/v1/products/by-type": {
+   "o": "{code,status,message,data}; data:{products:[@B2CCard], categories:[{categoryId:str, categoryName:str, categoryType:str|null}] (filled only when search given), brands:[{brandId:str, brandName:str, brandType:str|null, country:str|null}], partners:[{partnerId:str, partnerName:str, partnerCode:str|null, legalEntityName:str|null, entityType:str|null, industryType:str|null, logo:str|null}], total:int} (verified FPO + dealer search returns empty lists and total 0)",
+   "c": "partial",
+   "an": "guest allowed; search history logged only when logged in",
+   "af": "Public (login optional). Anonymous gets the FARMER catalogue; if logged in, org type must be FARMER, FPO or INFLUENCER (else 403)."
+  },
+  "GET /api/v1/products/filter-options": {
+   "o": "{code,status,message,data}; data:{categories:[{categoryId:str, categoryName:str, count:int}], crops:[{cropId:str, cropName:str, count:int}], brands:[{brandId:str, brandName:str, count:int}], partners:[{partnerId:str, partnerName:str, count:int}], priceRange:{min:float|null, max:float|null}}",
+   "c": "exact",
+   "af": "Public (login optional). Anonymous gets the FARMER catalogue; if logged in, org type must be FARMER, FPO or INFLUENCER (else 403)."
+  },
+  "GET /api/v1/products/dashboard-count": {
+   "o": "{code,status,message,data}; data:{weather:{location:str, temperature:int}|null (null when include_weather=false), notifications:{count:int}, ordersOverview:{cartItems:int, cartTotal:number}, counts:{wishlistCount:int, cartOrderCount:int, notificationsCount:int}} (guest gets zeros)",
+   "c": "exact",
+   "an": "counts are for the logged-in caller only; guests get zeros"
+  },
+  "GET /api/v1/products/weather": {
+   "o": "{code,status,message,data}; data:{current:{location:str, country:str, temperature:int, feelsLike:int, condition:str, conditionText:str, humidity:int|null, windSpeed:int, rainChance:int, high:int|null, low:int|null, uvIndex:int|null, uvIndexExact:float|null, uvLevel:str|null, visibility:float, pressure:int|null, sunrise:str|null, sunset:str|null, updatedAt:str}, hourly:[{time:str, temperature:int|null, condition:str, rainChance:int}], weekly:[{day:str, date:str, isoDate:str, location:str, country:str, temperature:int|null, feelsLike:int|null, condition:str, conditionText:str, humidity:int|null, windSpeed:int|null, rainChance:int, peakRainChance:int, high:int|null, low:int|null, uvIndex:int|null, uvIndexExact:float|null, uvLevel:str|null, visibility:float|null, pressure:int|null, sunrise:str|null, sunset:str|null, hourly:[{time,temperature,condition,rainChance}]}], rainAlert:object|null (free-form), advisory:object (free-form farming advisory), forecastDays:int}",
+   "c": "partial",
+   "an": "external OpenWeatherMap data; 503 if provider unavailable"
+  },
+  "GET /api/v1/products/suggestions": {
+   "o": "{code,status,message,data}; data:{query:str, items:[product card (base card keys: skuId, itemCode, name, categoryId, brandId, brandName, productType, standardPrice, sellingPrice, finalPrice, imageUrl, etc.; priced like @B2CCard) + score:int, or {type:'query', value:str, source:'recent_search'}]}",
+   "c": "partial",
+   "an": "personalised to the caller (wishlist, cart, search history)"
+  },
+  "GET /api/v1/products/{sku_id}": {
+   "o": "{code,status,message,data}; data:@ProductAdmin",
+   "c": "exact",
+   "an": "any sku id works"
+  },
+  "GET /api/v1/products/mobile/nearest-retailers-haversine": {
+   "o": "{code,status,message,data,total:int}; data:[{retailerId:str, retailerName:str, addressLine1:str|null, addressLine2:str|null, city:str|null, state:str|null, postalCode:str|null, fullAddress:str, contactMobile:str|null, contactEmail:str|null, latitude:float|null, longitude:float|null, networkType:str|null, distanceMeters:float|null, distanceKm:float|null, rating:null, reviewCount:null, directionsUrl:null, callAction:{label:'Call', value:str|null, enabled:bool}, directionsAction:{label:'Directions', enabled:bool}}] (Dealers for FPO callers; [] total 0 for verified FPO)",
+   "c": "exact",
+   "an": "public, no scoping",
+   "af": "Public (login optional); a signed-in FPO is shown Dealers instead of Retailers."
+  },
+  "GET /api/v1/products/mobile/{sku_id}": {
+   "o": "{code,status,message,data}; data:{productHeader:{skuId, name, shortDescription, imageUrl, finalPrice, standardPrice, sellingPrice, discountPercentage, offerActive, stockQuantity, availability:str, availableQty, inStock, wishlisted, isCart, cartQuantity, featureProducts, featureProductsOrder, rating:float|null, reviewCount:int, dosage, usageInstructions, composition, retailerId, retailerName, retailerPriceMappingId, priceUomId, priceUomName, pricePer, unitPrice, unitUomId, dealerId, dealerName, dealerPriceMappingId, dealerDistanceKm}, brand:{brandId, brandName}, merchant:{parentId, partnerName, partnerCode, legalEntityName, entityType, industryType}, taxonomy:{categoryId, categoryName, categoryType, cropId, cropName, cropCategoryId, brandId, brandName, uomId, uomName, uomCode, uomCategory, baseUomId, salesUomId, salesUomName, salesUomCode, salesUomCategory, packSizeId, packSizeValue, packSizeUomId, packSizeUomName, packSizeLabel}, retailer:object|{}, retailers:[object (free-form retailer rows)], retailerCount:int, retailerTotalCount:int, pricing:{standardPrice, sellingPrice, finalPrice, discountPercentage, offerFrom, offerTo, offerActive, retailerId, retailerName, retailerPriceMappingId, priceUomId, priceUomName, pricePer, unitPrice, unitUomId, dealerId, dealerName, dealerPriceMappingId, dealerDistanceKm}, bulkPricing:object|null (FPO only), availability:{stockQuantity, isAvailable:bool, label:str, availableQty, inStock:bool}, wishlist:{wishlisted:bool}, cart:{isCart:bool, cartQuantity}, recommendedProducts:[product card], smartFarmingProducts:[product card], media:[{type:str, url:any}], description:{longDescription, shortDescription}, accordionSections:[{key:str, title:str, value:str}], reviews:{averageRating:float|null, reviewCount:int, items:[object (review rows)]}, meta:object (full detail card), dealer:object|{}, dealers:[object], dealerCount:int, dealerTotalCount:int}",
+   "c": "partial",
+   "an": "guest allowed; wishlist/cart flags and view logging only when logged in",
+   "af": "Public (login optional)."
+  },
+  "GET /api/v1/products/public/{sku_id}": {
+   "o": "{code,status,message,data}; data:same shape as GET /products/mobile/{sku_id} (guest view: wishlisted false, cartQuantity 0)",
+   "c": "partial",
+   "an": "no auth at all; product must be visible to guests (retailer-priced) else 404",
+   "af": "Public: no login or role check; the route has no auth dependency."
+  },
+  "POST /api/v1/products": {
+   "o": "{code,status,message,data} (created); data:@PartnerProduct + seasonal_availability:[@SeasonalWindow]",
+   "c": "exact",
+   "an": "product is created under the partner given in payload.parent_id"
+  },
+  "POST /api/v1/products/for-partner/{partner_id}": {
+   "o": "{code,status,message,data} (created); data:@PartnerProduct + seasonal_availability:[@SeasonalWindow]",
+   "c": "exact",
+   "an": "partner_id from path must be an active partner"
+  },
+  "GET /api/v1/products/for-partner/{partner_id}/{sku_id}": {
+   "o": "{code,status,message,data}; data:@PartnerProduct + seasonal_availability:[@SeasonalWindow]",
+   "c": "exact",
+   "an": "partner_id from path scopes the lookup of the partner's own product"
+  },
+  "PUT /api/v1/products/for-partner/{partner_id}/{sku_id}": {
+   "o": "{code,status,message,data}; data:@PartnerProduct + seasonal_availability:[@SeasonalWindow]",
+   "c": "exact"
+  },
+  "PUT /api/v1/products/for-partner/{partner_id}/{sku_id}/{action}": {
+   "o": "{code,status,message,data}; data:@PartnerProduct (no seasonal_availability); action in activate|deactivate|archive|unarchive|publish|unpublish, else 404",
+   "c": "exact"
+  },
+  "GET /api/v1/products/non-partner/{sku_id}": {
+   "o": "{code,status,message,data}; data:@PartnerProduct without ceiling_price",
+   "c": "exact"
+  },
+  "PUT /api/v1/products/non-partner/{sku_id}": {
+   "o": "{code,status,message,data}; data:@PartnerProduct without ceiling_price",
+   "c": "exact"
+  },
+  "PUT /api/v1/products/non-partner/{sku_id}/{action}": {
+   "o": "{code,status,message,data}; data:@PartnerProduct without ceiling_price (action activate|deactivate, else 404)",
+   "c": "exact"
+  },
+  "GET /api/v1/products/admin-catalog/seasonal-offers": {
+   "o": "{code,status,message,data,total:int}; data:[@SeasonalOfferRow]",
+   "c": "exact"
+  },
+  "GET /api/v1/products/admin-catalog/partners/{partner_id}/summary": {
+   "o": "{code,status,message,data}; data:{total:int, active:int, inactive:int, archived:int, seasonal_count:int, source:'isolated'|'shared'}",
+   "c": "exact"
+  },
+  "GET /api/v1/products/admin-catalog/partners/{partner_id}/products": {
+   "o": "{code,status,message,data,total:int}; data:[@ProductAdmin (parent_id and catalog_source defaulted to partner_id / 'partner_product')]",
+   "c": "exact"
+  },
+  "GET /api/v1/products/admin-catalog/partners/{partner_id}/seasonal-offers": {
+   "o": "{code,status,message,data,total:int}; data:[@SeasonalOfferRow (parent_id and catalog_source defaulted)]",
+   "c": "exact"
+  },
+  "PUT /api/v1/products/{sku_id}": {
+   "o": "{code,status,message,data}; data:@ProductAdmin",
+   "c": "exact"
+  }
+ }
+}

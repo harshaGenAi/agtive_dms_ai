@@ -1,0 +1,23 @@
+"""Partner portal tools. Importing this package registers them (see tools/_base.py)."""
+from . import (  # noqa: F401  (imported for their side effect: registering the tools)
+    activities,
+    audit,
+    campaigns,
+    catalog_mgmt,
+    content,
+    dashboard,
+    employees,
+    geography,
+    indents,
+    inventory,
+    invoices,
+    network,
+    onboarding,
+    orders,
+    reports,
+    returns,
+    settings,
+    support,
+    territory,
+    warehouse,
+)

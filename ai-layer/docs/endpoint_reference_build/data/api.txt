@@ -1,0 +1,4156 @@
+Agtive Backend: API Endpoint Reference
+Generated from the dms_backend source code, 18 Nov 2026. All URLs start with /api/v1 unless shown otherwise.
+Key numbers
+The backend exposes 1,093 unique API endpoints (a unique method plus URL).
+HTTP method
+	Endpoints
+	GET
+	583
+	POST
+	298
+	PUT
+	108
+	PATCH
+	36
+	DELETE
+	68
+	Total
+	1093
+	
+Biggest areas: Loyalty (116), Dealer (111), Admin (Geography, Content, Directory) (110), QR Codes (97), Product & Catalogue (69).
+Partner has 41 endpoints and Dealer has 111. The Dealer module also serves sub-dealers and retailers, so it is much larger.
+How to read this document
+Endpoints are grouped by backend module (the service folder that owns the code), then by route group inside each module.
+The Partner and Dealer modules come first. Partner-facing screens also call endpoints in other modules, such as Indent, Order and Inventory, which are listed in their own sections.
+Collection routes end with a trailing slash in practice (for example /partners/). Without it the gateway can redirect to an internal port.
+"What it does" uses the summary written in the code; where none exists, it is the function name made readable.
+Summary by module
+Module
+	Total
+	GET
+	POST
+	PUT
+	PATCH
+	DELETE
+	Partner
+	41
+	20
+	6
+	8
+	4
+	3
+	Dealer
+	111
+	65
+	24
+	14
+	4
+	4
+	Indent
+	25
+	14
+	3
+	7
+	0
+	1
+	Order & Invoice
+	45
+	24
+	12
+	9
+	0
+	0
+	Inventory & Warehouse
+	33
+	23
+	5
+	2
+	1
+	2
+	Product & Catalogue
+	69
+	37
+	17
+	8
+	1
+	6
+	Returns
+	31
+	17
+	5
+	7
+	0
+	2
+	Credit Notes
+	10
+	8
+	2
+	0
+	0
+	0
+	Debit Notes
+	7
+	5
+	2
+	0
+	0
+	0
+	Loyalty
+	116
+	51
+	58
+	2
+	4
+	1
+	Campaign, Tiers & Wallet
+	62
+	42
+	14
+	1
+	1
+	4
+	Activity Management
+	62
+	38
+	16
+	4
+	0
+	4
+	Influencer
+	50
+	30
+	4
+	5
+	7
+	4
+	FPO & Farmer
+	27
+	12
+	8
+	6
+	1
+	0
+	QR Codes
+	97
+	56
+	37
+	0
+	2
+	2
+	Cart & Coupons
+	26
+	8
+	8
+	4
+	0
+	6
+	Users
+	47
+	27
+	6
+	8
+	2
+	4
+	Auth & Settings
+	31
+	7
+	20
+	0
+	3
+	1
+	Roles & Permissions
+	17
+	5
+	4
+	4
+	0
+	4
+	Admin (Geography, Content, Directory)
+	110
+	48
+	29
+	14
+	2
+	17
+	Support Tickets
+	14
+	6
+	3
+	1
+	3
+	1
+	Reports & Analytics
+	9
+	8
+	1
+	0
+	0
+	0
+	Referral
+	13
+	8
+	4
+	1
+	0
+	0
+	Promocodes
+	10
+	5
+	3
+	1
+	0
+	1
+	App Config & Legal
+	9
+	6
+	3
+	0
+	0
+	0
+	Crops
+	6
+	3
+	1
+	1
+	0
+	1
+	Reviews
+	5
+	2
+	2
+	1
+	0
+	0
+	Wishlist
+	2
+	1
+	1
+	0
+	0
+	0
+	Shared (Notifications, Audit Logs, Documents)
+	8
+	7
+	0
+	0
+	1
+	0
+	Total
+	1093
+	583
+	298
+	108
+	36
+	68
+	Counting notes
+Counted by reading the route decorators and the include_router mounts in main.py and each *_main.py, then joining the mount prefix, router prefix and path. It was not read from a running server.
+The same router can be mounted by the gateway and by its own microservice. Each method plus URL is counted once.
+1,108 route decorators exist in source. 12 of them are in the switched-off files below, and the rest include routes mounted twice, which is why the unique total is lower.
+Routes that exist in code but are switched off are not counted: geofence_routers.py (5 routes, import commented out) and dealer_product_router.py (7 routes, legacy, not mounted).
+GET /q is registered dynamically from a setting (QR_VERIFY_PATH), so it was added by hand.
+The gateway also proxies any /api/v1/<service>/... path to a microservice. Those proxy paths are the same endpoints and are not counted again.
+
+1. Partner: 41 endpoints
+Partner accounts, onboarding, the partner dashboard, and the partner product catalogue.
+GET 20 · POST 6 · PUT 8 · PATCH 4 · DELETE 3
+Route group
+	Endpoints
+	Partner Management
+	25
+	Partner - Product Catalog
+	16
+	
+Partner Management (25)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/partners
+	List all partners
+	POST
+	/api/v1/partners
+	Onboard a new partner
+	GET
+	/api/v1/partners/{partner_id}
+	Get partner by ID
+	PUT
+	/api/v1/partners/{partner_id}
+	Update partner
+	DELETE
+	/api/v1/partners/{partner_id}
+	Delete partner
+	PATCH
+	/api/v1/partners/{partner_id}/approve
+	Approve a pending partner
+	GET
+	/api/v1/partners/{partner_id}/csat
+	Partner detail — Customer Satisfaction Score (avg product rating + monthly trend)
+	GET
+	/api/v1/partners/{partner_id}/dashboard
+	Partner Detail Dashboard — every widget (company info, associated entities, states presence, 
+	GET
+	/api/v1/partners/{partner_id}/documents
+	List uploaded documents for a partner
+	DELETE
+	/api/v1/partners/{partner_id}/documents/{document_id}
+	Delete a partner document
+	POST
+	/api/v1/partners/{partner_id}/documents/upload
+	Upload a partner document
+	POST
+	/api/v1/partners/{partner_id}/logo
+	Upload a partner's logo
+	GET
+	/api/v1/partners/{partner_id}/product-stats
+	Partner detail — category-wise product counts, new products per month
+	GET
+	/api/v1/partners/{partner_id}/profile
+	Get partner profile detail, grouped by section
+	GET
+	/api/v1/partners/{partner_id}/promocode-performance
+	Partner detail — Promocode Performance (scoped via orders promocodes were redeemed on)
+	PATCH
+	/api/v1/partners/{partner_id}/reject
+	Reject a pending partner
+	PATCH
+	/api/v1/partners/{partner_id}/self
+	Partner self-service update (own profile only)
+	PATCH
+	/api/v1/partners/{partner_id}/status
+	Toggle partner active/inactive
+	GET
+	/api/v1/partners/{partner_id}/top-influencers
+	Partner detail — Top Influencers by orders/commission driven through this partner's campaigns
+	GET
+	/api/v1/partners/{partner_id}/top-influencers/export
+	Export Top Influencers as CSV, Excel, or PDF
+	POST
+	/api/v1/partners/bulk-upload
+	Bulk upload partners from CSV or XLSX
+	GET
+	/api/v1/partners/bulk-upload/template
+	Download bulk upload CSV template
+	GET
+	/api/v1/partners/dashboard-overview
+	Single aggregated payload for the logged-in Partner's own dashboard
+	GET
+	/api/v1/partners/export
+	Export partners as CSV, Excel, or PDF
+	GET
+	/api/v1/partners/lookup
+	Minimal partner list for dropdowns/selectors — partner_id, partner_code, name, user_id only
+	Partner - Product Catalog (16)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/partner/products
+	Get all partner products
+	POST
+	/api/v1/partner/products
+	Create partner product
+	GET
+	/api/v1/partner/products/{sku_id}
+	Get partner product by SKU ID
+	PUT
+	/api/v1/partner/products/{sku_id}
+	Update partner product
+	DELETE
+	/api/v1/partner/products/{sku_id}
+	Delete partner product
+	PUT
+	/api/v1/partner/products/{sku_id}/activate
+	Reactivate a partner product
+	PUT
+	/api/v1/partner/products/{sku_id}/archive
+	Archive partner product
+	PUT
+	/api/v1/partner/products/{sku_id}/deactivate
+	Deactivate a partner product
+	PUT
+	/api/v1/partner/products/{sku_id}/publish
+	Publish partner product
+	PUT
+	/api/v1/partner/products/{sku_id}/unarchive
+	Restore an archived partner product
+	PUT
+	/api/v1/partner/products/{sku_id}/unpublish
+	Unpublish partner product
+	POST
+	/api/v1/partner/products/bulk-upload
+	Bulk upload products from CSV or XLSX, optionally with a ZIP of referenced images/documents
+	GET
+	/api/v1/partner/products/bulk-upload/template
+	Download the product bulk-upload CSV template
+	GET
+	/api/v1/partner/products/export
+	Export products as CSV, Excel, or PDF
+	GET
+	/api/v1/partner/products/seasonal-offers
+	List seasonal availability offers across all partner products
+	GET
+	/api/v1/partner/products/stats
+	Get partner product stats
+	
+2. Dealer: 111 endpoints
+Dealers, sub-dealers and retailers: network, approvals, non-partner catalogue, public registration.
+GET 65 · POST 24 · PUT 14 · PATCH 4 · DELETE 4
+Route group
+	Endpoints
+	Dealer Management
+	52
+	Non-Partner Catalog
+	27
+	Dealer Approval Workflow
+	17
+	Public Registration
+	10
+	Entity Parent Mapping Requests
+	5
+	
+Dealer Management (52)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/dealers
+	List all dealers
+	POST
+	/api/v1/dealers
+	Onboard a new dealer, or (Dealer role) a Sub-Dealer under itself
+	GET
+	/api/v1/dealers/{dealer_id}
+	Get dealer by ID
+	PUT
+	/api/v1/dealers/{dealer_id}
+	Update dealer, or (Dealer role) a Sub-Dealer it onboarded itself
+	DELETE
+	/api/v1/dealers/{dealer_id}
+	Soft-delete dealer
+	PATCH
+	/api/v1/dealers/{dealer_id}/credit-limit
+	Update approved credit limit (Partner Admin: any dealer; Dealer: own Sub-Dealer only)
+	GET
+	/api/v1/dealers/{dealer_id}/dashboard-overview
+	Dealer/Sub-Dealer/Retailer — combined dashboard (KPIs, Sales & Order trend, Stock Health, Receivables Ageing, pending Indent Requests)
+	PUT
+	/api/v1/dealers/{dealer_id}/documents/{document_id}
+	Upload/replace a dealer document (admin, or the dealer themselves)
+	DELETE
+	/api/v1/dealers/{dealer_id}/documents/{document_id}
+	Delete a dealer document (admin, or the dealer themselves)
+	GET
+	/api/v1/dealers/{dealer_id}/end-user-price
+	Retailer: list its own carried products with buying price + its own set selling price
+	PUT
+	/api/v1/dealers/{dealer_id}/end-user-price/{mapping_id}
+	Retailer: set/update its own selling price to the end consumer for one of its carried products
+	GET
+	/api/v1/dealers/{dealer_id}/entity-product-mapping
+	Dealer/Sub-Dealer: list products mapped to one of its own Sub-Dealers/Retailers
+	POST
+	/api/v1/dealers/{dealer_id}/entity-product-mapping
+	Dealer/Sub-Dealer: map a product to one of its own Sub-Dealers/Retailers
+	PUT
+	/api/v1/dealers/{dealer_id}/entity-product-mapping/{mapping_id}
+	Dealer/Sub-Dealer: update a product mapping for its own child entity
+	DELETE
+	/api/v1/dealers/{dealer_id}/entity-product-mapping/{mapping_id}
+	Dealer/Sub-Dealer: delete a product mapping for its own child entity
+	GET
+	/api/v1/dealers/{dealer_id}/indents
+	Dealer detail — Indent tab (summary + list)
+	GET
+	/api/v1/dealers/{dealer_id}/mapping
+	Dealer detail — Mapping tab (catalogs + territory)
+	GET
+	/api/v1/dealers/{dealer_id}/mapping-non-partner
+	Dealer detail — Mapping tab, Non-Partner Catalog mode (a Sub-Dealer or Retailer's own detail page)
+	GET
+	/api/v1/dealers/{dealer_id}/mapping-non-partner/{category_id}/products
+	Non-Partner Catalog product page — products in a category, for mapping to a Sub-Dealer or Retailer
+	GET
+	/api/v1/dealers/{dealer_id}/mapping/{category_id}/products
+	Dealer catalog product page — products in a category
+	PUT
+	/api/v1/dealers/{dealer_id}/mapping/{category_id}/products
+	Dealer catalog product page — bulk save selections
+	GET
+	/api/v1/dealers/{dealer_id}/my-catalog
+	Entity's own read-only Catalog Management — only what was actually mapped to it
+	GET
+	/api/v1/dealers/{dealer_id}/my-catalog-non-partner-products
+	Entity's own Catalog Management, Non-Partner Catalog mode — flat product list with optional category filter
+	GET
+	/api/v1/dealers/{dealer_id}/my-catalog-products
+	Entity's own Catalog Management — flat, cross-category product list with optional category/sub-category filters
+	GET
+	/api/v1/dealers/{dealer_id}/my-catalog/{category_id}/products
+	Entity's own Catalog Management — products in a category, restricted to what was mapped to it
+	GET
+	/api/v1/dealers/{dealer_id}/my-non-partner-catalog
+	Entity's own Catalog Management, Non-Partner Catalog mode — category drill-down (categories), only what was actually mapped to it
+	GET
+	/api/v1/dealers/{dealer_id}/my-non-partner-catalog/{category_id}/products
+	Entity's own Catalog Management, Non-Partner Catalog mode — products in a category, restricted to what was mapped to it
+	GET
+	/api/v1/dealers/{dealer_id}/network-summary
+	Dealer detail — Associated Entities counts (Sub-Dealers/Retailers) + Top Sub-Dealers
+	GET
+	/api/v1/dealers/{dealer_id}/partner-mappings
+	Partners connected to this dealer -- id, name, active status, and a live reachability check of their isolated DB
+	POST
+	/api/v1/dealers/{dealer_id}/partner-mappings
+	Attach an existing dealer to another partner's network (adds a dealer_partner_mapping row; identity is untouched)
+	GET
+	/api/v1/dealers/{dealer_id}/partners/{partner_id}/products
+	Products mapped to a dealer, scoped to a specific partner
+	GET
+	/api/v1/dealers/{dealer_id}/performance
+	Dealer detail — Performance tab
+	GET
+	/api/v1/dealers/{dealer_id}/product-stats
+	Dealer detail — category-wise product counts, new products per month (dealer's own non-partner catalog only)
+	PATCH
+	/api/v1/dealers/{dealer_id}/restore
+	Restore a soft-deleted dealer
+	PATCH
+	/api/v1/dealers/{dealer_id}/self
+	Dealer self-service update (own contact/bank details only)
+	PATCH
+	/api/v1/dealers/{dealer_id}/status
+	Toggle dealer status
+	GET
+	/api/v1/dealers/{dealer_id}/sub-dealer-requests
+	Dealer detail — Sub-dealer Request tab
+	GET
+	/api/v1/dealers/applications
+	Pending + deleted dealers for applications view
+	GET
+	/api/v1/dealers/audit-logs
+	Audit trail for every Dealer/Sub-Dealer/Retailer belonging to my network
+	POST
+	/api/v1/dealers/bulk-upload
+	Bulk upload dealers from CSV or XLSX, or (Dealer/Sub-Dealer Admin role) their own Sub-Dealers/Retailers
+	GET
+	/api/v1/dealers/bulk-upload/template
+	Download bulk upload CSV template
+	GET
+	/api/v1/dealers/export
+	Export dealers as CSV, Excel, or PDF
+	GET
+	/api/v1/dealers/license-types
+	List license types (dealer onboarding License Type dropdown)
+	GET
+	/api/v1/dealers/linkable
+	Dealers platform-wide not yet mapped to a partner — for the 'Link Existing Dealer' picker
+	GET
+	/api/v1/dealers/network-map/entities
+	Partner Network heatmap drill-down — entities onboarded in one state
+	GET
+	/api/v1/dealers/network-map/state-distribution
+	Partner Network — state-wise Dealer/Sub-Dealer/Retailer/FPO distribution for the India heatmap
+	GET
+	/api/v1/dealers/network-users
+	All active portal users (Dealer/Sub-Dealer/Retailer) under the logged-in partner
+	GET
+	/api/v1/dealers/partner/{partner_id}/summary
+	Partner detail — Associated Entities counts + Top Dealers
+	GET
+	/api/v1/dealers/sub-dealer-summary
+	Child (Sub-Dealer or Retailer) list + Total/Pending/Approved/Rejected counts for a parent
+	GET
+	/api/v1/dealers/territories
+	List distinct territories used by this partner's dealers (dropdown)
+	POST
+	/api/v1/dealers/upload-document
+	Upload a dealer onboarding document (PDF)
+	POST
+	/api/v1/dealers/upload-image
+	Upload a dealer onboarding image (e.g. office seal)
+	Non-Partner Catalog (27)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/brand-requests
+	List brand requests -- own only for a Dealer, all for Super Admin
+	POST
+	/api/v1/brand-requests
+	Dealer: submit a brand request
+	GET
+	/api/v1/brand-requests/{request_id}
+	Get a brand request
+	PUT
+	/api/v1/brand-requests/{request_id}
+	Dealer: edit own brand request (only while Pending Review)
+	PUT
+	/api/v1/brand-requests/{request_id}/approve
+	Super Admin: approve a brand request
+	PUT
+	/api/v1/brand-requests/{request_id}/reject
+	Super Admin: reject a brand request
+	GET
+	/api/v1/brand-requests/allowed-categories
+	Dealer: categories unlocked by their approved licenses
+	GET
+	/api/v1/brand-requests/approved-brands
+	Dealer: brands they're approved to sell (for the product-submission dropdown)
+	GET
+	/api/v1/brand-requests/rejection-reasons
+	Fixed list of coded rejection reasons for the admin dropdown
+	POST
+	/api/v1/brand-requests/upload-document
+	Dealer: upload a supporting document for a Brand Request
+	GET
+	/api/v1/non-partner-products
+	List non-partner product requests -- own only for a Dealer, all for Super Admin / Partner Admin
+	POST
+	/api/v1/non-partner-products
+	Dealer: submit a non-partner product request
+	GET
+	/api/v1/non-partner-products/{sku_id}
+	Get a non-partner product request
+	PUT
+	/api/v1/non-partner-products/{sku_id}
+	Dealer: edit own Pending Review request
+	DELETE
+	/api/v1/non-partner-products/{sku_id}
+	Dealer: delete own Pending Review request
+	POST
+	/api/v1/non-partner-products/{sku_id}/add-to-catalog
+	Dealer: add an existing catalog product to their own, active immediately
+	PUT
+	/api/v1/non-partner-products/{sku_id}/approve
+	Super Admin: approve a non-partner product request
+	GET
+	/api/v1/non-partner-products/{sku_id}/comments
+	List comments for a non-partner product request
+	POST
+	/api/v1/non-partner-products/{sku_id}/comments
+	Post a comment on a non-partner product request
+	GET
+	/api/v1/non-partner-products/{sku_id}/history
+	Approval history for a non-partner product request
+	PUT
+	/api/v1/non-partner-products/{sku_id}/reject
+	Super Admin: reject a non-partner product request
+	PUT
+	/api/v1/non-partner-products/{sku_id}/review-meta
+	Super Admin: set priority / claim as reviewer
+	PUT
+	/api/v1/non-partner-products/{sku_id}/start-review
+	Super Admin: mark a request as Review In Progress
+	GET
+	/api/v1/non-partner-products/brand-suggestions
+	Autocomplete suggestions for the free-text Brand field
+	POST
+	/api/v1/non-partner-products/bulk-upload
+	Dealer: bulk-upload multiple products under one brand
+	GET
+	/api/v1/non-partner-products/bulk-upload/template
+	Download the non-partner bulk-upload CSV template
+	GET
+	/api/v1/non-partner-products/catalog
+	Dealer: browse existing Approved products under brands they're approved for, to add without re-typing
+	Dealer Approval Workflow (17)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/dealer/approvals/{request_id}
+	Get approval request detail
+	POST
+	/api/v1/dealer/approvals/{request_id}/approve
+	Approve current step
+	GET
+	/api/v1/dealer/approvals/{request_id}/history
+	Full audit trail for a request
+	POST
+	/api/v1/dealer/approvals/{request_id}/override
+	Super Admin force-approve all remaining steps
+	POST
+	/api/v1/dealer/approvals/{request_id}/reject
+	Reject application (terminal)
+	GET
+	/api/v1/dealer/approvals/{request_id}/rejection-detail
+	Rejection detail (dealer info + verification timeline)
+	POST
+	/api/v1/dealer/approvals/{request_id}/resubmit
+	Dealer resubmits after correction
+	POST
+	/api/v1/dealer/approvals/{request_id}/return
+	Return to dealer for correction
+	GET
+	/api/v1/dealer/approvals/{request_id}/workflow-detail
+	Full onboarding workflow detail (dealer info + multi-level approval)
+	GET
+	/api/v1/dealer/approvals/by-dealer/{dealer_id}/workflow-detail
+	Workflow detail for a dealer's own latest approval request
+	GET
+	/api/v1/dealer/approvals/config
+	Get workflow step configuration
+	PUT
+	/api/v1/dealer/approvals/config
+	Update workflow step configuration
+	GET
+	/api/v1/dealer/approvals/list
+	List approval requests for a partner by tab (under_review | rejected) — Partner-tier callers always scoped to their own partner_id
+	GET
+	/api/v1/dealer/approvals/parent-pending
+	Sub-Dealer/Retailer onboarding requests pending under my own account (Dealer / Sub-Dealer Admin portal)
+	GET
+	/api/v1/dealer/approvals/pending
+	List pending approvals for my role
+	GET
+	/api/v1/dealer/approvals/sla-dashboard
+	All SLA-breached requests
+	POST
+	/api/v1/dealer/approvals/submit/{dealer_id}
+	Submit dealer for approval
+	Public Registration (10)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/public/registration/categories
+	Active root categories (for the Licenses section's Category dropdown)
+	GET
+	/api/v1/public/registration/check-mobile
+	Is this mobile number free to register? (checked on Verify)
+	GET
+	/api/v1/public/registration/dealers
+	Active dealers under a partner (for the Dealer selection dropdown)
+	GET
+	/api/v1/public/registration/license-types
+	License types (for the Licenses section's License Type dropdown)
+	GET
+	/api/v1/public/registration/partners
+	Active partners (for the Partner selection dropdown)
+	POST
+	/api/v1/public/registration/register
+	Public self-registration (Dealer/Sub-Dealer/Retailer)
+	POST
+	/api/v1/public/registration/send-email-otp
+	Send a 4-digit OTP to verify an email address during registration
+	GET
+	/api/v1/public/registration/sub-dealers
+	Active sub-dealers under a dealer (for the Sub-dealer selection dropdown)
+	GET
+	/api/v1/public/registration/track/{application_id}
+	Track a self-registration application by public Application ID
+	POST
+	/api/v1/public/registration/verify-email-otp
+	Verify the 4-digit email OTP
+	Entity Parent Mapping Requests (5)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/dealer/parent-mapping-requests
+	Sub-Dealer/Retailer requests an additional parent mapping
+	POST
+	/api/v1/dealer/parent-mapping-requests/{mapping_request_id}/approve
+	Approve an incoming mapping request
+	POST
+	/api/v1/dealer/parent-mapping-requests/{mapping_request_id}/reject
+	Reject an incoming mapping request
+	GET
+	/api/v1/dealer/parent-mapping-requests/me
+	My own mapping requests + statuses
+	GET
+	/api/v1/dealer/parent-mapping-requests/parent-pending
+	Pending mapping requests anywhere in my partner network, awaiting my approval (Partner Admin portal)
+	
+3. Indent: 25 endpoints
+Indent lifecycle: create, approve, partially approve, reject, track.
+GET 14 · POST 3 · PUT 7 · PATCH 0 · DELETE 1
+Indent Management (25)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/indents/analytics
+	Dealer/Sub-Dealer/Retailer: indent analytics dashboard for the current user's own raised 
+	GET
+	/api/v1/indents/analytics/export
+	Export indent analytics as CSV, Excel, or PDF
+	PUT
+	/api/v1/indents/approve-indent/{indent_id}
+	Approver: approve full indent
+	GET
+	/api/v1/indents/audit-logs
+	Audit trail for every indent belonging to my network
+	DELETE
+	/api/v1/indents/cancel-indent/{indent_id}
+	Requester: cancel indent (Pending only; an FPO until the Partner approves)
+	GET
+	/api/v1/indents/child-products
+	Dealer/Sub-Dealer: get products I have mapped + priced to one of my own children (for manual order)
+	POST
+	/api/v1/indents/create-bulk-indent
+	Sub-Dealer/Retailer raises separate indents to several of their own APPROVED parents at once, each with its own item list
+	POST
+	/api/v1/indents/create-indent
+	Requester (Dealer/Sub-Dealer/Retailer) raises an indent, 
+	PUT
+	/api/v1/indents/dealer-accept/{indent_id}
+	Requester: accept approver's modified indent
+	GET
+	/api/v1/indents/export
+	Export indents as CSV, Excel, or PDF
+	GET
+	/api/v1/indents/export-indent/{indent_id}
+	Export one indent's full detail (Overview, Dealer Info, Products, Credit) as CSV, Excel, or PDF
+	POST
+	/api/v1/indents/fpo-checkout
+	FPO: raise indent(s) to each Partner / Dealer in the active cart
+	GET
+	/api/v1/indents/get-indent/{indent_id}
+	Get full indent detail with items and dealer info
+	GET
+	/api/v1/indents/indent-summary
+	Dashboard stats — total, pending, approved, rejected, etc.
+	GET
+	/api/v1/indents/list-indents
+	List indents — Dealer sees own, Partner sees all dealer indents
+	GET
+	/api/v1/indents/my-children
+	Dealer/Sub-Dealer: get my own direct children (for manual order target picker)
+	GET
+	/api/v1/indents/my-parents
+	Sub-Dealer/Retailer: get list of approver entities available to me (dealers/sub-dealers)
+	GET
+	/api/v1/indents/my-partners
+	Dealer: get list of partners mapped to me
+	GET
+	/api/v1/indents/parent-products
+	Sub-Dealer/Retailer: get products available from a specific dealer/sub-dealer
+	PUT
+	/api/v1/indents/partial-approve/{indent_id}
+	Approver: partially approve indent with item-level quantities
+	GET
+	/api/v1/indents/partner-products
+	Dealer: get products the Partner has actually mapped + priced to it
+	PUT
+	/api/v1/indents/reject-indent/{indent_id}
+	Approver or requester: reject indent
+	PUT
+	/api/v1/indents/respond-indent/{indent_id}
+	Approver: modify quantities and send back to requester
+	PUT
+	/api/v1/indents/submit-indent/{indent_id}
+	Dealer: submit draft indent to partner
+	PUT
+	/api/v1/indents/update-indent/{indent_id}
+	Dealer: modify indent (Pending or Pending Dealer Response only)
+	
+4. Order & Invoice: 45 endpoints
+Orders, fulfilment status and invoices.
+GET 24 · POST 12 · PUT 9 · PATCH 0 · DELETE 0
+Route group
+	Endpoints
+	Order Management
+	35
+	Invoice Management
+	10
+	
+Order Management (35)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/orders/analytics
+	Order analytics — KPI tiles, order trend, status donut, indent-vs-order conversion, top products (current user's own scope, same as /order-summary)
+	GET
+	/api/v1/orders/analytics/export
+	Export order analytics as CSV, Excel, or PDF
+	PUT
+	/api/v1/orders/approve/{order_id}
+	Approver: approve order — Sales Order Created → Approved
+	GET
+	/api/v1/orders/audit-logs
+	Audit trail for every order belonging to my network
+	POST
+	/api/v1/orders/b2c/checkout
+	Place a B2C order from your own cart — FARMER or INFLUENCER
+	PUT
+	/api/v1/orders/cancel/{order_id}
+	Buyer/seller: cancel order before approval
+	GET
+	/api/v1/orders/cancellation-reasons
+	Reasons offered in the cancellation dropdown
+	POST
+	/api/v1/orders/checkout-order
+	Farmer checkout from cart
+	PUT
+	/api/v1/orders/close-order/{order_id}
+	Approver: close order — Delivered → Order Closed
+	PUT
+	/api/v1/orders/collect-order/{order_id}
+	Farmer: collect order — Ready for Pickup → Collected
+	POST
+	/api/v1/orders/consent/{farmer_id}/verify
+	Farmer: verify the consent OTP to approve an influencer's order on their behalf
+	POST
+	/api/v1/orders/consent/cancel/{order_id}/verify
+	Farmer: verify the consent OTP to approve cancelling an order placed on their behalf
+	PUT
+	/api/v1/orders/create-invoice/{order_id}
+	Approver: create invoice — Sales Order → Invoice
+	POST
+	/api/v1/orders/customer-order
+	Dealer/Sub-Dealer/Retailer/Partner: record a direct sale to a customer with no account in the system
+	GET
+	/api/v1/orders/dealer/{dealer_id}/analytics
+	Dealer detail — sales into its own Sub-Dealer/Retailer network: month-wise, category sales, top products, fulfillment rate
+	PUT
+	/api/v1/orders/deliver-order/{order_id}
+	Approver: deliver order — In Transit → Delivered
+	PUT
+	/api/v1/orders/dispatch-order/{order_id}
+	Approver: dispatch order — Invoice → Dispatched
+	GET
+	/api/v1/orders/export
+	Export orders as CSV, Excel, or PDF
+	GET
+	/api/v1/orders/get-order/{order_id}
+	Get full order detail with dealer info
+	PUT
+	/api/v1/orders/in-transit/{order_id}
+	Approver: mark in transit — Dispatched → In Transit
+	POST
+	/api/v1/orders/influencer/{farmer_id}/checkout/confirm
+	Influencer: place the order on the farmer's behalf — only succeeds after the farmer has verified the consent OTP
+	POST
+	/api/v1/orders/influencer/{farmer_id}/checkout/initiate
+	Influencer: start checkout on behalf of a farmer — sends a consent OTP to the farmer's mobile
+	POST
+	/api/v1/orders/influencer/{order_id}/cancel/confirm
+	Influencer: cancel the order — only succeeds after the farmer has verified the consent OTP
+	POST
+	/api/v1/orders/influencer/{order_id}/cancel/initiate
+	Influencer: start cancelling an order they placed — sends a consent OTP to the farmer's mobile
+	GET
+	/api/v1/orders/influencer/order-history
+	Influencer: order history — every order they placed, for a farmer or for themselves
+	POST
+	/api/v1/orders/influencer/reorder/{order_id}
+	Influencer: reorder a past order — re-adds items to whichever farmer's cart it originally belonged to
+	GET
+	/api/v1/orders/influencer/tracking/{order_id}
+	Influencer: track an order they placed — no need to know which farmer up front
+	GET
+	/api/v1/orders/list-orders
+	List orders with filters and pagination
+	GET
+	/api/v1/orders/my-products
+	Dealer/Sub-Dealer/Retailer/Partner: distinct products currently in stock across all of an entity's warehouses
+	GET
+	/api/v1/orders/order-history
+	List completed orders (Delivered / Collected / Order Closed) — order history
+	GET
+	/api/v1/orders/order-summary
+	Summary counts by status
+	PUT
+	/api/v1/orders/ready-for-pickup/{order_id}
+	Approver: mark ready for pickup — Invoice → Ready for Pickup
+	POST
+	/api/v1/orders/reorder/{order_id}
+	Reorder items from a past order
+	GET
+	/api/v1/orders/retailer-parent-orders
+	List orders where parent_type is RETAILER
+	GET
+	/api/v1/orders/tracking/{order_id}
+	Get order tracking timeline
+	Invoice Management (10)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/orders/invoices/{invoice_id}
+	Get invoice detail with payment history
+	GET
+	/api/v1/orders/invoices/{invoice_id}/export
+	Export a single invoice as a PDF
+	POST
+	/api/v1/orders/invoices/{invoice_id}/payments
+	Partner: record a payment against an invoice
+	GET
+	/api/v1/orders/invoices/analytics
+	Invoice analytics — KPI tiles, invoice trend, status donut, outstanding aging, dealer outstanding, receivables vs payables
+	GET
+	/api/v1/orders/invoices/analytics/export
+	Export invoice analytics as CSV, Excel, or PDF
+	GET
+	/api/v1/orders/invoices/audit-logs
+	Partner Admin: audit trail for all financial transactions (invoices, credit notes, debit notes)
+	GET
+	/api/v1/orders/invoices/by-order/{order_id}
+	Get invoice for a given order
+	GET
+	/api/v1/orders/invoices/export
+	Export invoices as CSV, Excel, or PDF
+	GET
+	/api/v1/orders/invoices/list
+	List invoices with filters and pagination
+	GET
+	/api/v1/orders/invoices/summary
+	Summary counts by invoice status
+	
+5. Inventory & Warehouse: 33 endpoints
+Stock, batches, warehouses and warehouse management.
+GET 23 · POST 5 · PUT 2 · PATCH 1 · DELETE 2
+Route group
+	Endpoints
+	inventory Management
+	19
+	Warehouse Management
+	13
+	Audit Logs
+	1
+	
+inventory Management (19)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/inventories/adjustment
+	Submit a stock adjustment
+	GET
+	/api/v1/inventories/analytics
+	Inventory analytics — value, stock health, turnover, fast/slow movers, value by category
+	GET
+	/api/v1/inventories/analytics/export
+	Export inventory analytics as CSV, Excel, or PDF
+	GET
+	/api/v1/inventories/dashboard
+	Get inventory dashboard stats for the current user's entity
+	GET
+	/api/v1/inventories/dealer/{dealer_id}/turnover
+	Dealer detail — Inventory Turnover (approx., standard_price used as COGS proxy)
+	GET
+	/api/v1/inventories/entity/{entity_id}/critical-alerts
+	Get critical stock alerts (Out of Stock / Low Stock) for a specific Entity (Dealer/Partner)
+	GET
+	/api/v1/inventories/entity/{entity_id}/export
+	Export an inventory report (stock-report / critical-alerts / stock-aging / stock-adjustments / stock-transfers / audit-logs) as CSV, Excel, or PDF
+	GET
+	/api/v1/inventories/entity/{entity_id}/stock-adjustments
+	Get stock adjustment history (damage/expired/manual adjustment) for a specific Entity (Dealer/Partner)
+	GET
+	/api/v1/inventories/entity/{entity_id}/stock-aging
+	Get batch-wise stock aging (expiry-based) for a specific Entity (Dealer/Partner)
+	GET
+	/api/v1/inventories/entity/{entity_id}/stock-report
+	Get stock levels for a specific Entity (Dealer/Partner)
+	GET
+	/api/v1/inventories/entity/{entity_id}/stock-transfers
+	Get stock transfer history (transfer-out) for a specific Entity (Dealer/Partner)
+	GET
+	/api/v1/inventories/my-products
+	Get products this logged-in entity can act on -- its own created 
+	GET
+	/api/v1/inventories/partner/{partner_id}/turnover
+	Partner detail — Inventory Turnover (approx., standard_price used as COGS proxy)
+	POST
+	/api/v1/inventories/purchase-stock-in
+	Record a vendor purchase receipt — written to the shared DB, or, when the caller is an isolated partner's own Partner Admin, only to that partner's isolated DB
+	POST
+	/api/v1/inventories/transfer
+	Transfer stock from one warehouse to another
+	GET
+	/api/v1/inventories/warehouse/{warehouse_id}/product/{sku_id}/batches
+	Get batches for a specific warehouse and product
+	GET
+	/api/v1/inventories/warehouse/{warehouse_id}/product/{sku_id}/batches/all
+	Get every batch for a warehouse+product, including fully-reserved ones -- 
+	GET
+	/api/v1/inventories/warehouse/{warehouse_id}/products
+	Get products with available stock in a warehouse
+	GET
+	/api/v1/inventories/warehouses
+	Get warehouses assigned to the current user's entity (for transfer dropdowns). 
+	Warehouse Management (13)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/inventories/warehouses-management
+	List all warehouses for the current user's entity, or an arbitrary one via entity_id
+	POST
+	/api/v1/inventories/warehouses-management
+	Create a new warehouse
+	GET
+	/api/v1/inventories/warehouses-management/{warehouse_id}
+	Get warehouse details by ID
+	PUT
+	/api/v1/inventories/warehouses-management/{warehouse_id}
+	Edit a warehouse
+	DELETE
+	/api/v1/inventories/warehouses-management/{warehouse_id}
+	Soft-delete a warehouse and deactivate its assignments
+	PATCH
+	/api/v1/inventories/warehouses-management/{warehouse_id}/toggle-status
+	Activate or deactivate a warehouse
+	GET
+	/api/v1/inventories/warehouses-management/assignments
+	List warehouse assignments
+	POST
+	/api/v1/inventories/warehouses-management/assignments
+	Assign a warehouse to an entity
+	GET
+	/api/v1/inventories/warehouses-management/assignments/{assignment_id}
+	Get a warehouse assignment by ID
+	PUT
+	/api/v1/inventories/warehouses-management/assignments/{assignment_id}
+	Edit a warehouse assignment
+	DELETE
+	/api/v1/inventories/warehouses-management/assignments/{assignment_id}
+	Remove a warehouse assignment
+	GET
+	/api/v1/inventories/warehouses-management/managers
+	List active 'Warehouse Manager' employees the caller created (within their own organization)
+	GET
+	/api/v1/inventories/warehouses-management/managers/check
+	Check whether a Warehouse Manager is free to assign (not already on another warehouse)
+	Audit Logs (1)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/inventories/audit-logs
+	Get inventory audit logs for the current user's entity
+	
+6. Product & Catalogue: 69 endpoints
+Master product data, categories, brands, units, pack sizes, product QR codes.
+GET 37 · POST 17 · PUT 8 · PATCH 1 · DELETE 6
+Route group
+	Endpoints
+	Product Management
+	30
+	Product - QR Codes
+	15
+	Product - Categories
+	9
+	Product - Brands
+	5
+	Product - UOMs
+	5
+	Product - Statuses
+	2
+	Product - Pack Sizes
+	2
+	Catalog Audit Log
+	1
+	
+Product Management (30)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/products
+	List products
+	POST
+	/api/v1/products
+	Create product (SKU)
+	GET
+	/api/v1/products/{sku_id}
+	Get product by SKU ID
+	PUT
+	/api/v1/products/{sku_id}
+	Update product
+	DELETE
+	/api/v1/products/{sku_id}
+	Delete product
+	GET
+	/api/v1/products/admin-catalog/partners/{partner_id}/products
+	Super Admin: one partner's products (All / Archive tabs)
+	GET
+	/api/v1/products/admin-catalog/partners/{partner_id}/seasonal-offers
+	Super Admin: one partner's Seasonal Availability tab
+	GET
+	/api/v1/products/admin-catalog/partners/{partner_id}/summary
+	Super Admin: one partner's catalog stat cards + tab counts
+	GET
+	/api/v1/products/admin-catalog/seasonal-offers
+	Super Admin: Product Catalog Setup Seasonal Availability tab
+	GET
+	/api/v1/products/admin-catalog/stats
+	Super Admin: Product Catalog Setup stat cards
+	POST
+	/api/v1/products/by-type
+	List products by type
+	GET
+	/api/v1/products/dashboard
+	Get dashboard home data
+	GET
+	/api/v1/products/dashboard-count
+	Get home dashboard summary
+	GET
+	/api/v1/products/filter-options
+	Filter sidebar options: every category, crop, brand and partner that has products, plus the price range
+	POST
+	/api/v1/products/for-partner/{partner_id}
+	Super Admin: create a product on a partner's behalf (same form/payload as Partner Admin)
+	GET
+	/api/v1/products/for-partner/{partner_id}/{sku_id}
+	Super Admin: get a partner's product (Edit form)
+	PUT
+	/api/v1/products/for-partner/{partner_id}/{sku_id}
+	Super Admin: update a partner's product (same payload as Partner Admin)
+	DELETE
+	/api/v1/products/for-partner/{partner_id}/{sku_id}
+	Super Admin: delete a partner's product
+	PUT
+	/api/v1/products/for-partner/{partner_id}/{sku_id}/{action}
+	Super Admin: activate | deactivate | archive | unarchive | publish | unpublish a partner's product
+	GET
+	/api/v1/products/mobile/{sku_id}
+	Get product details by SKU ID
+	GET
+	/api/v1/products/mobile/nearest-retailers-haversine
+	Get nearest retailers using Haversine distance
+	GET
+	/api/v1/products/non-partner/{sku_id}
+	Super Admin: get a dealer's non-partner product (Edit form)
+	PUT
+	/api/v1/products/non-partner/{sku_id}
+	Super Admin: update a dealer's non-partner product (same payload as Partner Admin)
+	DELETE
+	/api/v1/products/non-partner/{sku_id}
+	Super Admin: delete a dealer's non-partner product
+	PUT
+	/api/v1/products/non-partner/{sku_id}/{action}
+	Super Admin: activate | deactivate a dealer's non-partner product
+	GET
+	/api/v1/products/public/{sku_id}
+	Get product details by SKU ID (no authentication required)
+	GET
+	/api/v1/products/suggestions
+	Get search and product suggestions
+	POST
+	/api/v1/products/upload-document
+	Upload product document (PDF)
+	POST
+	/api/v1/products/upload-image
+	Upload product image
+	GET
+	/api/v1/products/weather
+	Get current + hourly + 5-day weather forecast
+	Product - QR Codes (15)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/products/qr/{qr_code}/download
+	Download a QR code label as a PNG image
+	GET
+	/api/v1/products/qr/{qr_code}/journey
+	Get the full journey/traceability trail for a product QR code
+	GET
+	/api/v1/products/qr/{qr_code}/scan-history
+	Scan history log for a single QR code
+	POST
+	/api/v1/products/qr/activate
+	Activate one or more QR codes
+	GET
+	/api/v1/products/qr/counterfeit-reports
+	List counterfeit reports
+	GET
+	/api/v1/products/qr/counterfeit-reports/{report_id}
+	Get a single counterfeit report
+	PATCH
+	/api/v1/products/qr/counterfeit-reports/{report_id}
+	Triage a counterfeit report
+	POST
+	/api/v1/products/qr/generate
+	Generate QR codes for one or more product SKUs
+	POST
+	/api/v1/products/qr/generate-carton
+	Generate a single carton/box/pallet parent QR code
+	GET
+	/api/v1/products/qr/my-scans
+	QR codes the logged-in user has scanned, with product details
+	POST
+	/api/v1/products/qr/packaging/box
+	Add QR codes to a carton/box/pallet
+	GET
+	/api/v1/products/qr/product/{sku_id}/scan-history
+	Scan history across every QR code of a product
+	POST
+	/api/v1/products/qr/report-counterfeit
+	Report a product/QR code as counterfeit
+	POST
+	/api/v1/products/qr/verify
+	Scan a QR code and validate product authenticity
+	POST
+	/api/v1/products/qr/verify-image
+	Verify a product by uploading a photo/image of its QR code
+	Product - Categories (9)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/categories
+	List categories
+	POST
+	/api/v1/categories
+	Create category
+	GET
+	/api/v1/categories/{category_id}
+	Get category by ID
+	PUT
+	/api/v1/categories/{category_id}
+	Update category
+	DELETE
+	/api/v1/categories/{category_id}
+	Delete category
+	GET
+	/api/v1/categories/next-id
+	Suggest the next free category ID for the Add form
+	GET
+	/api/v1/categories/roots
+	List root-level categories (parent dropdown)
+	GET
+	/api/v1/categories/tree
+	Get hierarchical category tree
+	GET
+	/api/v1/categories/types
+	List distinct category types (dropdown)
+	Product - Brands (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/brands
+	List brands
+	POST
+	/api/v1/brands
+	Create brand
+	GET
+	/api/v1/brands/{brand_id}
+	Get brand by ID
+	PUT
+	/api/v1/brands/{brand_id}
+	Update brand
+	DELETE
+	/api/v1/brands/{brand_id}
+	Delete brand
+	Product - UOMs (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/uoms
+	List UOMs
+	POST
+	/api/v1/uoms
+	Create UOM
+	GET
+	/api/v1/uoms/{uom_id}
+	Get UOM by ID
+	PUT
+	/api/v1/uoms/{uom_id}
+	Update UOM
+	DELETE
+	/api/v1/uoms/{uom_id}
+	Delete UOM
+	Product - Statuses (2)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/product-statuses
+	List product statuses
+	POST
+	/api/v1/product-statuses
+	Create product status
+	Product - Pack Sizes (2)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/pack-sizes
+	List pack sizes
+	POST
+	/api/v1/pack-sizes
+	Create pack size
+	Catalog Audit Log (1)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/catalog/audit-logs
+	Get the audit trail for all catalog changes (Category/Brand/UOM/Status/Pack Size/Product)
+	
+7. Returns: 31 endpoints
+Purchase returns and return audit log.
+GET 17 · POST 5 · PUT 7 · PATCH 0 · DELETE 2
+Route group
+	Endpoints
+	Return Management
+	28
+	Return Audit Log
+	3
+	
+Return Management (28)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/returns/{return_id}/attachments
+	Requester: upload Photo Evidence for a return, right after creating it 
+	DELETE
+	/api/v1/returns/{return_id}/attachments/{attachment_id}
+	Requester: remove a Photo Evidence attachment before re-upload (DRAFT/SUBMITTED only)
+	GET
+	/api/v1/returns/{return_id}/export
+	Export/print a single return as a PDF
+	PUT
+	/api/v1/returns/approve-return/{return_id}
+	Approver: approve return — posts the stock write-off adjustment
+	PUT
+	/api/v1/returns/complete-return/{return_id}
+	Approver: receive a Farmer/FPO return — APPROVED -> COMPLETED, posts the stock back in
+	POST
+	/api/v1/returns/create-return
+	Requester: raise a return request against its resolved parent (Partner/Dealer/Sub-Dealer)
+	GET
+	/api/v1/returns/dealer/{dealer_id}/category-coverage
+	Dealer detail — Category-wise Returns Coverage (%)
+	POST
+	/api/v1/returns/evidence
+	Requester: upload Photo Evidence BEFORE the return exists, then send the result back as 
+	GET
+	/api/v1/returns/export
+	Export returns list as CSV, Excel, or PDF
+	GET
+	/api/v1/returns/get-return/{return_id}
+	Get full return detail with items and status history
+	POST
+	/api/v1/returns/influencer/{farmer_id}/{return_id}/attachments
+	Influencer: upload Photo Evidence for a farmer's return 
+	DELETE
+	/api/v1/returns/influencer/{farmer_id}/{return_id}/attachments/{attachment_id}
+	Influencer: remove a Photo Evidence attachment from a farmer's return before re-upload (DRAFT/SUBMITTED only)
+	POST
+	/api/v1/returns/influencer/{farmer_id}/create-return
+	Influencer: raise a return on behalf of a farmer
+	GET
+	/api/v1/returns/influencer/{farmer_id}/get-return/{return_id}
+	Influencer: full detail of a farmer's return
+	GET
+	/api/v1/returns/influencer/{farmer_id}/list-returns
+	Influencer: list returns raised on behalf of a farmer
+	GET
+	/api/v1/returns/influencer/{farmer_id}/orders
+	Influencer: delivered orders for a farmer — Return 'Select Order ID' picker
+	GET
+	/api/v1/returns/influencer/{farmer_id}/orders/{order_id}
+	Influencer: full product list of a farmer's selected order — populates return items
+	PUT
+	/api/v1/returns/influencer/{farmer_id}/resubmit-return/{return_id}
+	Influencer: resubmit a farmer's REJECTED return — flips it back to SUBMITTED
+	PUT
+	/api/v1/returns/influencer/{farmer_id}/update-return/{return_id}
+	Influencer: edit a farmer's return while it's still DRAFT/SUBMITTED
+	GET
+	/api/v1/returns/list-returns
+	List returns — requester sees own, approver sees all raised against them
+	GET
+	/api/v1/returns/orders
+	Delivered orders for the logged-in dealer — Purchase Return 'Select Order ID' picker (Expired + Damaged), no warehouse required
+	GET
+	/api/v1/returns/orders/{order_id}
+	Get the full product list of a selected order — populates the Expired/Damaged return items
+	GET
+	/api/v1/returns/partner/{partner_id}/category-coverage
+	Partner detail — Category-wise Returns Coverage (%)
+	GET
+	/api/v1/returns/products
+	Get products+batches in stock at a warehouse — used when return_reason is Expired / Others
+	PUT
+	/api/v1/returns/reject-return/{return_id}
+	Approver: reject return
+	PUT
+	/api/v1/returns/resubmit-return/{return_id}
+	Requester: resubmit a REJECTED return — flips it back to SUBMITTED
+	PUT
+	/api/v1/returns/update-return/{return_id}
+	Requester: edit a return while it's still DRAFT/SUBMITTED
+	GET
+	/api/v1/returns/warehouses
+	Get warehouses assigned to the current entity (scoped to its own tier)
+	Return Audit Log (3)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/returns/{return_id}/audit-logs
+	Get the full action audit trail for a purchase return 
+	GET
+	/api/v1/returns/audit-logs
+	Get the audit trail across ALL returns visible to the current user (as requester or 
+	GET
+	/api/v1/returns/audit-logs/export
+	Export the Return Management 'Audit' tab as CSV, Excel, or PDF
+	
+8. Credit Notes: 10 endpoints
+Credit notes.
+GET 8 · POST 2 · PUT 0 · PATCH 0 · DELETE 0
+Credit Notes (10)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/credit-notes
+	List credit notes -- issued view for the parent, received view for the entity
+	POST
+	/api/v1/credit-notes
+	Partner/Dealer/Sub-Dealer: manually issue a credit note against one of my own children
+	GET
+	/api/v1/credit-notes/{credit_note_id}
+	Get full credit note detail
+	POST
+	/api/v1/credit-notes/{credit_note_id}/cancel
+	Issuer: void a credit note
+	GET
+	/api/v1/credit-notes/{credit_note_id}/export
+	Download the credit note as a PDF
+	GET
+	/api/v1/credit-notes/by-return/{return_id}
+	Get the credit note tied to a specific return, if any
+	GET
+	/api/v1/credit-notes/products
+	Product picker scoped to a receiver -- narrower still if an invoice is given
+	GET
+	/api/v1/credit-notes/receivers
+	Partner/Dealer/Sub-Dealer: list my own children eligible to be credited
+	GET
+	/api/v1/credit-notes/returns
+	Approved returns for a receiver not yet linked to any credit note
+	GET
+	/api/v1/credit-notes/summary
+	Stats for the Credit Notes list page
+	
+9. Debit Notes: 7 endpoints
+Debit notes.
+GET 5 · POST 2 · PUT 0 · PATCH 0 · DELETE 0
+Debit Notes (7)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/debit-notes
+	List debit notes -- issued view for the issuer, received view for the entity
+	POST
+	/api/v1/debit-notes
+	Dealer/Sub-Dealer: issue a debit note against one of my own children
+	GET
+	/api/v1/debit-notes/{debit_note_id}
+	Get full debit note detail
+	GET
+	/api/v1/debit-notes/{debit_note_id}/export
+	Download the debit note as a PDF
+	POST
+	/api/v1/debit-notes/{debit_note_id}/payments
+	Issuer: record a payment received against a debit note
+	GET
+	/api/v1/debit-notes/receivers
+	Partner/Dealer/Sub-Dealer: list my own children eligible to be charged
+	GET
+	/api/v1/debit-notes/summary
+	Debit Notes Value KPI for the Invoice Management page
+	
+10. Loyalty: 116 endpoints
+Loyalty programmes, members, points, redemptions, tiers, rewards, coupons.
+GET 51 · POST 58 · PUT 2 · PATCH 4 · DELETE 1
+General (116)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/abuse/bulk-reversal
+	Abuse bulk reversal
+	GET
+	/api/v1/abuse/flags
+	Abuse flags
+	GET
+	/api/v1/abuse/flags/{flag_id}
+	Abuse flag detail
+	POST
+	/api/v1/abuse/flags/{flag_id}/resolve
+	Resolve abuse flag
+	POST
+	/api/v1/admin/expiry-sweep
+	Expiry sweep
+	GET
+	/api/v1/admin/gl-feed
+	Gl feed
+	GET
+	/api/v1/admin/health
+	Admin health
+	GET
+	/api/v1/admin/liability-report
+	Liability report
+	GET
+	/api/v1/admin/metrics
+	Admin metrics
+	POST
+	/api/v1/campaigns/{campaign_id}/{action}
+	Campaign action
+	GET
+	/api/v1/campaigns/{campaign_id}/performance
+	Campaign performance
+	GET
+	/api/v1/coupons
+	List coupons
+	POST
+	/api/v1/coupons/generate
+	Generate coupons
+	POST
+	/api/v1/coupons/influencer/{influencer_id}
+	Influencer coupon
+	GET
+	/api/v1/coupons/influencer/{influencer_id}/attribution
+	Influencer attribution
+	POST
+	/api/v1/coupons/lock
+	Lock coupon
+	GET
+	/api/v1/coupons/me
+	Coupons me
+	POST
+	/api/v1/coupons/redeem
+	Redeem coupon
+	POST
+	/api/v1/coupons/redeem/reverse
+	Reverse coupon
+	POST
+	/api/v1/coupons/validate
+	Validate coupon
+	POST
+	/api/v1/loyalty/adjustments
+	Create adjustment
+	GET
+	/api/v1/loyalty/analytics/liability
+	Get points liability
+	GET
+	/api/v1/loyalty/analytics/members
+	Get member analytics
+	GET
+	/api/v1/loyalty/analytics/roi
+	Get program roi
+	GET
+	/api/v1/loyalty/analytics/summary
+	Get program summary
+	GET
+	/api/v1/loyalty/audit-logs
+	List audit logs
+	GET
+	/api/v1/loyalty/audit-logs/{audit_id}
+	Get audit log
+	GET
+	/api/v1/loyalty/balance
+	Get balance
+	GET
+	/api/v1/loyalty/coupons/campaigns
+	List coupon campaigns
+	POST
+	/api/v1/loyalty/coupons/campaigns
+	Create coupon campaign
+	PATCH
+	/api/v1/loyalty/coupons/campaigns/{campaign_id}
+	Update coupon campaign
+	POST
+	/api/v1/loyalty/coupons/campaigns/{campaign_id}/activate
+	Activate coupon campaign
+	POST
+	/api/v1/loyalty/coupons/campaigns/{campaign_id}/end
+	End coupon campaign
+	POST
+	/api/v1/loyalty/coupons/campaigns/{campaign_id}/pause
+	Pause coupon campaign
+	POST
+	/api/v1/loyalty/coupons/issue
+	Issue coupon
+	GET
+	/api/v1/loyalty/coupons/members/{member_id}
+	List member coupons
+	POST
+	/api/v1/loyalty/coupons/redeem
+	Redeem coupon
+	POST
+	/api/v1/loyalty/coupons/redemptions/reprice
+	Reprice coupon redemption
+	POST
+	/api/v1/loyalty/coupons/validate
+	Validate coupon
+	POST
+	/api/v1/loyalty/earn
+	Earn points
+	POST
+	/api/v1/loyalty/earn/activity
+	Earn from activity
+	POST
+	/api/v1/loyalty/earn/qr-scan
+	Earn from qr scan
+	GET
+	/api/v1/loyalty/ledger
+	Get ledger
+	GET
+	/api/v1/loyalty/members
+	List members
+	POST
+	/api/v1/loyalty/members
+	Enroll member
+	GET
+	/api/v1/loyalty/members/{member_id}
+	Get member
+	DELETE
+	/api/v1/loyalty/members/{member_id}
+	Remove member
+	GET
+	/api/v1/loyalty/members/{member_id}/balance
+	Get points balance
+	GET
+	/api/v1/loyalty/members/{member_id}/history
+	Get points history
+	PUT
+	/api/v1/loyalty/members/{member_id}/status
+	Update member status
+	GET
+	/api/v1/loyalty/members/{member_id}/tier
+	Get member tier
+	GET
+	/api/v1/loyalty/members/lookup
+	Lookup member
+	POST
+	/api/v1/loyalty/points/adjust
+	Adjust points
+	POST
+	/api/v1/loyalty/points/bonus
+	Award special bonus
+	POST
+	/api/v1/loyalty/points/earn-activity
+	Earn points from activity
+	POST
+	/api/v1/loyalty/points/earn-product-purchase
+	Earn points from product purchase
+	POST
+	/api/v1/loyalty/points/earn-purchase
+	Earn points from purchase
+	POST
+	/api/v1/loyalty/points/earn-referral
+	Earn points from referral
+	GET
+	/api/v1/loyalty/points/earning-rules
+	Get earning rules
+	GET
+	/api/v1/loyalty/points/product-rules
+	List product coin rules
+	POST
+	/api/v1/loyalty/points/product-rules
+	Create product coin rule
+	PATCH
+	/api/v1/loyalty/points/product-rules/{rule_id}
+	Update product coin rule
+	POST
+	/api/v1/loyalty/points/product-rules/{rule_id}/activate
+	Activate product coin rule
+	POST
+	/api/v1/loyalty/points/product-rules/{rule_id}/deactivate
+	Deactivate product coin rule
+	POST
+	/api/v1/loyalty/points/quote-product-purchase
+	Quote product purchase
+	GET
+	/api/v1/loyalty/programs
+	List programs
+	POST
+	/api/v1/loyalty/programs
+	Create program
+	GET
+	/api/v1/loyalty/programs/{program_id}
+	Get program
+	PUT
+	/api/v1/loyalty/programs/{program_id}
+	Update program
+	POST
+	/api/v1/loyalty/programs/{program_id}/activate
+	Activate program
+	POST
+	/api/v1/loyalty/programs/{program_id}/pause
+	Pause program
+	POST
+	/api/v1/loyalty/redeem/commit
+	Redeem commit
+	POST
+	/api/v1/loyalty/redeem/quote
+	Redeem quote
+	POST
+	/api/v1/loyalty/redeem/reverse
+	Redeem reverse
+	POST
+	/api/v1/loyalty/redemption/cancel/{redemption_id}
+	Cancel redemption
+	GET
+	/api/v1/loyalty/redemption/catalog
+	Get redemption catalog
+	POST
+	/api/v1/loyalty/redemption/confirm/{redemption_id}
+	Confirm redemption
+	POST
+	/api/v1/loyalty/redemption/discount
+	Redeem for discount
+	GET
+	/api/v1/loyalty/redemption/history
+	Get redemption history
+	POST
+	/api/v1/loyalty/redemption/partner/discount
+	Redeem partner for discount
+	POST
+	/api/v1/loyalty/redemption/product
+	Redeem for product
+	GET
+	/api/v1/loyalty/redemption/validate
+	Validate redemption
+	POST
+	/api/v1/loyalty/referral/apply
+	Apply referral code
+	GET
+	/api/v1/loyalty/referral/code/{member_id}
+	Get referral code
+	GET
+	/api/v1/loyalty/referral/rewards/{member_id}
+	Get referral rewards
+	GET
+	/api/v1/loyalty/referral/stats/{member_id}
+	Get referral stats
+	GET
+	/api/v1/loyalty/rewards/activity-ledger
+	Get activity ledger
+	GET
+	/api/v1/loyalty/rewards/catalog
+	Get catalog
+	POST
+	/api/v1/loyalty/rewards/catalog/{item_id}/redeem
+	Post redeem catalog item
+	POST
+	/api/v1/loyalty/rewards/redeem
+	Post redeem
+	GET
+	/api/v1/loyalty/rewards/redemptions
+	Get redemptions
+	POST
+	/api/v1/loyalty/rewards/redemptions/{redemption_id}/cancel
+	Post cancel redemption
+	GET
+	/api/v1/loyalty/rewards/summary
+	Get summary
+	GET
+	/api/v1/loyalty/rewards/transactions
+	Get transactions
+	GET
+	/api/v1/loyalty/rules
+	List rules
+	POST
+	/api/v1/loyalty/rules
+	Create rule
+	GET
+	/api/v1/loyalty/tiers
+	List tiers
+	POST
+	/api/v1/loyalty/tiers
+	Create tier
+	GET
+	/api/v1/loyalty/tiers/{tier_id}
+	Get tier
+	PATCH
+	/api/v1/loyalty/tiers/{tier_id}
+	Update tier
+	GET
+	/api/v1/loyalty/tiers/{tier_id}/benefits
+	Get tier benefits
+	GET
+	/api/v1/loyalty/tiers/members/{member_id}/upgrade-progress
+	Get upgrade progress
+	POST
+	/api/v1/loyalty/tiers/recalculate
+	Recalculate tiers
+	GET
+	/api/v1/rewards/catalog
+	List reward catalog
+	POST
+	/api/v1/rewards/catalog
+	Create reward catalog item
+	PATCH
+	/api/v1/rewards/catalog/{reward_id}
+	Update reward catalog item
+	POST
+	/api/v1/rewards/catalog/{reward_id}/disable
+	Disable reward catalog item
+	POST
+	/api/v1/rewards/redeem
+	Redeem reward
+	GET
+	/api/v1/rewards/redemptions
+	List reward redemptions
+	GET
+	/api/v1/rewards/redemptions/{redemption_id}
+	Get reward redemption
+	POST
+	/api/v1/rewards/redemptions/{redemption_id}/approve
+	Approve reward redemption
+	POST
+	/api/v1/rewards/redemptions/{redemption_id}/cancel
+	Cancel reward redemption
+	POST
+	/api/v1/rewards/redemptions/{redemption_id}/fulfill
+	Fulfill reward redemption
+	GET
+	/api/v1/schemes
+	List schemes
+	POST
+	/api/v1/schemes/{scheme_id}/compute
+	Compute scheme
+	GET
+	/api/v1/schemes/{scheme_id}/payout/{dealer_id}
+	Dealer payout
+	
+11. Campaign, Tiers & Wallet: 62 endpoints
+Campaigns, commission tiers, wallet and payouts.
+GET 42 · POST 14 · PUT 1 · PATCH 1 · DELETE 4
+Route group
+	Endpoints
+	Campaign Management
+	36
+	Wallet & Payouts
+	20
+	Commission Tiers
+	6
+	
+Campaign Management (36)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/campaigns
+	List campaigns for the current partner — all of them, or narrowed to one influencer via influencer_id
+	POST
+	/api/v1/campaigns
+	Create a new campaign (draft)
+	GET
+	/api/v1/campaigns/{campaign_id}
+	Get campaign by ID
+	PUT
+	/api/v1/campaigns/{campaign_id}
+	Update a draft campaign
+	DELETE
+	/api/v1/campaigns/{campaign_id}
+	Delete a draft campaign
+	GET
+	/api/v1/campaigns/{campaign_id}/analytics/performance
+	Partner-side: per-influencer performance for a campaign — orders, revenue, commission, reach
+	GET
+	/api/v1/campaigns/{campaign_id}/analytics/performance-trends
+	Partner-side: last 7 days' click-count (avg/day), orders, revenue, 
+	POST
+	/api/v1/campaigns/{campaign_id}/document
+	Upload (or replace) a campaign's supporting document — stored in cloud storage, 
+	DELETE
+	/api/v1/campaigns/{campaign_id}/document
+	Remove a campaign's uploaded document
+	POST
+	/api/v1/campaigns/{campaign_id}/join
+	Influencer self-joins an Open, published campaign
+	GET
+	/api/v1/campaigns/{campaign_id}/products
+	List products attached to a campaign
+	POST
+	/api/v1/campaigns/{campaign_id}/products
+	Attach one or more products (SKUs) to a campaign
+	DELETE
+	/api/v1/campaigns/{campaign_id}/products/{sku_id}
+	Remove a product from a campaign
+	POST
+	/api/v1/campaigns/{campaign_id}/publish
+	Publish a draft campaign
+	GET
+	/api/v1/campaigns/{campaign_id}/qr-code
+	QR code (PNG) for a published campaign with qr_applicable=true
+	POST
+	/api/v1/campaigns/{campaign_id}/restore
+	Restore a deleted campaign
+	GET
+	/api/v1/campaigns/admin/analytics/top-influencers
+	Super Admin — top influencers ranked by total order sales value
+	GET
+	/api/v1/campaigns/admin/influencer-orders
+	Super Admin — every attributed order across all influencers (or one, via influencer_id)
+	GET
+	/api/v1/campaigns/analytics
+	Partner-side: campaign analytics dashboard — KPI tiles, per-campaign performance, 
+	GET
+	/api/v1/campaigns/analytics/export
+	Export campaign analytics as CSV, Excel, or PDF
+	GET
+	/api/v1/campaigns/influencers
+	Partner-side: every influencer connected to any of this partner's campaigns, 
+	GET
+	/api/v1/campaigns/my/{campaign_id}
+	Influencer-side: one campaign's detail from the campaigns list — 
+	GET
+	/api/v1/campaigns/my/joined
+	Campaigns the current influencer has joined
+	GET
+	/api/v1/campaigns/my/joined-partners
+	Distinct partners behind every campaign the current influencer has joined
+	GET
+	/api/v1/campaigns/my/joined/export
+	Export the current influencer's joined campaigns as CSV, Excel, or PDF
+	GET
+	/api/v1/campaigns/my/new
+	Published campaigns the current influencer has not joined yet
+	GET
+	/api/v1/campaigns/my/orders
+	Every order attributed to the current influencer's referral links
+	GET
+	/api/v1/campaigns/my/referral-links
+	All referral links belonging to the current influencer
+	GET
+	/api/v1/campaigns/orders
+	Partner-side: every order across all of this partner's campaigns, 
+	GET
+	/api/v1/campaigns/orders/summary
+	Partner-side: commission/payout summary across every one of the partner's campaigns
+	GET
+	/api/v1/campaigns/public/referral/{referral_code}
+	Public product/campaign lookup by referral code — sets the attribution cookie
+	GET
+	/api/v1/campaigns/referral-links/{referral_link_id}/qr-code
+	QR code (PNG) for one of the influencer's own referral links
+	GET
+	/api/v1/campaigns/referral-links/by-product/{sku_id}
+	Campaign referral link(s) for one product — the 'Promote' action
+	GET
+	/api/v1/campaigns/statuses
+	List campaign statuses (dropdown)
+	GET
+	/api/v1/campaigns/summary
+	Partner-side: campaigns summary card — total/active campaign counts, total and pending commission
+	GET
+	/api/v1/campaigns/types
+	List campaign types (dropdown)
+	Wallet & Payouts (20)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/wallet/admin/transactions
+	Super Admin — every wallet transaction across every influencer and partner (or narrowed via influencer_id/partner_id)
+	GET
+	/api/v1/wallet/commission-attributions
+	Partner-side: every attributed order/commission across the partner's campaigns
+	GET
+	/api/v1/wallet/commission-attributions/{attribution_id}
+	Partner-side: single commission attribution detail
+	POST
+	/api/v1/wallet/commission-attributions/{attribution_id}/approve
+	Approve a commission — credits the influencer's wallet immediately
+	POST
+	/api/v1/wallet/commission-attributions/{attribution_id}/reject
+	Reject a commission — no wallet change
+	GET
+	/api/v1/wallet/my-payout-requests
+	Influencer-side: their own payout request history
+	GET
+	/api/v1/wallet/my-total-amount
+	Influencer-side: total amount ever paid out, summed across all partners
+	GET
+	/api/v1/wallet/my-transactions
+	Influencer-side: their own wallet ledger — every credit and debit
+	GET
+	/api/v1/wallet/my-transactions/{ledger_id}
+	Influencer-side: single wallet transaction detail
+	GET
+	/api/v1/wallet/my-wallet-summary
+	Influencer-side: wallet summary card — available balance, total earnings, total withdrawn, pending payouts
+	GET
+	/api/v1/wallet/my-wallets
+	Influencer-side: wallet balance per partner
+	GET
+	/api/v1/wallet/my-wallets/{partner_id}
+	Influencer-side: wallet balance for one specific partner
+	GET
+	/api/v1/wallet/payout-requests
+	Partner-side: payout requests from influencers who earned under this partner
+	POST
+	/api/v1/wallet/payout-requests
+	Influencer requests a payout against their balance with a partner
+	GET
+	/api/v1/wallet/payout-requests/{payout_request_id}
+	Partner-side: single payout request detail
+	POST
+	/api/v1/wallet/payout-requests/{payout_request_id}/approve
+	Approve a payout request — does not move money yet, settlement is a separate step
+	POST
+	/api/v1/wallet/payout-requests/{payout_request_id}/reject
+	Reject a payout request — no balance change
+	POST
+	/api/v1/wallet/payout-requests/{payout_request_id}/settle
+	Settle an approved payout request — deducts the wallet balance and records the transfer reference
+	GET
+	/api/v1/wallet/payout-requests/summary
+	Partner-side: payout requests summary card — total/pending/approved/settled counts and total amount settled
+	GET
+	/api/v1/wallet/transactions
+	Partner-side: wallet ledger for every influencer who has earned under this partner
+	Commission Tiers (6)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/partner/commission-tiers
+	List commission tiers for the current partner
+	POST
+	/api/v1/partner/commission-tiers
+	Create a commission tier
+	PATCH
+	/api/v1/partner/commission-tiers/{tier_id}
+	Update a commission tier
+	DELETE
+	/api/v1/partner/commission-tiers/{tier_id}
+	Deactivate a commission tier
+	GET
+	/api/v1/partner/influencers/{influencer_id}/tier
+	Get an influencer's current commission tier
+	POST
+	/api/v1/partner/influencers/{influencer_id}/tier
+	Assign an influencer to a commission tier
+	
+12. Activity Management: 62 endpoints
+Field and event activities, enrolment, feedback, activity analytics.
+GET 38 · POST 16 · PUT 4 · PATCH 0 · DELETE 4
+Activity Management (62)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/activities
+	List all activities for the current partner
+	POST
+	/api/v1/activities
+	Create a new activity (draft)
+	GET
+	/api/v1/activities/{activity_id}
+	Get activity by ID
+	PUT
+	/api/v1/activities/{activity_id}
+	Update a draft/planned activity
+	DELETE
+	/api/v1/activities/{activity_id}
+	Delete a draft/planned activity
+	POST
+	/api/v1/activities/{activity_id}/approve
+	Approve a pending activity
+	POST
+	/api/v1/activities/{activity_id}/complete
+	Partner Admin approves a pending completion request
+	GET
+	/api/v1/activities/{activity_id}/detail/{section}
+	Get a singular (one-row) detail section
+	PUT
+	/api/v1/activities/{activity_id}/detail/{section}
+	Upsert a singular (one-row) detail section
+	GET
+	/api/v1/activities/{activity_id}/enrollments
+	Per-dealer enrollment/attendance/feedback status for this activity
+	GET
+	/api/v1/activities/{activity_id}/history
+	Get activity approval timeline
+	GET
+	/api/v1/activities/{activity_id}/media
+	List an activity's media attachments
+	POST
+	/api/v1/activities/{activity_id}/media
+	Upload one or more activity media files
+	DELETE
+	/api/v1/activities/{activity_id}/media/{media_id}
+	Remove one media attachment
+	GET
+	/api/v1/activities/{activity_id}/media/{media_id}/download
+	Download one media attachment
+	GET
+	/api/v1/activities/{activity_id}/media/{media_id}/file
+	Download one media attachment as bytes (no redirect)
+	GET
+	/api/v1/activities/{activity_id}/qr-code
+	QR code (PNG) for this activity, to display/print at the venue — only valid when qr_checkin_enabled is set
+	POST
+	/api/v1/activities/{activity_id}/reject
+	Reject a pending activity
+	POST
+	/api/v1/activities/{activity_id}/reject-completion
+	Partner Admin rejects a pending completion request
+	POST
+	/api/v1/activities/{activity_id}/request-completion
+	Employee requests completion review for an approved activity
+	GET
+	/api/v1/activities/{activity_id}/sections/{section}
+	List rows for a type-specific detail section
+	PUT
+	/api/v1/activities/{activity_id}/sections/{section}
+	Replace all rows for a type-specific detail section
+	POST
+	/api/v1/activities/{activity_id}/submit
+	Submit activity for approval
+	GET
+	/api/v1/activities/{activity_id}/target-audience/preview
+	Every Dealer/Sub-Dealer/Retailer under this partner, labeled is_target/is_manual for review before submit
+	GET
+	/api/v1/activities/assignees
+	List partner employees eligible to be assigned an activity (dropdown)
+	GET
+	/api/v1/activities/attendance-statuses
+	List attendance statuses (dropdown)
+	GET
+	/api/v1/activities/categories
+	List activity categories (dropdown)
+	GET
+	/api/v1/activities/dealer/events
+	List events open for this dealer to enroll in
+	GET
+	/api/v1/activities/dealer/events/{activity_id}
+	Enroll for Event — event details + auto-captured dealer info
+	POST
+	/api/v1/activities/dealer/events/{activity_id}/enroll
+	Submit enrollment for an event
+	GET
+	/api/v1/activities/dealer/my-activities
+	My Activities calendar — enrolled events with colour-coded status
+	GET
+	/api/v1/activities/dealer/my-activities/{activity_id}
+	Event Details / Activity Details for an enrolled event
+	POST
+	/api/v1/activities/dealer/my-activities/{activity_id}/attendance
+	Mark attendance by uploading the event QR code photo
+	POST
+	/api/v1/activities/dealer/my-activities/{activity_id}/attendance/scan
+	Mark attendance from a mobile-scanned QR token (no photo upload)
+	GET
+	/api/v1/activities/dealer/my-activities/{activity_id}/feedback
+	View submitted feedback for a completed event
+	POST
+	/api/v1/activities/dealer/my-activities/{activity_id}/feedback
+	Submit feedback for a completed event
+	GET
+	/api/v1/activities/dealer/my-activities/{activity_id}/feedback/mobile
+	View submitted feedback for a completed event (mobile, per-activity-type answers)
+	POST
+	/api/v1/activities/dealer/my-activities/{activity_id}/feedback/mobile
+	Submit feedback for a completed event (mobile, per-activity-type answers)
+	GET
+	/api/v1/activities/dealer/my-activities/{activity_id}/feedback/questions
+	Get the feedback question set for this event's activity type (mobile)
+	GET
+	/api/v1/activities/dealer/my-activities/export
+	Export my activities (enrolled/joined events) as CSV, Excel, or PDF
+	GET
+	/api/v1/activities/dealer/my-activities/summary
+	My Activities attendance summary — attended / missed counts and attendance percentage
+	GET
+	/api/v1/activities/dealer/notifications
+	List the current user's notifications (Dealer/Sub-Dealer/Retailer/Farmer/Influencer/FPO/Partner)
+	DELETE
+	/api/v1/activities/dealer/notifications/{notification_id}
+	Dismiss a single notification from the current user's feed
+	POST
+	/api/v1/activities/dealer/notifications/{notification_id}/read
+	Mark a single notification as read
+	POST
+	/api/v1/activities/dealer/notifications/read-all
+	Mark all notifications as read
+	GET
+	/api/v1/activities/dealer/notifications/unread-count
+	Unread notification count (bell badge)
+	GET
+	/api/v1/activities/dealers
+	List dealers eligible to be targeted for an activity (dropdown)
+	GET
+	/api/v1/activities/demos
+	List this partner's Demo activities (dropdown for Harvest Day / Demo linkage)
+	GET
+	/api/v1/activities/export
+	Export activities as CSV, Excel, or PDF
+	GET
+	/api/v1/activities/my
+	List activities assigned to the current user
+	GET
+	/api/v1/activities/my/summary
+	Get summary counts for activities assigned to the current user
+	GET
+	/api/v1/activities/next-id
+	Preview the activity ID that will be assigned on next create (not reserved)
+	GET
+	/api/v1/activities/partner/{partner_id}/performance
+	Partner detail — Activity Performance Metrics
+	GET
+	/api/v1/activities/products
+	Search the product catalogue (Crop Focus / Demo Products dropdown)
+	GET
+	/api/v1/activities/reports/analytics
+	Get Activity Reports & Analytics dashboard data
+	GET
+	/api/v1/activities/statuses
+	List activity statuses (dropdown)
+	GET
+	/api/v1/activities/summary
+	Get activity dashboard summary counts
+	GET
+	/api/v1/activities/territories
+	List distinct territories used by this partner's activities (dropdown)
+	GET
+	/api/v1/activities/types
+	List activity types (dropdown)
+	POST
+	/api/v1/activities/types
+	Create activity type
+	PUT
+	/api/v1/activities/types/{type_id}
+	Update activity type
+	DELETE
+	/api/v1/activities/types/{type_id}
+	Soft delete activity type
+	
+13. Influencer: 50 endpoints
+Influencer onboarding, farmers, dashboard, notifications, admin activity.
+GET 30 · POST 4 · PUT 5 · PATCH 7 · DELETE 4
+Route group
+	Endpoints
+	Influencer Management
+	19
+	Influencer Dashboard
+	10
+	Influencer Admin Activity
+	9
+	Influencer Farmer Management
+	5
+	Notification Management
+	4
+	Influencer Onboarding
+	3
+	
+Influencer Management (19)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/influencers
+	List all influencers, with pagination, filtering and search
+	POST
+	/api/v1/admin/influencers
+	Super Admin creates a pending influencer
+	PATCH
+	/api/v1/admin/influencers/{influencer_id}
+	Update influencer profile — personal info, Aadhaar/PAN numbers, and bank details (Super Admin, or the influencer themselves).
+	DELETE
+	/api/v1/admin/influencers/{influencer_id}
+	Deactivate (soft-delete) an influencer
+	POST
+	/api/v1/admin/influencers/{influencer_id}/bank-accounts
+	Add a bank account
+	PUT
+	/api/v1/admin/influencers/{influencer_id}/bank-accounts/{bank_account_id}
+	Update a bank account (always resets to PENDING)
+	PATCH
+	/api/v1/admin/influencers/{influencer_id}/bank-accounts/{bank_account_id}/verify
+	Mark a bank account verified
+	POST
+	/api/v1/admin/influencers/{influencer_id}/documents
+	Upload an Aadhaar or PAN document
+	PUT
+	/api/v1/admin/influencers/{influencer_id}/documents
+	Update an already-uploaded document (always resets to PENDING)
+	PUT
+	/api/v1/admin/influencers/{influencer_id}/documents/{doc_type}
+	Replace just the uploaded file for an Aadhaar/PAN document — number is unaffected (Super Admin, or the influencer themselves). Update the number itself via PATCH /{influencer_id}.
+	DELETE
+	/api/v1/admin/influencers/{influencer_id}/documents/{doc_type}
+	Delete an uploaded document
+	PATCH
+	/api/v1/admin/influencers/{influencer_id}/documents/verify
+	Mark a document verified
+	PATCH
+	/api/v1/admin/influencers/{influencer_id}/onboarding/approve
+	Approve onboarding and activate the influencer
+	PATCH
+	/api/v1/admin/influencers/{influencer_id}/onboarding/reject
+	Reject onboarding
+	DELETE
+	/api/v1/admin/influencers/{influencer_id}/permanent
+	Permanently delete an influencer and all related data (irreversible)
+	PATCH
+	/api/v1/admin/influencers/{influencer_id}/reactivate
+	Reactivate a deactivated (soft-deleted) influencer
+	GET
+	/api/v1/admin/influencers/{user_id}
+	Get influencer full profile by user_id (Super Admin, or the influencer themselves)
+	GET
+	/api/v1/admin/influencers/export
+	Export the influencer list as CSV, Excel, or PDF — same filters and columns as the list endpoint
+	GET
+	/api/v1/admin/influencers/summary
+	Influencer dashboard summary — total/active influencers, total/pending payout value
+	Influencer Dashboard (10)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/influencer/dashboard/action-log
+	Paginated list of order and referral actions
+	GET
+	/api/v1/influencer/dashboard/action-log/{reference_type}/{reference_id}
+	Full detail of a single action
+	GET
+	/api/v1/influencer/dashboard/campaign-performance
+	Top campaigns by orders and earnings
+	GET
+	/api/v1/influencer/dashboard/campaigns-dropdown
+	Campaigns joined by the influencer, for filter dropdowns
+	GET
+	/api/v1/influencer/dashboard/export
+	Reports > Download — one click downloads everything (Activity + Earnings + 
+	GET
+	/api/v1/influencer/dashboard/farmer-report
+	Paginated Farmer Report table (same data the 'farmers' export downloads)
+	GET
+	/api/v1/influencer/dashboard/kpi-summary
+	7 KPI cards with growth % for the current influencer
+	GET
+	/api/v1/influencer/dashboard/order-campaign-performance
+	Time-series chart data: orders, conversions, earnings
+	GET
+	/api/v1/influencer/dashboard/referral-funnel
+	Visits -> Referrals -> Conversions funnel
+	GET
+	/api/v1/influencer/dashboard/top-territories
+	Top territories by order count
+	Influencer Admin Activity (9)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/influencer-activity/{influencer_id}/activity-timeline
+	full activity feed for this influencer, newest first
+	GET
+	/api/v1/admin/influencer-activity/{influencer_id}/campaigns
+	campaigns joined/assigned, with sales and commission per campaign
+	GET
+	/api/v1/admin/influencer-activity/{influencer_id}/earning-trackers
+	Earning Trackers — every payout request made by this influencer
+	GET
+	/api/v1/admin/influencer-activity/{influencer_id}/financials
+	wallet balance, pending commission, payouts in transit/settled, ledger
+	GET
+	/api/v1/admin/influencer-activity/{influencer_id}/onboarding-timeline
+	chronological onboarding trail (oldest first)
+	GET
+	/api/v1/admin/influencer-activity/{influencer_id}/orders
+	All orders attributed to this influencer, across every campaign
+	GET
+	/api/v1/admin/influencer-activity/{influencer_id}/profile
+	profile, documents, bank details, KYC and account status summary
+	GET
+	/api/v1/admin/influencer-activity/analytics/top-earners
+	Super Admin — top influencers ranked by total commission earned (settled payouts)
+	GET
+	/api/v1/admin/influencer-activity/audit-logs
+	search/filter the audit log across all influencers
+	Influencer Farmer Management (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/influencer/farmer-management/summary
+	Farmer Management Hub — roster totals and recent onboards
+	GET
+	/api/v1/influencer/farmers
+	This influencer's own farmer roster, paginated
+	POST
+	/api/v1/influencer/farmers
+	Onboard a farmer onto this influencer's roster
+	GET
+	/api/v1/influencer/farmers/{farmer_id}
+	Full profile of one farmer on this influencer's roster
+	PUT
+	/api/v1/influencer/farmers/{farmer_id}
+	Update a farmer on this influencer's roster
+	Notification Management (4)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/influencer/notifications
+	List notifications for the current influencer
+	DELETE
+	/api/v1/influencer/notifications/{notification_id}
+	Dismiss a notification from the current influencer's feed
+	PATCH
+	/api/v1/influencer/notifications/{notification_id}/read
+	Mark a notification as read
+	GET
+	/api/v1/influencer/notifications/unread-count
+	Unread notification count for the current influencer
+	Influencer Onboarding (3)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/influencer/onboarding
+	Influencer onboarding — read the saved application
+	PUT
+	/api/v1/influencer/onboarding
+	Influencer onboarding — save a step (or the whole application)
+	GET
+	/api/v1/influencer/onboarding/sub-dealers
+	Influencer onboarding — search registered Sub-Dealers for Linked Sub-Dealer
+	
+14. FPO & Farmer: 27 endpoints
+FPO and farmer management.
+GET 12 · POST 8 · PUT 6 · PATCH 1 · DELETE 0
+FPO Farmer Management (27)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/fpo/farmer-groups
+	Fpo list farmer groups
+	POST
+	/api/v1/fpo/farmer-groups
+	Fpo create farmer group
+	GET
+	/api/v1/fpo/farmer-groups/{group_id}
+	Fpo get farmer group detail
+	GET
+	/api/v1/fpo/farmer-groups/{group_id}/members
+	Fpo get farmer group members
+	GET
+	/api/v1/fpo/farmers
+	Fpo list farmers
+	GET
+	/api/v1/fpo/farmers/{farmer_id}
+	Fpo get farmer detail
+	PUT
+	/api/v1/fpo/farmers/{farmer_id}
+	Fpo update farmer
+	GET
+	/api/v1/fpo/farmers/join-requests
+	Fpo list join requests
+	POST
+	/api/v1/fpo/farmers/join-requests/{farmer_id}/approve
+	Fpo approve join request
+	POST
+	/api/v1/fpo/farmers/join-requests/{farmer_id}/reject
+	Fpo reject join request
+	GET
+	/api/v1/fpo/organization/addresses
+	Fpo get addresses
+	PUT
+	/api/v1/fpo/organization/addresses/{address_type}
+	Fpo update address
+	GET
+	/api/v1/fpo/organization/basic-details
+	Fpo get basic details
+	PATCH
+	/api/v1/fpo/organization/basic-details
+	Fpo update basic details
+	GET
+	/api/v1/fpo/organization/contacts
+	Fpo get contacts
+	PUT
+	/api/v1/fpo/organization/contacts
+	Fpo update contacts
+	GET
+	/api/v1/fpo/organization/operational-details
+	Fpo get operational details
+	PUT
+	/api/v1/fpo/organization/operational-details/crops
+	Fpo update crops
+	PUT
+	/api/v1/fpo/organization/operational-details/farmers-land
+	Fpo update farmers land
+	GET
+	/api/v1/fpo/organization/tax-details
+	Fpo get tax details
+	PUT
+	/api/v1/fpo/organization/tax-details
+	Fpo update tax details
+	POST
+	/api/v1/fpo/organization/tax-details/documents
+	Fpo upload tax document
+	POST
+	/api/v1/fpo/submit-for-approval
+	Submit for approval
+	GET
+	/api/v1/users/me/farmer-management/summary
+	Get fpo farmer summary
+	POST
+	/api/v1/users/me/farmers
+	Onboard fpo farmer
+	POST
+	/api/v1/users/me/fpo-join-request
+	Request to join fpo
+	POST
+	/api/v1/users/me/new-fpo-request
+	Request new fpo listing
+	
+15. QR Codes: 97 endpoints
+QR generation, verification, consumer portal, alerts, analytics, contract APIs.
+GET 56 · POST 37 · PUT 0 · PATCH 2 · DELETE 2
+Route group
+	Endpoints
+	QR Contract
+	56
+	QR Codes
+	15
+	Analytics
+	8
+	Alerts
+	6
+	Verification
+	6
+	Consumer Portal
+	5
+	QR Decode
+	1
+	
+QR Contract (56)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/qr/{qr_code}/activate
+	Activate qr
+	POST
+	/api/v1/qr/{qr_code}/clear-suspicious
+	Clear suspicious
+	GET
+	/api/v1/qr/{qr_code}/current-status
+	Get qr current status
+	POST
+	/api/v1/qr/{qr_code}/deactivate
+	Deactivate qr
+	GET
+	/api/v1/qr/{qr_code}/details
+	Qr details
+	GET
+	/api/v1/qr/{qr_code}/download
+	Download a QR code label as a PNG
+	POST
+	/api/v1/qr/{qr_code}/flag-suspicious
+	Flag suspicious
+	GET
+	/api/v1/qr/{qr_code}/journey
+	Get qr journey
+	GET
+	/api/v1/qr/{qr_code}/scan-history
+	Qr scan history
+	GET
+	/api/v1/qr/{qr_code}/trace-events
+	List trace events
+	POST
+	/api/v1/qr/{qr_code}/trace-events
+	Create trace event
+	GET
+	/api/v1/qr/analytics/dealer/{dealer_id}
+	Analytics dealer
+	GET
+	/api/v1/qr/analytics/funnel
+	Analytics funnel
+	GET
+	/api/v1/qr/analytics/geographical
+	Analytics geographical
+	GET
+	/api/v1/qr/analytics/product/{product_id}
+	Analytics product
+	GET
+	/api/v1/qr/analytics/scans
+	Analytics scans
+	GET
+	/api/v1/qr/batches
+	List batches
+	POST
+	/api/v1/qr/batches
+	Create batch
+	GET
+	/api/v1/qr/batches/{batch_id}
+	Get batch
+	POST
+	/api/v1/qr/batches/{batch_id}/approve
+	Approve batch
+	GET
+	/api/v1/qr/batches/{batch_id}/download
+	Download batch
+	POST
+	/api/v1/qr/batches/{batch_id}/generate
+	Generate batch
+	POST
+	/api/v1/qr/batches/{batch_id}/recall
+	Recall batch
+	GET
+	/api/v1/qr/batches/{batch_id}/serials
+	List batch serials
+	GET
+	/api/v1/qr/blacklist
+	Blacklisted qrs
+	GET
+	/api/v1/qr/counterfeit-reports
+	Counterfeit reports
+	POST
+	/api/v1/qr/counterfeit-reports
+	File counterfeit report
+	GET
+	/api/v1/qr/counterfeit-reports/{report_id}
+	Counterfeit report detail
+	PATCH
+	/api/v1/qr/counterfeit-reports/{report_id}
+	Review counterfeit report
+	GET
+	/api/v1/qr/health
+	Qr health
+	GET
+	/api/v1/qr/keys
+	List keys
+	POST
+	/api/v1/qr/keys/{kid}/revoke
+	Revoke key
+	POST
+	/api/v1/qr/keys/rotate
+	Rotate key
+	GET
+	/api/v1/qr/metrics
+	Qr metrics
+	GET
+	/api/v1/qr/packaging/{child_qr_code}/parent
+	Packaging parent
+	GET
+	/api/v1/qr/packaging/{parent_qr_code}/children
+	Packaging children
+	POST
+	/api/v1/qr/packaging/box
+	Box qrs by code
+	POST
+	/api/v1/qr/packaging/unbox
+	Unbox qrs by code
+	GET
+	/api/v1/qr/print-jobs
+	List print jobs
+	POST
+	/api/v1/qr/print-jobs
+	Create print job
+	GET
+	/api/v1/qr/print-jobs/{job_id}
+	Get print job
+	POST
+	/api/v1/qr/print-jobs/{job_id}/callback
+	Print job callback
+	POST
+	/api/v1/qr/print-jobs/{job_id}/dispatch
+	Dispatch print job
+	POST
+	/api/v1/qr/print-jobs/{job_id}/reject
+	Reject print job
+	POST
+	/api/v1/qr/print-jobs/{job_id}/validate-scan
+	Validate print scan
+	GET
+	/api/v1/qr/print-jobs/{job_id}/validation-status
+	Print job validation status
+	GET
+	/api/v1/qr/printers
+	List printers
+	POST
+	/api/v1/qr/printers
+	Create printer
+	PATCH
+	/api/v1/qr/printers/{printer_id}
+	Update printer
+	POST
+	/api/v1/qr/printers/{printer_id}/rotate-secret
+	Rotate printer secret
+	POST
+	/api/v1/qr/scan/sale
+	Sale scan
+	GET
+	/api/v1/qr/scans/by-scanner/{scanner_id}
+	Paginated scan history for one scanner
+	GET
+	/api/v1/qr/suspicious
+	Suspicious qrs
+	GET
+	/api/v1/qr/trace-event-types
+	List trace event types
+	POST
+	/api/v1/qr/verify
+	Public verify
+	POST
+	/api/v1/qr/verify/authenticated
+	Authenticated verify
+	QR Codes (15)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/qr-codes
+	List qr codes
+	GET
+	/api/v1/qr-codes/{qr_id}
+	Get qr code
+	DELETE
+	/api/v1/qr-codes/{qr_id}
+	Deactivate qr code
+	POST
+	/api/v1/qr-codes/{qr_id}/activate
+	Activate qr code
+	GET
+	/api/v1/qr-codes/{qr_id}/image
+	Get qr image
+	GET
+	/api/v1/qr-codes/{qr_id}/scans
+	Get qr scan history
+	GET
+	/api/v1/qr-codes/batches
+	List generation batches
+	POST
+	/api/v1/qr-codes/bulk-activate
+	Bulk activate qr codes
+	POST
+	/api/v1/qr-codes/bulk-generate
+	Bulk generate qr codes
+	POST
+	/api/v1/qr-codes/bulk-generate/async
+	Bulk generate qr codes async
+	POST
+	/api/v1/qr-codes/generate
+	Generate qr code
+	GET
+	/api/v1/qr-codes/packaging/{parent_qr_id}
+	Get qr packaging
+	POST
+	/api/v1/qr-codes/packaging/box
+	Box qr codes
+	GET
+	/api/v1/qr-codes/packaging/child/{child_qr_id}/parent
+	Get qr parent
+	POST
+	/api/v1/qr-codes/packaging/unbox
+	Unbox qr codes
+	Analytics (8)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/qr-codes/analytics/batch-report/{batch_id}
+	Get batch report
+	GET
+	/api/v1/qr-codes/analytics/fake-reports
+	Get fake reports
+	GET
+	/api/v1/qr-codes/analytics/geographic
+	Get geographic distribution
+	GET
+	/api/v1/qr-codes/analytics/product-journey/{qr_id}
+	Get product journey
+	GET
+	/api/v1/qr-codes/analytics/product-qr-list/{product_id}
+	Get product qr list
+	GET
+	/api/v1/qr-codes/analytics/product-scan-history/{product_id}
+	Get product scan history
+	GET
+	/api/v1/qr-codes/analytics/scans
+	Get scan analytics
+	GET
+	/api/v1/qr-codes/analytics/summary
+	Get analytics summary
+	Alerts (6)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/qr-codes/alerts
+	List alerts
+	POST
+	/api/v1/qr-codes/alerts/{alert_id}/acknowledge
+	Acknowledge alert
+	POST
+	/api/v1/qr-codes/alerts/{alert_id}/resolve
+	Resolve alert
+	GET
+	/api/v1/qr-codes/alerts/critical
+	Get critical alerts
+	GET
+	/api/v1/qr-codes/alerts/statistics
+	Get alert statistics
+	GET
+	/api/v1/qr-codes/alerts/suspicious-scans
+	Get suspicious scans
+	Verification (6)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/qr-codes/{qr_id}/blacklist
+	Blacklist qr code
+	DELETE
+	/api/v1/qr-codes/{qr_id}/blacklist
+	Remove from blacklist
+	GET
+	/api/v1/qr-codes/{qr_id}/product
+	Get product from qr
+	POST
+	/api/v1/qr-codes/report-fake
+	Report fake qr
+	POST
+	/api/v1/qr-codes/scan
+	Scan and verify qr
+	GET
+	/api/v1/qr-codes/verify/{qr_value}
+	Verify qr code
+	Consumer Portal (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/public/manufacturer/{qr_value}
+	Get manufacturer info
+	GET
+	/api/v1/public/product/{qr_value}
+	Get product details
+	GET
+	/api/v1/public/scan-history/{qr_value}
+	Get public scan history
+	POST
+	/api/v1/public/scan/{qr_value}
+	Public scan qr
+	GET
+	/api/v1/public/verify/{qr_value}
+	Public verify qr
+	QR Decode (1)
+Method
+	Endpoint
+	What it does
+	GET
+	/q
+	Decode a scanned QR verify link into its QR code (short link; path set by QR_VERIFY_PATH, default /q)
+	
+16. Cart & Coupons: 26 endpoints
+Shopping cart and coupons.
+GET 8 · POST 8 · PUT 4 · PATCH 0 · DELETE 6
+Cart & Coupons (26)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/cart
+	Get cart
+	POST
+	/api/v1/cart/apply-coupon
+	Apply coupon
+	POST
+	/api/v1/cart/apply-loyalty-points
+	Apply loyalty points across the whole cart
+	POST
+	/api/v1/cart/apply-points
+	Apply points
+	POST
+	/api/v1/cart/apply-referral
+	Apply referral
+	GET
+	/api/v1/cart/coupon-usage-history/me
+	Coupon usage history me
+	GET
+	/api/v1/cart/coupons
+	List coupons
+	POST
+	/api/v1/cart/coupons
+	Create coupon
+	GET
+	/api/v1/cart/coupons/{coupon_id}
+	Get coupon
+	PUT
+	/api/v1/cart/coupons/{coupon_id}
+	Update coupon
+	DELETE
+	/api/v1/cart/coupons/{coupon_id}
+	Delete coupon
+	GET
+	/api/v1/cart/influencer/{farmer_id}
+	Get farmer cart for influencer
+	POST
+	/api/v1/cart/influencer/{farmer_id}/items
+	Add cart item for farmer
+	PUT
+	/api/v1/cart/influencer/{farmer_id}/items/{cart_item_id}
+	Update cart item for farmer
+	DELETE
+	/api/v1/cart/influencer/{farmer_id}/items/{cart_item_id}
+	Remove cart item for farmer
+	POST
+	/api/v1/cart/items
+	Add cart item
+	PUT
+	/api/v1/cart/items/{cart_item_id}
+	Update cart item
+	DELETE
+	/api/v1/cart/items/{cart_item_id}
+	Remove cart item
+	PUT
+	/api/v1/cart/items/sku/{sku_id}
+	Update cart item by sku
+	DELETE
+	/api/v1/cart/items/sku/{sku_id}
+	Remove cart item by sku
+	GET
+	/api/v1/cart/loyalty-tiers
+	Caller's loyalty tier with each partner, plus progress to the next tier
+	DELETE
+	/api/v1/cart/remove-coupon
+	Remove coupon
+	DELETE
+	/api/v1/cart/remove-loyalty-points
+	Release every loyalty redemption on the cart
+	POST
+	/api/v1/cart/remove-points
+	Remove loyalty points
+	GET
+	/api/v1/cart/retailers/{sku_id}
+	Get every retailer selling this product, with pricing
+	GET
+	/api/v1/cart/validate-points
+	Validate points
+	
+17. Users: 47 endpoints
+User accounts and profiles.
+GET 27 · POST 6 · PUT 8 · PATCH 2 · DELETE 4
+Users (47)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/users
+	Read users
+	POST
+	/api/v1/users
+	Create user
+	GET
+	/api/v1/users/{user_id}
+	Read user by id
+	PUT
+	/api/v1/users/{user_id}
+	Update user
+	DELETE
+	/api/v1/users/{user_id}
+	Delete user
+	PUT
+	/api/v1/users/{user_id}/reset-password
+	Reset user password
+	GET
+	/api/v1/users/audit-logs
+	Read user audit logs
+	GET
+	/api/v1/users/audit-logs/export
+	Export User Management audit logs (same filters as the list) as CSV, Excel, or PDF
+	GET
+	/api/v1/users/end-users/{type_name}
+	Get users by type name
+	POST
+	/api/v1/users/end-users/{type_name}
+	Create end user
+	GET
+	/api/v1/users/end-users/{type_name}/{user_id}
+	Get end user detail
+	PUT
+	/api/v1/users/end-users/{type_name}/{user_id}
+	Update end user detail
+	GET
+	/api/v1/users/end-users/{type_name}/{user_id}/activities
+	Get end user activities
+	GET
+	/api/v1/users/end-users/{type_name}/{user_id}/activities/{activity_id}
+	Get end user activity detail
+	DELETE
+	/api/v1/users/end-users/{type_name}/{user_id}/crop/{crop_id}
+	Delete end user crop detail
+	GET
+	/api/v1/users/end-users/{type_name}/{user_id}/feedback
+	Get end user feedback
+	GET
+	/api/v1/users/end-users/{type_name}/{user_id}/groups
+	Get end user groups
+	PUT
+	/api/v1/users/end-users/{type_name}/{user_id}/land/{land_id}
+	Upsert end user land row
+	DELETE
+	/api/v1/users/end-users/{type_name}/{user_id}/land/{land_id}
+	Delete end user land row
+	GET
+	/api/v1/users/end-users/{type_name}/{user_id}/members
+	Get end user members
+	GET
+	/api/v1/users/end-users/{type_name}/{user_id}/orders
+	Get end user orders
+	PATCH
+	/api/v1/users/end-users/{type_name}/{user_id}/status
+	Set end user status
+	GET
+	/api/v1/users/end-users/{type_name}/count-by-org
+	Count end users by org
+	GET
+	/api/v1/users/end-users/{type_name}/metrics
+	Get end user metrics
+	GET
+	/api/v1/users/login-history
+	Get employee login history
+	GET
+	/api/v1/users/me
+	Read user me
+	PUT
+	/api/v1/users/me
+	Update user me
+	GET
+	/api/v1/users/me/details
+	Read user me details
+	PUT
+	/api/v1/users/me/details
+	Update user me details
+	GET
+	/api/v1/users/me/documents
+	List user me documents
+	POST
+	/api/v1/users/me/documents
+	Upload user me documents
+	GET
+	/api/v1/users/me/documents/{document_id}
+	Get user me document
+	PUT
+	/api/v1/users/me/documents/{document_id}
+	Update user me document
+	DELETE
+	/api/v1/users/me/documents/{document_id}
+	Delete user me document
+	GET
+	/api/v1/users/me/documents/{document_id}/download
+	Download user me document
+	POST
+	/api/v1/users/me/documents/create
+	Create user me document
+	PUT
+	/api/v1/users/me/sensitive
+	Update mobile, email or bank details (each requires an OTP on the matching channel)
+	POST
+	/api/v1/users/me/sensitive/send-otp
+	Send an OTP to the mobile or email on file, to authorise a sensitive profile change
+	PATCH
+	/api/v1/users/me/status
+	Set user me status
+	GET
+	/api/v1/users/portal-user
+	Get portal users
+	POST
+	/api/v1/users/portal-user
+	Create portal user
+	GET
+	/api/v1/users/reporting-managers/dropdown
+	Get manager dropdown
+	GET
+	/api/v1/users/roles
+	Get all roles
+	GET
+	/api/v1/users/status-dropdown
+	Get status dropdown
+	GET
+	/api/v1/users/summary
+	Read users summary
+	GET
+	/api/v1/users/teams/dropdown
+	Get team dropdown
+	GET
+	/api/v1/users/user-types/dropdown
+	Get user type dropdown
+	
+18. Auth & Settings: 31 endpoints
+Login, OTP, sessions, account settings.
+GET 7 · POST 20 · PUT 0 · PATCH 3 · DELETE 1
+Route group
+	Endpoints
+	Auth
+	20
+	Settings
+	11
+	
+Auth (20)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/auth/2fa/disable
+	Disable 2fa
+	POST
+	/api/v1/auth/2fa/enable
+	Enable 2fa
+	POST
+	/api/v1/auth/change-password
+	Change password
+	GET
+	/api/v1/auth/debug-menu
+	Debug menu
+	POST
+	/api/v1/auth/email-notifications/disable
+	Disable email notifications
+	POST
+	/api/v1/auth/email-notifications/enable
+	Enable email notifications
+	POST
+	/api/v1/auth/end-users/{type_name}/signup
+	Self signup end user
+	POST
+	/api/v1/auth/forgot-password
+	Forgot password
+	POST
+	/api/v1/auth/login
+	Login
+	POST
+	/api/v1/auth/login/verify-otp
+	Login verify otp
+	POST
+	/api/v1/auth/logout
+	Logout
+	GET
+	/api/v1/auth/menu
+	Get menu
+	POST
+	/api/v1/auth/mobile/send-otp
+	Mobile send otp
+	POST
+	/api/v1/auth/mobile/verify-otp
+	Mobile verify otp
+	POST
+	/api/v1/auth/refresh
+	Refresh
+	POST
+	/api/v1/auth/reset-password
+	Reset password
+	GET
+	/api/v1/auth/reset-password/validate
+	Check whether a reset token/link is still valid, without consuming it
+	GET
+	/api/v1/auth/sessions
+	List sessions
+	POST
+	/api/v1/auth/sessions/logout-others
+	Logout other sessions
+	POST
+	/api/v1/auth/verify-otp
+	Verify otp
+	Settings (11)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/settings/2fa
+	Get 2fa settings
+	POST
+	/api/v1/settings/2fa/disable
+	Disable 2fa setting
+	POST
+	/api/v1/settings/2fa/disable/send-otp
+	Send 2fa disable otp
+	POST
+	/api/v1/settings/2fa/enable
+	Enable 2fa setting
+	POST
+	/api/v1/settings/2fa/enable/send-otp
+	Send 2fa enable otp
+	PATCH
+	/api/v1/settings/2fa/method
+	Switch 2fa method
+	DELETE
+	/api/v1/settings/2fa/trusted-devices/{device_id}
+	Remove trusted device
+	GET
+	/api/v1/settings/language
+	Get language preference
+	PATCH
+	/api/v1/settings/language
+	Update language preference
+	GET
+	/api/v1/settings/notifications
+	Get notification preferences
+	PATCH
+	/api/v1/settings/notifications
+	Update notification preferences
+	
+19. Roles & Permissions: 17 endpoints
+Roles and permission matrix.
+GET 5 · POST 4 · PUT 4 · PATCH 0 · DELETE 4
+Roles & Permissions (17)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/roles
+	List roles
+	POST
+	/api/v1/admin/roles
+	Create role
+	PUT
+	/api/v1/admin/roles/{role_id}
+	Update role
+	DELETE
+	/api/v1/admin/roles/{role_id}
+	Delete role
+	GET
+	/api/v1/admin/roles/actions
+	List actions
+	POST
+	/api/v1/admin/roles/actions
+	Create action
+	PUT
+	/api/v1/admin/roles/actions/{action_id}
+	Update action
+	DELETE
+	/api/v1/admin/roles/actions/{action_id}
+	Delete action
+	GET
+	/api/v1/admin/roles/modules
+	List modules
+	POST
+	/api/v1/admin/roles/modules
+	Create module
+	PUT
+	/api/v1/admin/roles/modules/{module_id}
+	Update module
+	DELETE
+	/api/v1/admin/roles/modules/{module_id}
+	Delete module
+	GET
+	/api/v1/admin/roles/permissions
+	List permissions
+	POST
+	/api/v1/admin/roles/permissions
+	Create permission
+	GET
+	/api/v1/admin/roles/permissions-grid
+	Get permissions grid
+	PUT
+	/api/v1/admin/roles/permissions/{permission_id}
+	Update permission
+	DELETE
+	/api/v1/admin/roles/permissions/{permission_id}
+	Delete permission
+	
+20. Admin (Geography, Content, Directory): 110 endpoints
+Country-to-village geography, territories, zones, blogs, FAQs, content, partner directory, user activity.
+GET 48 · POST 29 · PUT 14 · PATCH 2 · DELETE 17
+Route group
+	Endpoints
+	Content
+	14
+	Blog Management
+	13
+	Partner Directory Management
+	12
+	Territory
+	11
+	FAQ Management
+	7
+	Admin
+	5
+	Country
+	5
+	State
+	5
+	District
+	5
+	Mandal
+	5
+	Village
+	5
+	Pincode
+	5
+	Custom Zone
+	5
+	Division
+	5
+	Super Admin — Real-Time User Activity
+	4
+	Zone
+	3
+	Geography Reference
+	1
+	
+Content (14)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/content
+	List contents
+	POST
+	/api/v1/content
+	Create content
+	GET
+	/api/v1/content/{content_id}
+	Get content
+	PUT
+	/api/v1/content/{content_id}
+	Update content
+	DELETE
+	/api/v1/content/{content_id}
+	Delete content
+	PATCH
+	/api/v1/content/{content_id}/availability
+	Toggle availability
+	DELETE
+	/api/v1/content/{content_id}/documents/{document_id}
+	Delete document
+	POST
+	/api/v1/content/{content_id}/publish
+	Publish content
+	GET
+	/api/v1/content/categories
+	List categories
+	GET
+	/api/v1/content/languages
+	List languages
+	GET
+	/api/v1/content/segments
+	List segments
+	POST
+	/api/v1/content/upload-document
+	Upload document endpoint
+	POST
+	/api/v1/content/upload-image
+	Upload image endpoint
+	POST
+	/api/v1/content/upload-video
+	Upload video endpoint
+	Blog Management (13)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/content/{content_id}/comments
+	List comments
+	POST
+	/api/v1/content/{content_id}/comments
+	Create comment
+	POST
+	/api/v1/content/{content_id}/engagements/download
+	Record download
+	POST
+	/api/v1/content/{content_id}/engagements/like
+	Like content
+	DELETE
+	/api/v1/content/{content_id}/engagements/like
+	Unlike content
+	POST
+	/api/v1/content/{content_id}/engagements/save
+	Save content
+	DELETE
+	/api/v1/content/{content_id}/engagements/save
+	Unsave content
+	POST
+	/api/v1/content/{content_id}/engagements/share
+	Record share
+	POST
+	/api/v1/content/{content_id}/engagements/view
+	Record view
+	DELETE
+	/api/v1/content/blogs/{content_id}
+	Delete blog
+	PUT
+	/api/v1/content/comments/{comment_id}
+	Update comment
+	DELETE
+	/api/v1/content/comments/{comment_id}
+	Delete comment
+	GET
+	/api/v1/content/engagements/saved
+	List saved contents
+	Partner Directory Management (12)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/partner-directory
+	List partner directory entries
+	POST
+	/api/v1/partner-directory
+	Create partner directory entry & provision database
+	GET
+	/api/v1/partner-directory/{entry_id}
+	Get partner directory entry
+	PATCH
+	/api/v1/partner-directory/{entry_id}
+	Update partner directory entry (only NEW entries)
+	DELETE
+	/api/v1/partner-directory/{entry_id}
+	Soft delete partner directory entry (only NEW entries)
+	POST
+	/api/v1/partner-directory/{entry_id}/check-connection
+	Test the partner database connection and update the entry status (active / failed)
+	POST
+	/api/v1/partner-directory/{entry_id}/retry
+	Retry failed database provisioning
+	GET
+	/api/v1/partner-directory/{partner_id}/products
+	List products from a partner's isolated database
+	GET
+	/api/v1/partner-directory/available
+	List available databases for partner onboarding
+	GET
+	/api/v1/partner-directory/partners
+	List active partners with live DB reachability probe
+	POST
+	/api/v1/partner-directory/provision-schema/{partner_id}
+	Provision partner.partner_master into the partner's own database
+	POST
+	/api/v1/partner-directory/sync-schema/{partner_id}
+	Create any missing isolated tables + reconcile columns for an already-provisioned partner (safe to re-run)
+	Territory (11)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/territory
+	List territories
+	POST
+	/api/v1/admin/territory
+	Create territory
+	GET
+	/api/v1/admin/territory/{territory_id}
+	Get territory
+	PUT
+	/api/v1/admin/territory/{territory_id}
+	Update territory
+	DELETE
+	/api/v1/admin/territory/{territory_id}
+	Delete territory
+	POST
+	/api/v1/admin/territory/{territory_id}/split
+	Split territory
+	GET
+	/api/v1/admin/territory/by-pincode/{code}
+	Get territory by pincode
+	GET
+	/api/v1/admin/territory/dropdown
+	List territories dropdown
+	GET
+	/api/v1/admin/territory/overview
+	Get territory overview
+	POST
+	/api/v1/admin/territory/refresh-performance
+	Refresh territory performance
+	GET
+	/api/v1/admin/territory/top-performing
+	Get top performing territories
+	FAQ Management (7)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/content/faq-categories
+	List faq categories
+	GET
+	/api/v1/content/faqs
+	List faqs
+	POST
+	/api/v1/content/faqs
+	Create faq
+	GET
+	/api/v1/content/faqs/{faq_id}
+	Get faq
+	PUT
+	/api/v1/content/faqs/{faq_id}
+	Update faq
+	DELETE
+	/api/v1/content/faqs/{faq_id}
+	Delete faq
+	POST
+	/api/v1/content/faqs/{faq_id}/publish
+	Publish faq
+	Admin (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/branding
+	Public platform branding (name + default language) — no auth required, used for the browser tab title and as the Dealer/End-user i18n fallback before a user's own language preference is known
+	GET
+	/api/v1/admin/settings
+	Read system settings
+	PUT
+	/api/v1/admin/settings
+	Update system settings
+	GET
+	/api/v1/admin/settings/upload-limit
+	Read upload size limit
+	GET
+	/api/v1/admin/stats
+	Read system stats
+	Country (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/country
+	List countries
+	POST
+	/api/v1/admin/country
+	Create country
+	GET
+	/api/v1/admin/country/{country_id}
+	Get country
+	PUT
+	/api/v1/admin/country/{country_id}
+	Update country
+	DELETE
+	/api/v1/admin/country/{country_id}
+	Delete country
+	State (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/state
+	List states
+	POST
+	/api/v1/admin/state
+	Create state
+	GET
+	/api/v1/admin/state/{state_id}
+	Get state
+	PUT
+	/api/v1/admin/state/{state_id}
+	Update state
+	DELETE
+	/api/v1/admin/state/{state_id}
+	Delete state
+	District (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/district
+	List districts
+	POST
+	/api/v1/admin/district
+	Create district
+	GET
+	/api/v1/admin/district/{district_id}
+	Get district
+	PUT
+	/api/v1/admin/district/{district_id}
+	Update district
+	DELETE
+	/api/v1/admin/district/{district_id}
+	Delete district
+	Mandal (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/mandal
+	List mandals
+	POST
+	/api/v1/admin/mandal
+	Create mandal
+	GET
+	/api/v1/admin/mandal/{mandal_id}
+	Get mandal
+	PUT
+	/api/v1/admin/mandal/{mandal_id}
+	Update mandal
+	DELETE
+	/api/v1/admin/mandal/{mandal_id}
+	Delete mandal
+	Village (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/village
+	List villages
+	POST
+	/api/v1/admin/village
+	Create village
+	GET
+	/api/v1/admin/village/{village_id}
+	Get village
+	PUT
+	/api/v1/admin/village/{village_id}
+	Update village
+	DELETE
+	/api/v1/admin/village/{village_id}
+	Delete village
+	Pincode (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/pincode
+	List pincodes
+	POST
+	/api/v1/admin/pincode
+	Create pincode
+	GET
+	/api/v1/admin/pincode/{pincode_id}
+	Get pincode
+	PUT
+	/api/v1/admin/pincode/{pincode_id}
+	Update pincode
+	DELETE
+	/api/v1/admin/pincode/{pincode_id}
+	Delete pincode
+	Custom Zone (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/custom-zone
+	List custom zones
+	POST
+	/api/v1/admin/custom-zone
+	Create custom zone
+	GET
+	/api/v1/admin/custom-zone/{custom_zone_id}
+	Get custom zone
+	PUT
+	/api/v1/admin/custom-zone/{custom_zone_id}
+	Update custom zone
+	DELETE
+	/api/v1/admin/custom-zone/{custom_zone_id}
+	Delete custom zone
+	Division (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/division
+	List divisions
+	POST
+	/api/v1/admin/division
+	Create division
+	GET
+	/api/v1/admin/division/{division_id}
+	Get division
+	PUT
+	/api/v1/admin/division/{division_id}
+	Update division
+	DELETE
+	/api/v1/admin/division/{division_id}
+	Delete division
+	Super Admin — Real-Time User Activity (4)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/user-activity/geography
+	Active Users by Geography table
+	GET
+	/api/v1/admin/user-activity/live
+	Live User Activity paginated table
+	GET
+	/api/v1/admin/user-activity/summary
+	KPI tiles + Active Users by Type donut
+	GET
+	/api/v1/admin/user-activity/trend
+	Active Users Trend line chart
+	Zone (3)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/zone
+	List zones
+	GET
+	/api/v1/admin/zone/{zone_id}
+	Get zone
+	PUT
+	/api/v1/admin/zone/{zone_id}
+	Update zone
+	Geography Reference (1)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/geography/reference-tree
+	Get geography reference tree
+	
+21. Support Tickets: 14 endpoints
+Support tickets and contact.
+GET 6 · POST 3 · PUT 1 · PATCH 3 · DELETE 1
+Route group
+	Endpoints
+	Support Tickets
+	13
+	Support Contact
+	1
+	
+Support Tickets (13)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/support/tickets
+	List tickets visible to the caller (own + everything under them in the hierarchy)
+	POST
+	/api/v1/support/tickets
+	Raise a support ticket
+	GET
+	/api/v1/support/tickets/{ticket_id}
+	Get full ticket detail + comment thread
+	PATCH
+	/api/v1/support/tickets/{ticket_id}/assign
+	Assign a ticket to a specific user within the current handling tier
+	POST
+	/api/v1/support/tickets/{ticket_id}/comments
+	Reply to a ticket
+	PUT
+	/api/v1/support/tickets/{ticket_id}/comments/{comment_id}
+	Edit your own message (ticket still Open)
+	DELETE
+	/api/v1/support/tickets/{ticket_id}/comments/{comment_id}
+	Delete your own message (ticket still Open)
+	PATCH
+	/api/v1/support/tickets/{ticket_id}/escalate
+	Escalate a ticket one level up the hierarchy
+	PATCH
+	/api/v1/support/tickets/{ticket_id}/status
+	Update a ticket's status (current handler or Super Admin only)
+	GET
+	/api/v1/support/tickets/dashboard
+	Ticket counts by status for the caller's visibility scope
+	GET
+	/api/v1/support/tickets/lookups
+	Category/priority/status/resolution-type/help-topic dropdown options
+	GET
+	/api/v1/support/tickets/targets
+	'Raise a Ticket' target picker -- Farmer/Influencer get Retailers, FPO gets Partners
+	POST
+	/api/v1/support/tickets/upload-photo
+	Upload a review photo or ticket attachment (PDF/JPG/PNG/WEBP, up to 10MB), returns its URL
+	Support Contact (1)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/support/contact
+	Get Support Contact Info (Customer Care phone, Email Support, Business Hours)
+	
+22. Reports & Analytics: 9 endpoints
+Partner reports and Super Admin analytics.
+GET 8 · POST 1 · PUT 0 · PATCH 0 · DELETE 0
+Route group
+	Endpoints
+	Super Admin Analytics
+	6
+	Reports & Analytics
+	3
+	
+Super Admin Analytics (6)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/analytics/campaigns
+	Super Admin campaign analytics
+	POST
+	/api/v1/admin/analytics/export
+	Export a Super Admin analytics response (inventory/orders/invoices/campaigns) as CSV, Excel, or PDF — 
+	GET
+	/api/v1/admin/analytics/inventory
+	Super Admin inventory analytics
+	GET
+	/api/v1/admin/analytics/invoices
+	Super Admin invoice analytics
+	GET
+	/api/v1/admin/analytics/orders
+	Super Admin order analytics
+	GET
+	/api/v1/admin/analytics/rewards
+	Super Admin reward (loyalty) analytics
+	Reports & Analytics (3)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/reports/partner/filters
+	Partner report filters
+	GET
+	/api/v1/reports/partner/inventory
+	Partner inventory report
+	GET
+	/api/v1/reports/partner/rewards
+	Partner reward report endpoint
+	
+23. Referral: 13 endpoints
+Referral codes and rewards.
+GET 8 · POST 4 · PUT 1 · PATCH 0 · DELETE 0
+Referral (13)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/referral/apply
+	Apply Referral Code
+	GET
+	/api/v1/referral/expiring-points
+	Get Expiring Referral Points
+	GET
+	/api/v1/referral/history/me
+	Get Referral History
+	GET
+	/api/v1/referral/me
+	Get My Referral Code
+	GET
+	/api/v1/referral/members/me
+	Get Referral Member Stats
+	POST
+	/api/v1/referral/redeem
+	Apply Referral Points to Cart
+	GET
+	/api/v1/referral/settings
+	Get Referral Settings
+	PUT
+	/api/v1/referral/settings
+	Update Referral Settings
+	POST
+	/api/v1/referral/settings/reset
+	Reset Referral Settings
+	GET
+	/api/v1/referral/summary/me
+	Get Referral Summary
+	GET
+	/api/v1/referral/usage-history/me
+	Get Combined Reward Usage History
+	POST
+	/api/v1/referral/use-points
+	Spend Referral Points
+	GET
+	/api/v1/referral/wallet-summary
+	Get Combined Reward Wallet
+	
+24. Promocodes: 10 endpoints
+Promocode management.
+GET 5 · POST 3 · PUT 1 · PATCH 0 · DELETE 1
+Promocode Management (10)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/promotions
+	List promocodes
+	POST
+	/api/v1/promotions
+	Create promocode
+	GET
+	/api/v1/promotions/{promocode_id}
+	Get promocode
+	PUT
+	/api/v1/promotions/{promocode_id}
+	Update promocode
+	DELETE
+	/api/v1/promotions/{promocode_id}
+	Delete promocode
+	POST
+	/api/v1/promotions/{promocode_id}/apply
+	Redeem NOW — durably records usage (writes promocode_usage). Call once, at actual order placement, never as a preview.
+	GET
+	/api/v1/promotions/{promocode_id}/usage
+	Who redeemed this code, when, on which order, and for how much — current_usage elsewhere is only ever the bare count
+	GET
+	/api/v1/promotions/stats
+	Get promocode stats
+	GET
+	/api/v1/promotions/status/{code}
+	Check MY OWN usage status for a code — no order_subtotal needed, never hard-fails except for an unknown code
+	POST
+	/api/v1/promotions/validate
+	Redeem-time check — validates a code for the caller's own order and returns the discount, without recording anything
+	
+25. App Config & Legal: 9 endpoints
+App configuration and legal documents.
+GET 6 · POST 3 · PUT 0 · PATCH 0 · DELETE 0
+Route group
+	Endpoints
+	App Config Admin
+	4
+	Legal
+	3
+	App Config
+	1
+	Legal Admin
+	1
+	
+App Config Admin (4)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/admin/app-config/{version}
+	Get app config version
+	GET
+	/api/v1/admin/app-config/current
+	Get current app config
+	GET
+	/api/v1/admin/app-config/history
+	Get app config history
+	POST
+	/api/v1/admin/app-config/publish
+	Publish app config
+	Legal (3)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/legal/{doc_type}
+	Get the URL to display the current Privacy Policy / Terms & Conditions
+	POST
+	/api/v1/legal/{doc_type}/accept
+	Record that the current user accepted this document
+	GET
+	/api/v1/legal/{doc_type}/view
+	Render the published content as an HTML page
+	App Config (1)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/app-config
+	Get app config
+	Legal Admin (1)
+Method
+	Endpoint
+	What it does
+	POST
+	/api/v1/admin/legal/publish
+	Publish a new Privacy Policy / Terms & Conditions version
+	
+26. Crops: 6 endpoints
+Crop master data.
+GET 3 · POST 1 · PUT 1 · PATCH 0 · DELETE 1
+Crops (6)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/crops
+	List crops
+	POST
+	/api/v1/crops
+	Create crop
+	GET
+	/api/v1/crops/{crop_id}
+	Get crop
+	PUT
+	/api/v1/crops/{crop_id}
+	Update crop
+	DELETE
+	/api/v1/crops/{crop_id}
+	Delete crop
+	GET
+	/api/v1/crops/categories
+	List crop categories
+	
+27. Reviews: 5 endpoints
+Product reviews.
+GET 2 · POST 2 · PUT 1 · PATCH 0 · DELETE 0
+Reviews (5)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/reviews/order-items/{order_item_id}
+	Farmer: get my review for an order item, if I've already rated it
+	POST
+	/api/v1/reviews/order-items/{order_item_id}
+	Farmer: rate & review a product from a collected order
+	PUT
+	/api/v1/reviews/order-items/{order_item_id}
+	Farmer: edit my existing review for this order item
+	GET
+	/api/v1/reviews/products/{sku_id}
+	List reviews and the rating summary for a product
+	POST
+	/api/v1/reviews/upload-photo
+	Upload a review photo, returns its URL for use in photo_urls
+	
+28. Wishlist: 2 endpoints
+Wishlist.
+GET 1 · POST 1 · PUT 0 · PATCH 0 · DELETE 0
+Wishlist (2)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/wishlist
+	Get wishlist
+	POST
+	/api/v1/wishlist/item
+	Toggle wishlist item
+	
+29. Shared (Notifications, Audit Logs, Documents): 8 endpoints
+Cross-cutting endpoints: notifications, audit logs, secure documents.
+GET 7 · POST 0 · PUT 0 · PATCH 1 · DELETE 0
+Route group
+	Endpoints
+	Audit Logs
+	3
+	Notifications
+	3
+	Secure Documents
+	2
+	
+Audit Logs (3)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/audit-logs
+	List activity audit logs visible to the current user
+	GET
+	/api/v1/audit-logs/export
+	Export audit logs (same filters as the list) as CSV, Excel, or PDF
+	GET
+	/api/v1/audit-logs/filters
+	Distinct entity types/actions/statuses actually present in the audit trail (Super Admin only)
+	Notifications (3)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/notifications
+	List notifications for the current user, across every source
+	PATCH
+	/api/v1/notifications/{source}/{notification_id}/read
+	Mark one notification as read
+	GET
+	/api/v1/notifications/unread-count
+	Unread notification count for the current user, across every source
+	Secure Documents (2)
+Method
+	Endpoint
+	What it does
+	GET
+	/api/v1/documents/{document_id}/view
+	Product PDF for users allowed to see it (streamed, no public URL)
+	GET
+	/api/v1/documents/image/{ref}
+	Avatar / logo image by short reference (for <img> tags; documents are never served here)
+	

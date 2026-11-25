@@ -1,0 +1,620 @@
+{
+ "shapes": {
+  "CreditNote": "{credit_note_id:str, credit_note_number:str, return_id:str|null, return_number:str|null, invoice_id:str, invoice_number:str|null, dealer_id:str, dealer_name:str|null, dealer_code:str|null, partner_id:str, issuer_name:str|null, issuer_code:str|null, requester_type:str, parent_type:str, reason:str, subtotal_amount:float, tax_amount:float, total_amount:float, status:\"Issued\"|\"Applied\"|\"Cancelled\", status_label:\"Issued\"|\"Approved\"|\"Cancelled\", issued_by:str|null, issued_at:str|null, applied_at:str|null, redeemed_invoice_id:str|null, redeemed_invoice_number:str|null, redeemed_by:str|null, remarks:str|null, items:[{credit_note_item_id:str, sku_id:str, product_name:str|null, item_code:str|null, return_item_id:str|null, quantity:float, unit_price:float|null, gst_percentage:float|null, gst_amount:float|null, total_amount:float|null}]}",
+  "DebitNote": "{debit_note_id:str, debit_note_number:str, invoice_id:str|null, invoice_number:str|null, dealer_id:str, dealer_name:str|null, dealer_code:str|null, partner_id:str, issuer_name:str|null, issuer_code:str|null, requester_type:str, parent_type:str, reason:str, particulars:str|null, subtotal_amount:float, tax_amount:float, total_amount:float, paid_amount:float, balance_amount:float, status:str, status_label:str (\"Pending Payment\" for the receiver when status=Issued, else status), issued_by:str|null, issued_at:str|null, remarks:str|null, created_at:str|null, can_record_payment:bool, payments:[{payment_id:str, amount_paid:float, payment_date:str|null, payment_mode:str, reference_number:str|null, remarks:str|null, created_at:str|null}]}",
+  "DebitNoteLinked": "{debit_note_id:str, debit_note_number:str, invoice_id:str|null, invoice_number:str|null, dealer_name:str|null, dealer_code:str|null, issuer_name:str|null, issuer_code:str|null, reason:str, particulars:str|null, total_amount:float, paid_amount:float, balance_amount:float, status:str, status_label:str, issued_at:str|null, can_record_payment:bool}",
+  "WalletBalance": "{partner_code:str, actor_type:str, actor_id:str, currency:str, available_points:int, reserved_points?:int, lifetime_earned?:int, lifetime_redeemed?:int, lifetime_expired?:int, current_tier?:str, updated_at?:datetime, cached?:true} (row of loyalty.wallet_balances; when served from Redis cache only partner_code, actor_type, actor_id, currency, available_points, cached:true)",
+  "PointLedger": "{ledger_id:int, partner_code:str, actor_type:str, actor_id:str, currency:str, entry_type:\"EARN\"|\"REDEEM\"|\"EXPIRE\"|\"ADJUST\"|\"REVERSAL\"|\"TRANSFER\"|\"RESERVE\"|\"RELEASE\", lot_state:str, points_delta:int, available_delta:int, reserved_delta:int, source_type:str, source_id:str, source_ref:str|null, rule_version_id:str|null, original_ledger_id:int|null, expiry_at:datetime|null, remaining_points:int|null, metadata:object|str (free-form JSONB), created_at:datetime}",
+  "EarnRule": "{rule_version_id:str, rule_id:str, partner_code:str, rule_name:str, actor_type:str, source_type:str, product_id:str|null, category:str|null, formula_type:str, formula_value:num, conversion_rate:num, tier_multipliers:object|str (JSONB), max_points_per_event:int|null, max_points_per_day:int|null, max_points_per_month:int|null, expiry_days:int, stackable:bool, valid_from:datetime, valid_until:datetime|null, is_active:bool, created_by:str|null, approved_by:str|null, metadata:object|str (JSONB), created_at:datetime}",
+  "Campaign": "{campaign_id:str, partner_code:str, campaign_name:str, coupon_type:str, coupon_value:num, budget_amount:num|null, budget_spent:num, total_usage_limit:int|null, usage_count:int, per_user_limit:int, target_states:[str]|null, target_districts:[str]|null, target_dealer_tiers:[str]|null, target_farmer_tiers:[str]|null, target_crop_types:[str]|null, applicable_products:[str]|null, stackable:bool, status:str, start_date:date, end_date:date|null, created_by:str|null, submitted_by:str|null, approved_by:str|null, approved_at:datetime|null, metadata:object|str (JSONB), created_at:datetime, updated_at:datetime}",
+  "CouponCode": "{code:str, campaign_id:str, partner_code:str, actor_id:str|null, status:str, locked_until:datetime|null, locked_by:str|null, usage_count:int, order_id:str|null, redemption_value:num|null, metadata:object|str (JSONB), issued_at:datetime, redeemed_at:datetime|null}",
+  "AbuseFlag": "{flag_id:str, partner_code:str, actor_type:str|null, actor_id:str|null, flag_type:str, severity:str, status:str, evidence:object|str (free-form JSONB), action_taken:str|null, resolved_by:str|null, resolved_at:datetime|null, created_at:datetime}",
+  "RewardCatalog": "{reward_id:str, partner_code:str, reward_name:str, reward_type:str, points_required:int, reward_value:num|null, description:str|null, product_id:str|null, coupon_campaign_id:str|null, stock_total:int|null, stock_available:int|null, min_tier:str, max_redemptions_per_actor:int|null, requires_approval:bool, auto_fulfill:bool, status:str, valid_from:datetime, valid_until:datetime|null, image_url:str|null, metadata:object|str (JSONB), created_by:str|null, created_at:datetime, updated_at:datetime}",
+  "RewardRedemption": "{redemption_id:str, partner_code:str, reward_id:str, actor_type:str, actor_id:str, currency:str, quantity:int, points_reserved:int, reserve_ledger_id:int|null, burn_ledger_id:int|null, status:str, delivery_address:object|str|null, coupon_code:str|null, tracking_number:str|null, courier_name:str|null, approved_by:str|null, approved_at:datetime|null, fulfilled_by:str|null, fulfilled_at:datetime|null, cancelled_by:str|null, cancelled_at:datetime|null, cancel_reason:str|null, metadata:object|str (JSONB), created_at:datetime, updated_at:datetime}",
+  "CouponCampaign": "{campaign_id:str, partner_code:str, program_id:str|null, campaign_name:str, coupon_type:str, coupon_value:num, points_cost:int|null, min_order_value:num|null, product_ids:[str]|null, category_ids:[str]|null, total_limit:int|null, issued_count:int, redeemed_count:int, per_member_limit:int, valid_from:date, valid_until:date|null, status:str, metadata:object|str|null, created_at:datetime, updated_at:datetime}",
+  "MemberCoupon": "{coupon_id:int, coupon_code:str, campaign_id:str, partner_code:str, member_id:str, issued_source:str, status:str, issued_at:datetime, claimed_at:datetime|null, redeemed_at:datetime|null, order_id:str|null, redemption_value:num|null, idempotency_key:str|null, use_count:int, metadata:object|str|null, created_at:datetime, updated_at:datetime}",
+  "ProductCoinRule": "{rule_id:str, partner_code:str, program_id:str|null, rule_name:str, product_id:str|null, category:str|null, calculation_method:str, coin_value:num, min_purchase_value:num|null, max_coins_per_transaction:int|null, valid_from:date, valid_until:date|null, is_active:bool, created_at:datetime, updated_at:datetime}",
+  "MemberMaster": "{member_id:str, program_id:str, partner_code:str, member_type:\"FARMER\"|\"DEALER\", member_reference_id:str, current_tier_id:str|null, total_points_earned:int, total_points_redeemed:int, available_points:int, locked_points:int, expired_points:int, enrollment_date:date, enrollment_source:str|null, last_points_earned_at:datetime|null, last_points_redeemed_at:datetime|null, last_tier_upgrade_at:datetime|null, total_purchases:int, total_referrals:int, total_activities_participated:int, last_birthday_bonus_year:int|null, last_anniversary_bonus_year:int|null, member_status:\"ACTIVE\"|\"INACTIVE\"|\"SUSPENDED\"|\"CHURNED\", last_activity_date:date|null, inactivity_days:int, metadata:object|str|null, created_at:datetime, updated_at:datetime} (member_master columns per partner_schema.sql)",
+  "TierMaster": "{tier_id:str, program_id:str, partner_code:str, tier_name:str, tier_level:int, tier_color:str|null, tier_icon:str|null, min_points:int, max_points:int|null, earning_multiplier:num, redemption_rate:num, min_redemption_points:int, max_redemption_points:int|null, tier_benefits:object|str|null (free-form JSONB), upgrade_bonus_points:int, downgrade_after_months:int|null, min_purchases_per_quarter:int|null, display_order:int|null, created_at:datetime, updated_at:datetime}",
+  "PointsTxn": "{transaction_id:int, member_id:str, partner_code:str, transaction_type:\"EARN\"|\"REDEEM\"|\"EXPIRE\"|\"ADJUST\"|\"TRANSFER_IN\"|\"TRANSFER_OUT\"|\"REVERSE\", points_amount:int, balance_before:int, balance_after:int, transaction_source:str, reference_type:str|null, reference_id:str|null, description:str, expiry_date:date|null, is_reversed:bool, reversed_transaction_id:int|null, reversed_at:datetime|null, reversal_reason:str|null, metadata:object|str|null, transaction_date:datetime, created_at:datetime, idempotency_key?:str|null}",
+  "RedemptionTxn": "{redemption_id:int, member_id:str, program_id:str, partner_code:str, redemption_option_id:str|null, redemption_type:str, points_redeemed:int, redemption_value:num, order_id:str|null, fulfillment_status:\"PENDING\"|\"APPROVED\"|\"PROCESSING\"|\"COMPLETED\"|\"CANCELLED\"|\"FAILED\", requires_approval:bool, approved_by:str|null, approved_at:datetime|null, approval_notes:str|null, cancelled_at:datetime|null, cancellation_reason:str|null, delivery_address:str|null, tracking_number:str|null, delivered_at:datetime|null, metadata:object|str|null, redeemed_at:datetime, completed_at:datetime|null, created_at:datetime} (columns per partner_schema.sql; tenant DBs may carry extra migrated columns)",
+  "MembershipSummary": "{member_id:str, partner_code:str, member_type:str, program_id:str, program_name:str, program_status:str (ENDED if end_date passed), member_status:str, current_tier_id:str|null, available_points:int, locked_points:int, total_points_earned:int, total_points_redeemed:int, expired_points:int}",
+  "WalletTotals": "{available_points:int, locked_points:int, total_points_earned:int, total_points_redeemed:int, expired_points:int}",
+  "ValidateCoupon": "{valid:false, reasonCode:str, message:str} | {valid:true, campaign:{campaignId:str, campaignName:str}, discount:{type:str, value:num, computedAmount:num}, stackableWithLoyalty:bool, warnings:[]}",
+  "EarnResult": "{success:true, data:{ledgerId:int, pointsEarned:int, expiresAt:datetime, balance:@WalletBalance} | {duplicate:true, ledgerId:int, pointsEarned:int, balance:@WalletBalance}} (a replay with the same Idempotency-Key returns the stored first response)",
+  "CouponValidateResult": "{valid:bool, errors:[str], coupon_code:str, campaign_id:str, coupon_type:str, coupon_value:num, redemption_value:num, uses_left:int}",
+  "PointsEarnProduct": "{points_earned:int, current_balance:int, tier_multiplier?:float, tier_name?:str|null, redemption_rate?:float|null, expires_on?:str, message?:str, breakdown:[{product_id:str, points:int, reason?:\"NO_RULE\", product_name?:str|null, category?:str|null, rule_id?:str, calculation_method?:str}]}"
+ },
+ "rows": {
+  "GET /api/v1/credit-notes/receivers": {
+   "o": "{code, status, message, data:[{dealer_id:str, name:str, dealer_code:str, network_type:str}]}",
+   "c": "exact",
+   "an": "Partner/Dealer/Sub-Dealer only (403 otherwise); lists caller's own direct children"
+  },
+  "GET /api/v1/credit-notes/products": {
+   "o": "{code, status, message, data:[{sku_id:str, name:str, unit_price:float|null, gst_percentage:float|null, max_qty:float|null (remaining creditable qty, only when invoice_id given)}]}",
+   "c": "exact",
+   "an": "service requires org type Partner/Dealer/Sub-Dealer; receiver must be caller's own child"
+  },
+  "GET /api/v1/credit-notes/returns": {
+   "o": "{code, status, message, data:[{return_id:str, return_number:str, invoice_id:str|null}]}",
+   "c": "exact",
+   "an": "service requires org type Partner/Dealer/Sub-Dealer; receiver must be caller's own child"
+  },
+  "POST /api/v1/credit-notes": {
+   "o": "{code, status, message, data:@CreditNote}",
+   "c": "exact",
+   "an": "Partner/Dealer/Sub-Dealer only; receiver must be caller's own child"
+  },
+  "GET /api/v1/credit-notes": {
+   "o": "{code, status, message, data:[@CreditNote], total:int}",
+   "c": "exact",
+   "an": "scoped to caller org: received (dealer_id) or issued (partner_id), by org type and view"
+  },
+  "GET /api/v1/credit-notes/summary": {
+   "o": "{code, status, message, data:{total_count:int, total_value:float}}",
+   "c": "exact",
+   "an": "scoped to caller org (received or issued view)"
+  },
+  "GET /api/v1/credit-notes/by-return/{return_id}": {
+   "o": "{code, status, message, data:@CreditNote|null (data null when no credit note for the return)}",
+   "c": "exact",
+   "an": "receiver or issuer of the note only (403 otherwise)"
+  },
+  "GET /api/v1/credit-notes/{credit_note_id}": {
+   "o": "{code, status, message, data:@CreditNote}",
+   "c": "exact",
+   "an": "receiver or issuer of the note only (403 otherwise)"
+  },
+  "POST /api/v1/credit-notes/{credit_note_id}/cancel": {
+   "o": "{code, status, message, data:@CreditNote (status now Cancelled)}",
+   "c": "exact",
+   "an": "issuing entity only (403 otherwise)"
+  },
+  "GET /api/v1/debit-notes/receivers": {
+   "o": "{code, status, message, data:[{dealer_id:str, name:str, dealer_code:str, network_type:str}]}",
+   "c": "exact",
+   "an": "Partner/Dealer/Sub-Dealer only (403 otherwise); lists caller's own direct children"
+  },
+  "POST /api/v1/debit-notes": {
+   "o": "{code, status, message, data:@DebitNote}",
+   "c": "exact",
+   "an": "Partner/Dealer/Sub-Dealer only; receiver must be caller's own child"
+  },
+  "GET /api/v1/debit-notes": {
+   "o": "{code, status, message, data:[@DebitNote] (each row is @DebitNoteLinked when invoice_id query is given), total:int}",
+   "c": "exact",
+   "an": "scoped to caller org: received (dealer_id) or issued (partner_id), by org type and view"
+  },
+  "GET /api/v1/debit-notes/summary": {
+   "o": "{code, status, message, data:{total_count:int, total_value:float}}",
+   "c": "exact",
+   "an": "scoped to caller org (issued by default; received for Dealer/Sub-Dealer view=received)"
+  },
+  "GET /api/v1/debit-notes/{debit_note_id}": {
+   "o": "{code, status, message, data:@DebitNote}",
+   "c": "exact",
+   "an": "receiver or issuer only (403 otherwise)"
+  },
+  "POST /api/v1/debit-notes/{debit_note_id}/payments": {
+   "o": "{code, status, message, data:@DebitNote (updated paid_amount, balance_amount, status, payments)}",
+   "c": "exact",
+   "an": "issuer only (403 otherwise); amount must not exceed balance"
+  },
+  "GET / [loyalty]": {
+   "o": "raw JSON (no envelope): {service:\"Loyalty Management Service\", version:\"1.0.0\", status:\"running\", port:int}",
+   "c": "exact",
+   "p": "Reports that the loyalty service is up, with its name, version and port.",
+   "af": "Public: outside /api/v1 so the middleware skips it; no auth."
+  },
+  "GET /health [loyalty]": {
+   "o": "raw JSON (no envelope): {status:\"healthy\", service:\"loyalty-service\", database:\"connected\"|\"disconnected\"}",
+   "c": "exact",
+   "p": "Health check showing whether the platform database pool is connected.",
+   "af": "Public: outside /api/v1 so the middleware skips it; no auth."
+  },
+  "GET /api/v1/loyalty/analytics/summary [loyalty]": {
+   "o": "raw JSON (no envelope): {program_id:str, partner_code:str, program_name:str, status:str, total_members:int, active_members:int, total_points_earned:num, total_points_available:num, total_points_redeemed:num, total_points_locked:num, total_points_expired:num, total_points_debited:num, total_redemptions:int, total_redemption_value:num, locked_redemptions:int, locked_redemption_value:num, avg_purchases_per_member:num, avg_referrals_per_member:num, total_cost:num, updated_at:datetime}; 404 if program not found",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/analytics/overview [loyalty]": {
+   "o": "raw JSON (no envelope): {total_programs:int, total_members:int, active_members:int, total_points_earned:num, total_points_available:num, total_points_redeemed:num, total_points_locked:num, total_points_expired:num, total_points_debited:num, updated_at:datetime}",
+   "c": "exact",
+   "p": "Partner-wide loyalty totals (programs, members, points earned, available, redeemed, locked, expired) across all programs for the dashboard KPI cards.",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/analytics/members [loyalty]": {
+   "o": "raw JSON list (no envelope): [{program_id:str, partner_code:str, current_tier_id:str|null, tier_name:str|null, tier_level:int|null, total_members:int, active_members:int, inactive_members:int, total_available_points:num, total_locked_points:num, total_earned_points:num, total_redeemed_points:num, total_expired_points:num, total_debited_points:num, avg_points_per_member:num, avg_purchases_per_member:num, avg_inactivity_days:num, points_liability:num|null, updated_at:datetime}] (one row per program and tier)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/analytics/liability [loyalty]": {
+   "o": "raw JSON (no envelope): {total_unredeemed_points:num, total_liability_value:float, total_members_with_points:int}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/analytics/roi [loyalty]": {
+   "o": "raw JSON (no envelope): {total_members:int, total_points_earned:num, total_points_redeemed:num, total_redemption_value:float, total_redemptions:int, avg_points_per_member:float, redemption_rate:float (percent), cost_per_member:float}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/balance [loyalty]": {
+   "o": "{success:true, data:@WalletBalance}",
+   "c": "exact",
+   "an": "any actorId works",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "GET /api/v1/loyalty/ledger [loyalty]": {
+   "o": "{success:true, data:[@PointLedger] (newest first, up to limit)}",
+   "c": "exact",
+   "an": "any actorId works",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "POST /api/v1/loyalty/earn [loyalty]": {
+   "o": "@EarnResult",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {INTERNAL, SYSTEM, FIELD_OFFICER}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/loyalty/earn/qr-scan [loyalty]": {
+   "o": "@EarnResult (409 QR_NOT_VERIFIED when verified=false)",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {FARMER, DEALER, FIELD_OFFICER, INTERNAL, SYSTEM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/loyalty/earn/activity [loyalty]": {
+   "o": "@EarnResult (sourceType forced to ACTIVITY)",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {FIELD_OFFICER, INTERNAL, SYSTEM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/loyalty/redeem/quote [loyalty]": {
+   "o": "{success:true, data:{quoteId:str, actorId:str, pointsReserved:int, discountInr:num, conversionRate:\"10 points = INR 1\", maxRedeemable:int, expiresAt:datetime, warnings:[]}}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001. Reserves points for any actor."
+  },
+  "POST /api/v1/loyalty/redeem/commit [loyalty]": {
+   "o": "{success:true, data:{redemptionId:int, quoteId:str, status:\"COMMITTED\", consumedLots:[{earnLedgerId:int, pointsConsumed:int}]} (replay with same Idempotency-Key returns stored response)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {INTERNAL, ORDER_SERVICE}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/loyalty/redeem/reverse [loyalty]": {
+   "o": "{success:true, data:{reversalLedgerId:int, pointsReturned:int}}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {INTERNAL, ORDER_SERVICE, FINANCE_CONTROLLER}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/loyalty/adjustments [loyalty]": {
+   "o": "{success:true, data:{ledgerId:int, status:\"COMMITTED\"}}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, FINANCE_CONTROLLER}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/loyalty/rules [loyalty]": {
+   "o": "{success:true, data:@EarnRule}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/loyalty/rules [loyalty]": {
+   "o": "{success:true, data:[@EarnRule]}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "POST /api/v1/coupons/validate [loyalty]": {
+   "o": "{success:true, data:@ValidateCoupon}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "POST /api/v1/coupons/lock [loyalty]": {
+   "o": "{success:true, data:@ValidateCoupon (when invalid) | {locked:true, code:str, expiresInSeconds:600}}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "POST /api/v1/coupons/redeem [loyalty]": {
+   "o": "{success:true, data:@ValidateCoupon (when invalid) | {code:str, orderId:str, redemptionValue:num, campaignStatus:str}}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {INTERNAL, ORDER_SERVICE}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/coupons/redeem/reverse [loyalty]": {
+   "o": "{success:true, data:{code:str, status:\"REVERSED\"}; 404 COUPON_REDEMPTION_NOT_FOUND}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {INTERNAL, ORDER_SERVICE}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Matched by prefix /api/v1/coupons/redeem."
+  },
+  "POST /api/v1/coupons/generate [loyalty]": {
+   "o": "{success:true, data:{campaignId:str, generatedCount:int, codes:[str] (first 1000 only)}}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {MARKETING, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/coupons [loyalty]": {
+   "o": "{success:true, data:[@CouponCode] (newest first, max 500)}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "GET /api/v1/coupons/me [loyalty]": {
+   "o": "{success:true, data:[@CouponCode] (status ISSUED or LOCKED, own or unassigned codes)}",
+   "c": "exact",
+   "an": "any actorId works",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "POST /api/v1/coupons/influencer/{influencer_id} [loyalty]": {
+   "o": "{success:true, data:@CouponCode (existing or newly created code for the influencer)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {ADMIN, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/coupons/influencer/{influencer_id}/attribution [loyalty]": {
+   "o": "{success:true, data:{issued:int, redeemed:int, attributed_value:num}}",
+   "c": "exact",
+   "an": "any influencer_id works",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "POST /api/v1/campaigns [loyalty]": {
+   "o": "{success:true, data:@Campaign}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {MARKETING, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/campaigns [loyalty]": {
+   "o": "{success:true, data:[@Campaign]}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "GET /api/v1/campaigns/{campaign_id} [loyalty]": {
+   "o": "{success:true, data:@Campaign; 404 CAMPAIGN_NOT_FOUND}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "PUT /api/v1/campaigns/{campaign_id} [loyalty]": {
+   "o": "{success:true, data:@Campaign (re-read after update; only DRAFT editable, else 409)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {MARKETING, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/campaigns/{campaign_id}/{action} [loyalty]": {
+   "o": "{success:true, data:@Campaign (action submit|approve|pause|resume|cancel sets status SUBMITTED|ACTIVE|PAUSED|ACTIVE|CANCELLED)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {MARKETING, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Matched by prefix /api/v1/campaigns (POST)."
+  },
+  "GET /api/v1/campaigns/{campaign_id}/performance [loyalty]": {
+   "o": "{success:true, data:{...@Campaign columns, issued_codes:int, redeemed_codes:int, total_discount:num}}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "GET /api/v1/abuse/flags [loyalty]": {
+   "o": "{success:true, data:[@AbuseFlag]}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {COMPLIANCE, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/abuse/flags/{flag_id} [loyalty]": {
+   "o": "{success:true, data:@AbuseFlag}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {COMPLIANCE, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/abuse/flags/{flag_id}/resolve [loyalty]": {
+   "o": "{success:true, data:@AbuseFlag (status RESOLVED)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {COMPLIANCE, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/abuse/bulk-reversal [loyalty]": {
+   "o": "{success:true, data:{ledgerId:int, status:\"COMMITTED\"} (negative ADJUST entry; needs approvedBy different from createdBy)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {COMPLIANCE, LM}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/admin/liability-report [loyalty]": {
+   "o": "{success:true, data:[{actor_type:str, currency:str, outstanding_points:int, liability_inr:num}]}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {FINANCE_CONTROLLER, LM, INTERNAL}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. (prefix /api/v1/admin/ GET)"
+  },
+  "POST /api/v1/admin/expiry-sweep [loyalty]": {
+   "o": "{success:true, data:{expiredCount:int, expired:[{actorType:str, actorId:str, pointsExpired:int, ledgerId:int}]}}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {FINANCE_CONTROLLER, LM, INTERNAL}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. (prefix /api/v1/admin/ POST)"
+  },
+  "GET /api/v1/admin/health [loyalty]": {
+   "o": "{success:true, data:{status:\"healthy\", service:\"loyalty-coupon-service\"}}",
+   "c": "exact",
+   "af": "Public: policy marks GET /api/v1/admin/health ANONYMOUS; no auth."
+  },
+  "POST /api/v1/rewards/catalog [loyalty]": {
+   "o": "{success:true, data:@RewardCatalog}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, MARKETING, ADMIN}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/rewards/catalog [loyalty]": {
+   "o": "{success:true, data:[{...@RewardCatalog, eligible:bool, actorTier:str|null}]}",
+   "c": "exact",
+   "af": "No JWT or role check (route matches no CONTRACT_ROLE_POLICIES entry); unauthenticated, trusts X-Partner-Code header for tenant, defaults to dms_partner_001."
+  },
+  "PATCH /api/v1/rewards/catalog/{reward_id} [loyalty]": {
+   "o": "{success:true, data:@RewardCatalog; 404 REWARD_NOT_FOUND}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, MARKETING, ADMIN}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "POST /api/v1/rewards/catalog/{reward_id}/disable [loyalty]": {
+   "o": "{success:true, data:@RewardCatalog (status DISABLED)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, MARKETING, ADMIN}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/rewards/catalog (POST)."
+  },
+  "POST /api/v1/rewards/redeem [loyalty]": {
+   "o": "{success:true, data:{...@RewardRedemption, consumedLots:[{earnLedgerId:int, pointsConsumed:int}]} (status PENDING_APPROVAL|APPROVED|FULFILLED; replay with same Idempotency-Key returns stored response)}",
+   "c": "exact",
+   "an": "actorId comes from body, not tied to JWT subject",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {FARMER, DEALER, INFLUENCER, FIELD_OFFICER, INTERNAL}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/rewards/redemptions [loyalty]": {
+   "o": "{success:true, data:[{...@RewardRedemption, reward_name:str, reward_type:str}] (newest first, max 500)}",
+   "c": "exact",
+   "an": "no ownership filter; any actorId or none returns all",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {FARMER, DEALER, INFLUENCER, LM, FULFILLMENT}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant."
+  },
+  "GET /api/v1/rewards/redemptions/{redemption_id} [loyalty]": {
+   "o": "{success:true, data:@RewardRedemption; 404 REWARD_REDEMPTION_NOT_FOUND}",
+   "c": "exact",
+   "an": "any id works for any permitted role",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {FARMER, DEALER, INFLUENCER, LM, FULFILLMENT}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/rewards/redemptions (GET)."
+  },
+  "POST /api/v1/rewards/redemptions/{redemption_id}/approve [loyalty]": {
+   "o": "{success:true, data:@RewardRedemption (status APPROVED; only from PENDING_APPROVAL else 409)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, FINANCE_CONTROLLER, FULFILLMENT, ADMIN}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/rewards/redemptions (POST)."
+  },
+  "POST /api/v1/rewards/redemptions/{redemption_id}/fulfill [loyalty]": {
+   "o": "{success:true, data:{...@RewardRedemption, consumedLots:[{earnLedgerId:int, pointsConsumed:int}]} (status PACKED|DISPATCHED|DELIVERED|FULFILLED)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, FINANCE_CONTROLLER, FULFILLMENT, ADMIN}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/rewards/redemptions (POST)."
+  },
+  "POST /api/v1/rewards/redemptions/{redemption_id}/cancel [loyalty]": {
+   "o": "{success:true, data:@RewardRedemption (status CANCELLED; 409 if already DELIVERED/FULFILLED)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, FINANCE_CONTROLLER, FULFILLMENT, ADMIN}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/rewards/redemptions (POST)."
+  },
+  "GET /api/v1/schemes [loyalty]": {
+   "o": "{success:true, data:[{schemeId:\"DEFAULT-DEALER-ANNUAL\", type:\"ANNUAL\", status:\"ACTIVE\", tiers:{Bronze:\"0.5%\", Silver:\"1%\", Gold:\"2%\", Platinum:\"3%\"}}] (hard-coded)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, FINANCE_CONTROLLER}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/schemes (GET, POST)."
+  },
+  "POST /api/v1/schemes/{scheme_id}/compute [loyalty]": {
+   "o": "{success:true, data:{schemeId:str, rows:[{dealer_id:str, current_tier:str, lifetime_earned:int, payout_points_equivalent:num}]} (all DEALER wallets; scheme_id not validated)}",
+   "c": "exact",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, FINANCE_CONTROLLER}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/schemes (GET, POST)."
+  },
+  "GET /api/v1/schemes/{scheme_id}/payout/{dealer_id} [loyalty]": {
+   "o": "{success:true, data:{dealer_id:str, current_tier:str, lifetime_earned:int, payout_points_equivalent:num} | {dealer_id:str, payout_points_equivalent:0} when dealer has no wallet}",
+   "c": "exact",
+   "an": "any dealer_id works",
+   "af": "Middleware loyalty_contract_auth_guard: Bearer JWT (AUTH_JWT_SECRET) with role in {LM, FINANCE_CONTROLLER}, or ADMIN, or X-Internal-Service-Token. X-Partner-Code picks tenant. Prefix /api/v1/schemes (GET, POST)."
+  },
+  "POST /api/v1/loyalty/coupons/campaigns [loyalty]": {
+   "o": "raw JSON (no envelope): @CouponCampaign",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. Ended programs return 409."
+  },
+  "GET /api/v1/loyalty/coupons/campaigns [loyalty]": {
+   "o": "raw JSON list (no envelope): [{...@CouponCampaign, members:[{coupon_id:int, coupon_code:str, status:str, issued_source:str, issued_at:datetime, claimed_at:datetime|null, redeemed_at:datetime|null, order_id:str|null, redemption_value:num|null, member_id:str, member_type:str, member_reference_id:str, member_status:str, current_tier_id:str|null}]}]",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "PATCH /api/v1/loyalty/coupons/campaigns/{campaign_id} [loyalty]": {
+   "o": "raw JSON (no envelope): @CouponCampaign (updated row); 400 if no fields, 404-style ValueError if campaign missing",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/coupons/campaigns/{campaign_id}/activate [loyalty]": {
+   "o": "raw JSON (no envelope): @CouponCampaign (status ACTIVE)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/coupons/campaigns/{campaign_id}/pause [loyalty]": {
+   "o": "raw JSON (no envelope): @CouponCampaign (status PAUSED)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/coupons/campaigns/{campaign_id}/end [loyalty]": {
+   "o": "raw JSON (no envelope): @CouponCampaign (status ENDED)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/coupons/issue [loyalty]": {
+   "o": "raw JSON (no envelope): @MemberCoupon",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. X-User-Id header only recorded in audit log."
+  },
+  "GET /api/v1/loyalty/coupons/members/{member_id} [loyalty]": {
+   "o": "raw JSON list (no envelope): [{...@MemberCoupon, campaign_name:str, coupon_type:str, coupon_value:num, min_order_value:num|null, valid_from:date, valid_until:date|null, max_uses:int, uses_left:int}]",
+   "c": "exact",
+   "an": "any member_id works",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/coupons/validate [loyalty]": {
+   "o": "raw JSON (no envelope): @CouponValidateResult",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/coupons/redeem [loyalty]": {
+   "o": "raw JSON (no envelope): @MemberCoupon (row after this use; same-idempotency replay returns existing coupon row)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/coupons/redemptions/reprice [loyalty]": {
+   "o": "raw JSON (no envelope): {repriced:false} | {repriced:true, released:bool, previous_value:num, redemption_value:num}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/members/lookup/memberships [loyalty]": {
+   "o": "raw JSON (no envelope): {reference_id:str, memberships:[@MembershipSummary], wallet:@WalletTotals}",
+   "c": "exact",
+   "p": "Lists every loyalty program a person belongs to (oldest first) with each program's balance, plus the combined wallet across all active memberships.",
+   "an": "any reference_id works",
+   "af": "No JWT or role check; unauthenticated. Tenant comes from partner_code query param (no header)."
+  },
+  "GET /api/v1/loyalty/members/lookup/summary [loyalty]": {
+   "o": "raw JSON (no envelope): {member:@MemberMaster|null, balance:{member_id:str, available_points:int, locked_points:int, total_points_earned:int, total_points_redeemed:int, expired_points:int, current_tier:str|null, tier_name:str|null}|null, tier:@TierMaster|null, program_rules:object|null (free-form JSONB), wallet:@WalletTotals|null, memberships:[@MembershipSummary]} (not enrolled: all null, memberships [])",
+   "c": "partial",
+   "p": "Gives a person's member record, wallet balance, current tier and program rules in one call.",
+   "an": "any reference_id works",
+   "af": "No JWT or role check; unauthenticated. Tenant comes from partner_code query param (no header)."
+  },
+  "GET /api/v1/loyalty/members/{member_id}/tier [loyalty]": {
+   "o": "raw JSON (no envelope): {current_tier_id:str, ...@TierMaster columns}; 404 if member not found",
+   "c": "exact",
+   "an": "any member_id works",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/members/{member_id}/history [loyalty]": {
+   "o": "raw JSON list (no envelope): [@PointsTxn] (newest first)",
+   "c": "exact",
+   "an": "any member_id works",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "DELETE /api/v1/loyalty/members/{member_id} [loyalty]": {
+   "o": "raw JSON (no envelope): {hard_deleted:bool, message:str, member:@MemberMaster (row deleted, or updated to CHURNED)}",
+   "c": "exact",
+   "an": "any member_id works",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. X-User-Id only recorded in audit log."
+  },
+  "POST /api/v1/loyalty/points/product-rules [loyalty]": {
+   "o": "raw JSON (no envelope): @ProductCoinRule",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. X-User-Id only recorded in audit log."
+  },
+  "GET /api/v1/loyalty/points/product-rules [loyalty]": {
+   "o": "raw JSON list (no envelope): [@ProductCoinRule] (active_only is ignored; all rules returned)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "PATCH /api/v1/loyalty/points/product-rules/{rule_id} [loyalty]": {
+   "o": "raw JSON (no envelope): @ProductCoinRule (updated)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/points/product-rules/{rule_id}/activate [loyalty]": {
+   "o": "raw JSON (no envelope): @ProductCoinRule (is_active true)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/points/product-rules/{rule_id}/deactivate [loyalty]": {
+   "o": "raw JSON (no envelope): @ProductCoinRule (is_active false)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/points/quote-product-purchase [loyalty]": {
+   "o": "raw JSON (no envelope): {member_id:str, order_value:num, points_earned:int, current_balance:int, projected_balance:int, tier_multiplier?:float, tier_name?:str|null, redemption_rate?:float|null, message?:str, breakdown:[{product_id:str, points:int, reason?:\"NO_RULE\", product_name?:str|null, category?:str|null, rule_id?:str, calculation_method?:str}]} (no ledger write)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/points/earn-product-purchase [loyalty]": {
+   "o": "raw JSON (no envelope): @PointsEarnProduct (credits points; repeat for same order returns existing amount with empty breakdown)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. Credits points for any member_id."
+  },
+  "POST /api/v1/loyalty/points/earn-referral [loyalty]": {
+   "o": "raw JSON (no envelope): {points_earned:int, current_balance:int, message:str}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. Credits any points to any member_id."
+  },
+  "POST /api/v1/loyalty/points/earn-activity [loyalty]": {
+   "o": "raw JSON (no envelope): {points_earned:int, current_balance:int, message:str}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. Credits any points to any member_id."
+  },
+  "POST /api/v1/loyalty/points/adjust [loyalty]": {
+   "o": "raw JSON (no envelope): {adjustment_id:int (transaction_id), points_adjusted:int, new_balance:int, message:\"Points adjusted successfully\"}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. Manual point adjustment with no role check."
+  },
+  "GET /api/v1/loyalty/points/earning-rules [loyalty]": {
+   "o": "raw JSON list (no envelope): [{rule_id:str, program_id:str, partner_code:str, rule_name:str, rule_description:str|null, earning_source:str, calculation_method:str|null, base_value:num, min_transaction_value:num|null, max_points_per_transaction:int|null, max_points_per_day:int|null, max_points_per_month:int|null, tier_multipliers:object|str|null, applicable_products:[str]|null, applicable_categories:[str]|null, excluded_products:[str]|null, valid_from:date, valid_until:date|null, points_expiry_months:int|null, is_active:bool, created_at:datetime, updated_at:datetime}] (points_earning_rules per partner_schema.sql)",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/redemption/product [loyalty]": {
+   "o": "raw JSON (no envelope): {redemption_id:str, points_redeemed:int, product_name:str, remaining_balance:int, message:str}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. Any member_id can be redeemed."
+  },
+  "POST /api/v1/loyalty/redemption/confirm/{redemption_id} [loyalty]": {
+   "o": "raw JSON (no envelope): {status:\"CONFIRMED\", message:str}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/redemption/cancel/{redemption_id} [loyalty]": {
+   "o": "raw JSON (no envelope): {status:\"CANCELLED\", points_returned:int, message:str}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/redemption/history [loyalty]": {
+   "o": "raw JSON list (no envelope): [@RedemptionTxn] (newest first, up to limit)",
+   "c": "exact",
+   "an": "any member_id works",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/redemption/validate [loyalty]": {
+   "o": "raw JSON (no envelope): {valid:bool, errors:[str], available_points:int, discount_value:float|null, points_that_will_be_redeemed:int|null, tier_name:str, redemption_rate:float}; 404 if member not found",
+   "c": "exact",
+   "an": "any member_id works",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/referral/apply [loyalty]": {
+   "o": "raw JSON (no envelope): {status:\"APPLIED\", message:str}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/referral/rewards/{member_id} [loyalty]": {
+   "o": "raw JSON list (no envelope): [{referral_id:int, referrer_code:str, referee_member_id:str|null, referral_status:str, referrer_points_awarded:int|null, referee_first_purchase_at:datetime|null, rewarded_at:datetime|null}]",
+   "c": "exact",
+   "an": "any member_id works",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "GET /api/v1/loyalty/rewards/summary [loyalty]": {
+   "o": "raw JSON (no envelope): {availablePoints:int, earnedLifetime:int, redeemedLifetime:int, pendingPoints:0, frozenPoints:int, expiringSoon:[{points:int, byDate:str (ISO date)}], pointValueInINR:null} (zeros when caller has no member)",
+   "c": "exact",
+   "an": "acts only on the caller's own loyalty member (resolved from JWT sub)",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "GET /api/v1/loyalty/rewards/transactions [loyalty]": {
+   "o": "raw JSON (no envelope): {items:[{txId:str, txType:str, sourceType:\"ORDER\"|\"REFERRAL\"|\"ACTIVITY\"|\"QR_SCAN\"|\"ADMIN\", sourceId:str|null, pointsDelta:int, status:\"CONFIRMED\"|\"CANCELLED\", createdAt:str, availableAt:null, metadata:object|null (free-form)}], page:int, pageSize:int, total:int}",
+   "c": "partial",
+   "an": "acts only on the caller's own loyalty member (resolved from JWT sub)",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "GET /api/v1/loyalty/rewards/redemptions [loyalty]": {
+   "o": "raw JSON (no envelope): {items:[{redemptionId:str, redeemType:\"CATALOG_ITEM\"|\"ORDER_DISCOUNT\"|\"CASHBACK\", points:int, status:\"PENDING\"|\"COMPLETED\"|\"CANCELLED\"|\"FAILED\", createdAt:str, referenceId:str|null, metadata:object|null (free-form)}], page:int, pageSize:int, total:int}",
+   "c": "partial",
+   "an": "acts only on the caller's own loyalty member (resolved from JWT sub)",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "GET /api/v1/loyalty/rewards/activity-ledger [loyalty]": {
+   "o": "raw JSON (no envelope): {total_points:int, month_points:int, transactions:[{id:str, activity_id:str, activity_name:str, type:\"EARNED\"|\"REDEEMED\", reason:str, points:int, at:str}]} (up to 500)",
+   "c": "exact",
+   "an": "acts only on the caller's own loyalty member (resolved from JWT sub)",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "GET /api/v1/loyalty/rewards/catalog [loyalty]": {
+   "o": "raw JSON list (no envelope): [{itemId:str, name:str, description:str|null, pointsRequired:int, imageUrl:str|null, inStock:bool}] (empty when no active program)",
+   "c": "exact",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "POST /api/v1/loyalty/rewards/redeem [loyalty]": {
+   "o": "raw JSON (no envelope): {redemptionId:str, status:\"PENDING\"|\"COMPLETED\"|\"CANCELLED\"|\"FAILED\", points:int, message:str} (replay of same idempotencyKey returns existing with message \"Already redeemed (idempotent)\")",
+   "c": "exact",
+   "an": "acts only on the caller's own loyalty member (resolved from JWT sub); 404 if user has no member",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "POST /api/v1/loyalty/rewards/catalog/{item_id}/redeem [loyalty]": {
+   "o": "raw JSON (no envelope): {redemptionId:str, status:\"PENDING\"|\"COMPLETED\"|\"CANCELLED\"|\"FAILED\", points:int, message:str} (replay of same idempotencyKey returns existing with message \"Already redeemed (idempotent)\")",
+   "c": "exact",
+   "an": "acts only on the caller's own loyalty member (resolved from JWT sub); 404 if user has no member",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "POST /api/v1/loyalty/rewards/redemptions/{redemption_id}/cancel [loyalty]": {
+   "o": "raw JSON (no envelope): {redemptionId:str, status:\"CANCELLED\", points:int, message:str}",
+   "c": "exact",
+   "an": "redemption must belong to caller's own member (else 400 not found)",
+   "af": "Rewards routes: any valid Bearer JWT (AUTH_JWT_SECRET, sub=user id, no role check; not in CONTRACT_ROLE_POLICIES) plus required X-Tenant-Id header."
+  },
+  "GET /api/v1/loyalty/tiers/{tier_id}/benefits [loyalty]": {
+   "o": "raw JSON (no envelope): {tier_id:str, tier_name:str, tier_level:int, earning_multiplier:float, redemption_rate:float, tier_benefits:object|null (free-form JSONB), upgrade_bonus_points:int}; 404 if tier not found",
+   "c": "partial",
+   "an": "tier lookup by id only, not filtered by partner",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant."
+  },
+  "POST /api/v1/loyalty/tiers/recalculate [loyalty]": {
+   "o": "raw JSON (no envelope): {total_members_processed:int, upgraded:int, downgraded:int, message:str}",
+   "c": "exact",
+   "af": "No JWT or role check (not in CONTRACT_ROLE_POLICIES); unauthenticated. X-Partner-Code header is required and trusted as tenant. Bulk tier recalculation with no role check."
+  }
+ }
+}

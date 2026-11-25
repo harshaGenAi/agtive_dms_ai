@@ -1,0 +1,637 @@
+{
+ "shapes": {
+  "OrderFmt": "{order_id:str, order_number:str, source_indent_id:str|null, order_status:str, partner_id:str, requester_type:str, parent_type:str, dealer_id:str|null, ordered_by:str|null, farmer_id:str|null, farmer_code:str|null, farmer_name:str|null, farmer_mobile:str|null, fpo_id:str|null, fpo_code:str|null, fpo_name:str|null, fpo_contact_person:str|null, contact_person_mobile:str|null, dealer_code:str|null, dealer_name:str|null, territory:str|null, dealer_territory:str|null, dealer_credit_period:str|null, priority:str, expected_delivery_date:str|null, payment_terms:str|null, total_amount:float, subtotal_amount:float, discount_amount:float, product_discount:float, coupon_discount:float, tax_amount:float, net_amount:float, coupon_code:str|null, coupon_source:str|null, points_discount:float, total_discount:float, total_products:int, total_quantity:float, orderedQuantity:float, isShortDispatched:bool, invoice_id:str|null, invoice_number:str|null, invoice_details:object (free-form)|null, dispatch_details:object (free-form)|null, delivery_details:object (free-form)|null, order_type:\"B2C\"|\"B2B\", closed_at:str|null, closed_by:str|null, progress:[str], created_at:str|null, updated_at:str|null, items:[{item_id:str, sku_id:str, sku_code:str|null, uom:str|null, product_name:str, category:str|null, image:str|null, ordered_qty:float, sales_qty:float|null, sales_uom_id:str|null, sales_uom_name:str|null, dispatched_qty:float|null, delivered_qty:float|null, shortage_qty:float|null, unit_price:float|null, discount_percent:float, discount_amount:float, discount_total:float, amount:float|null, condition:str|null, gst_rate:float|null, gst_amount:float|null, points_applied:float, redemption_request_id:str|null}]}  (sku_code only filled on get-order; seller_type/seller_code/seller_name added only when caller is a RETAILER on list-orders/order-history/get-order)",
+  "DealerInfo": "{dealer_id:str, user_id:str, dealer_code:str, name:str, dealer_type:str, contact_person:str|null, mobile:str|null, email:str|null, gst_number:str|null, credit_period:int|str|null, company_address:str, credit_limits_data:object (free-form)|null, dealer_otp:str|null, territory:str|null}",
+  "InvoiceItem": "{item_id:str, sku_id:str, product_name:str, category:str|null, hsn_code:str|null, uom:str|null, ordered_qty:float, billedQty:float, unit_price:float|null, amount:float|null, line_total:float|null, gst_rate:float|null, gst_amount:float|null}",
+  "InvoiceFmt": "{invoice_id:str, invoice_number:str, order_id:str, order_number:str|null, dealer_name:str|null, dealer_code:str|null, dealer_mobile:str|null, seller_name:str|null, seller_code:str|null, seller_type:str|null, credit_summary:{overall_credit_limit:float, outstanding_amount:float, available_credit:float, utilization_pct:float}|null, requester_type:str, parent_type:str, invoice_date:str|null, due_date:str|null, subtotal_amount:float, discount_amount:float, tax_amount:float, total_amount:float, paid_amount:float, credited_amount:float, settled_amount:float, balance_amount:float, status:\"issue\"|\"paid\"|\"partial_paid\"|\"over_due\", status_label:str, is_overdue:bool, payment_method:str|null, payment_terms:str|null, gst_number:str|null, billing_address:object (free-form)|null, created_at:str|null, updated_at:str|null, items:[@InvoiceItem], payments:[{payment_id:str, amount_paid:float, payment_date:str|null, payment_mode:str|null, reference_number:str|null, remarks:str|null, created_at:str|null}]}  (list: items=[] and credit_summary=null)",
+  "InvoiceAnalytics": "{summary:{total_invoiced_value:float, paid_amount:float, pending_amount:float, overdue_amount:float, credited_amount:float, collection_rate:float}, invoice_trend:[{month:str, label:str, invoiced_value:float}], invoice_status:{paid:{amount:float, pct:float}, pending:{amount:float, pct:float}, overdue:{amount:float, pct:float}, credited:{amount:float, pct:float}}, outstanding_aging:[{bucket:str, outstanding_amount:float}], dealer_outstanding:[{dealer_id:str, dealer_name:str|null, dealer_code:str|null, gst_number:str|null, billing_city:str|null, outstanding_amount:float, invoice_count:int}], receivables_vs_payables:{receivables:float, payables:float, receivables_pct:float, payables_pct:float, net_position:float}}",
+  "OrderAnalytics": "{summary:{total_orders:int, total_orders_change_pct:float, pending_orders:int, pending_orders_change_pct:float, completed_orders:int, completed_orders_change_pct:float, cancelled_orders:int, cancelled_orders_change_pct:float, order_conversion_rate:float, order_conversion_rate_change:float, purchase_returns_count:int, purchase_returns_count_change_pct:float, purchase_returns_value:float, purchase_returns_value_change_pct:float}, order_trend:[{week:str, week_start:str, order_count:int}], order_status:{completed:{count:int, pct:float}, pending:{count:int, pct:float}, cancelled:{count:int, pct:float}}, indent_vs_order_conversion:[{week:str, week_start:str, indent_value:float, order_value:float}], top_ordered_products:[{sku_id:str, product_name:str, quantity:float, amount:float}], purchase_returns:[{sku_id:str, product_name:str, quantity:float, amount:float}]}",
+  "PartnerOrderAnalytics": "{monthly_orders:[{month:str, count:int}], category_sales:[{category:str, amount:float, product_count:int, pct:float}], top_products:[{sku_id:str, product_name:str, quantity:float, amount:float}], fulfillment:{total_orders:int, delivered:int, on_time:int, delayed:int, on_time_rate:float, monthly:[{month:str, on_time_rate:float}]}}",
+  "InventoryAnalytics": "{summary:{total_inventory_value:float, total_inventory_value_change_pct:float, total_skus:int, total_skus_change_pct:float, low_stock_items:int, low_stock_change_pct:float, out_of_stock_items:int, out_of_stock_change_pct:float, stock_turnover_rate:float, stock_turnover_change:float}, fast_moving_products:[{sku_id:str, product_name:str, category_name:str|null, qty_moved:float}], slow_moving_products:[{sku_id:str, product_name:str, category_name:str|null, qty_moved:float}], stock_availability:{total:int, available:{count:int, pct:float}, low_stock:{count:int, pct:float}, out_of_stock:{count:int, pct:float}}, inventory_value_by_category:[{category_id:str, category_name:str|null, value:float}], stock_aging:[{stock_status:str, batch_count:int, value:float}]}",
+  "CampaignAnalytics": "{summary:{active_campaigns:int, active_campaigns_change_pct:float, total_participants:int, total_participants_change_pct:null, campaign_orders:int, campaign_orders_change_pct:float, campaign_revenue:float, campaign_revenue_change_pct:float, campaign_conversion_rate:float, campaign_conversion_rate_change_pct:float}, performance:[{campaign_id:str, name:str, revenue:float}], participation_trend:[{week:str, week_start:str, participants:int, orders:int}], conversion_funnel:[{stage:\"Participants\"|\"Orders Placed\"|\"Completed Orders\", count:int, pct:float}], revenue_contribution:[{campaign_id:str|null, name:str, revenue:float, pct:float}]}",
+  "RewardReport": "{period:{date_from:str, date_to:str}, summary:{total_points_issued:int, total_points_issued_change_pct:float, total_points_redeemed:int, total_points_redeemed_change_pct:float, active_members:int, active_members_change_pct:float, redemption_rate:float, redemption_rate_change:float, points_expiring_soon:int, points_expiring_soon_days:int}, points_trend:[{label:str, date_from:str, date_to:str, issued:int, redeemed:int}], top_redeemed_rewards:[{reward_key:str, label:str, redemptions:int, points:int}], tier_distribution:{total:int, tiers:[{key:str, label:str, level:int|null, color:str|null, members:int, pct:float}]}, program_performance:[{program_id:str, program_name:str, issued:int, redeemed:int}]}",
+  "Partner": "{partner_id:str, partner_code:str, name:str, legal_entity_name:str|null, entity_type:str|null, industry_type:str|null, cin_number:str|null, pan_number:str|null, gst_number:str|null, incorporation_date:date|null, website:str|null, fertilizer_license:str|null, seed_license:str|null, fssai_license:str|null, pesticide_license:str|null, iec_code:str|null, drug_license:str|null, license_valid_from:date|null, license_valid_to:date|null, business_type:str|null, years_of_operation:int|null, employee_count:int|null, contact_person:str|null, key_contact_designation:str|null, mobile:str|null, alternate_mobile:str|null, email:str|null, address:str|null, city:str|null, district:str|null, state:str|null, pincode:str|null, country:str|null, plants_data:object (free-form)|null, warehouses_data:object (free-form)|null, ports_data:object (free-form)|null, brands_data:object (free-form)|null, products_data:object (free-form)|null, distributor_count:int|null, retailer_count:int|null, dealer_count:int|null, district_coverage:int|null, logistics_model:str|null, states_operating:object (free-form)|null, export_countries:object (free-form)|null, annual_turnover:any|null, credit_rating:str|null, gst_filing_status:str|null, turnover_year:str|null, turnover_bracket:str|null, banking_partner:str|null, user_roles:object (free-form)|null, num_users:int|null, api_required:bool|null, integration_type:str|null, authorized_signatory:str|null, signatory_date:date|null, order_fulfillment_sla:str|null, return_handling_policy:str|null, godowns_data:object (free-form)|null, investment_fertilizers:any|null, investment_others:any|null, value_of_assets:any|null, bank_facilities_data:object (free-form)|null, credit_limits_data:object (free-form)|null, income_tax:str|null, last_assessment_year:str|null, mandal:str|null, declaration_district:str|null, declaration_state:str|null, declaration_date:date|null, deposit_mode:str|null, deposit_date:date|null, deposit_amount:any|null, deposit_bank:str|null, tsm_name:str|null, tsm_date:date|null, tsm_territory:str|null, tsm_cluster:str|null, zm_endorsement:str|null, dsh_endorsement:str|null, mho_endorsement:str|null, dealer_category_id:str|null, hierarchy_id:str|null, retailer_type_id:str|null, credit_limit:any|null, documents_data:[{type:str, filename:str, url:str, uploaded_at:str}] (free-form), is_active:bool, status:\"pending\"|\"active\"|\"inactive\"|\"rejected\", deactivation_reason:str|null, onboarded_by:str|null, is_deleted:bool, deleted_at:datetime|null, created_at:datetime, updated_at:datetime}",
+  "PartnerProfile": "{partner_id:str, partner_code:str, basic_info:{name, legal_entity_name, entity_type, industry_type, cin_number, pan_number, gst_number, incorporation_date, website}, licenses:{fertilizer_license, seed_license, fssai_license, pesticide_license, iec_code, drug_license, license_valid_from, license_valid_to}, business_profile:{business_type, years_of_operation, employee_count, contact_person, key_contact_designation, mobile, alternate_mobile, email}, address:{address, city, district, state, pincode, country}, infrastructure:{plants_data, warehouses_data, ports_data, brands_data, products_data}, network:{distributor_count, retailer_count, dealer_count, district_coverage, logistics_model, states_operating, export_countries}, financials:{annual_turnover, credit_rating, gst_filing_status, turnover_year, turnover_bracket, banking_partner}, system_access:{user_roles, num_users, api_required, integration_type, authorized_signatory, signatory_date}, operational:{order_fulfillment_sla, return_handling_policy}, godowns:{godowns_data}, financial_info:{investment_fertilizers, investment_others, value_of_assets, bank_facilities_data, credit_limits_data}, tax:{income_tax, last_assessment_year}, declaration:{mandal, declaration_district, declaration_state, declaration_date}, security_deposit:{deposit_mode, deposit_date, deposit_amount, deposit_bank}, verification:{tsm_name, tsm_date, tsm_territory, tsm_cluster, zm_endorsement, dsh_endorsement, mho_endorsement}, legacy:{dealer_category_id, hierarchy_id, retailer_type_id, credit_limit}, documents:{documents_data}, status:{is_active, status, deactivation_reason, onboarded_by, created_at, updated_at}}  (all leaf fields are the same columns as @Partner, all nullable)",
+  "PartnerProduct": "{sku_id:str, item_code:str|null, product_code:str|null, name:str, parent_id:str, catalog_source:str, approval_status:str|null, brand_auth_document_url:str|null, agency_credentials_document_url:str|null, category_id:str|null, subcategory_id:str|null, child_category_id:str|null, brand_id:str|null, brand_name:str|null, series_name:str|null, product_type:str|null, item_form:str|null, manufacturer_name:str|null, marketing_company:str|null, crop_id:str|null, target_crops:any|null, pack_size_id:str|null, uom_id:str|null, sales_uom_id:str|null, status_id:str|null, sap_material_code:str|null, hsn_code:str|null, standard_price:float|null, selling_price:float|null, ceiling_price:float|null, gst_code:str|null, gst_percentage:float|null, pricing_metadata:object (free-form)|null, actual_weight:float|null, volumetric_weight:float|null, length:float|null, breadth:float|null, height:float|null, image_url:str|null, document_url:str|null, document_urls:str|null, image_urls:str|null, lifestyle_image_urls:str|null, infographic_urls:str|null, video_urls:str|null, short_description:str|null, long_description:str|null, problem_statement:str|null, key_features:any|null, composition:str|null, storage_guidelines:str|null, region_suitability:str|null, limitations:str|null, safety_measures:str|null, compatibility:str|null, application_method:str|null, application_stage:str|null, dosage:str|null, usage_instructions:str|null, pests_diseases:str|null, regulatory_approvals:str|null, disclaimer:str|null, farmer_address:str|null, share_percentage:float|null, feature_products:bool, feature_products_order:int|null, percentage_offer:float|null, offer_from:str|null, offer_to:str|null, smart_forming:bool, featured_product:bool, feature_order:int|null, offer_percentage:float|null, smart_farming:bool, featuredProduct:bool, featureOrder:int|null, offerPercentage:float|null, offerFrom:str|null, offerTo:str|null, smartFarming:bool, stock_quantity:number|null, stock_status:str, is_published:bool, is_active:bool, is_archived:bool, created_at:str|null, updated_at:str|null}",
+  "PartnerProductDetail": "@PartnerProduct plus seasonal_availability:[{season_id:str, seasonal_price:float|null, start_date:str|null, end_date:str|null, festival:str|null, states:[str]}]",
+  "ReturnFmt": "{return_id:str, return_number:str, return_type:str, return_reason:str, return_mode:str, status:str, from_entity_id:str, to_entity_id:str, dealer_name:str|null, dealer_code:str|null, dealer_type:str|null, dealer_location:str|null, partner_name:str|null, partner_code:str|null, from_warehouse_id:str|null, to_warehouse_id:str|null, order_id:str|null, indent_id:str|null, invoice_id:str|null, delivery_id:str|null, grn_id:str|null, purchase_order_id:str|null, total_quantity:float, total_amount:float, remarks:str|null, rejection_reason:str|null, approved_by:str|null, approved_by_name:str|null, approved_on:str|null, created_by:str|null, created_by_name:str|null, created_on:str|null, total_products:int, requester_type:str, parent_type:str, items:[{return_item_id:str, sku_id:str, product_name:str|null, item_code:str|null, category_name:str|null, pack_size:str|null, batch_number:str|null, expiry_date:str|null, quantity:float, unit_price:float|null, total_amount:float|null, damage_type:str|null, damage_severity:str|null, remarks:str|null}], status_history:[{status:str, remarks:str|null, changed_by:str|null, changed_by_name:str|null, changed_on:str|null}], attachments:[{attachment_id:str, file_name:str, url:str, uploaded_by:str|null, uploaded_by_name:str|null, uploaded_on:str|null}]}",
+  "ReturnDetail": "@ReturnFmt plus credit_note:{credit_note_id:str, credit_note_number:str, total_amount:float, status:str, status_label:\"Issued\"|\"Approved\"|\"Cancelled\"}|null (null unless return_mode CREDIT_NOTE and a note exists)",
+  "ReturnAuditRow": "{audit_id:str, action_type:str, from_status:str|null, to_status:str|null, product_name:str|null, batch_number:str|null, quantity:decimal|null, from_warehouse_name:str|null, to_warehouse_name:str|null, remarks:str|null, performed_by_name:str|null, entity_type:str|null, entity_id:str|null, created_at:datetime}",
+  "ReturnOrderBatch": "{warehouse_id:str, batch_number:str, expiry_date:str|null, available_qty:float, is_expired:bool}",
+  "CategoryCoverage": "[{category:str|null, returned_qty:float, sold_qty:float, returns_amount:float, sales_amount:float, coverage_pct:float}]",
+  "OrderTracking": "{order_id:str, order_number:str, order_status:str, current_step:{status:str, label:str, done:bool, current:bool}|null, steps:[{status:str, label:str, done:bool, current:bool}], status_history:[object (free-form)], dealer_info:@DealerInfo|{}, created_at:str|null, updated_at:str|null, closed_at:str|null, poll_interval_seconds:int, is_terminal:bool}",
+  "ReorderResult": "{reordered_item_skus:[str], unavailable_item_skus:[str], cart:{cart:object|null, items:[object], total:float, priceChanges:[object], appliedCoupon:object|null, billDetails:object}} (cart is CartService.get_cart output; with no active cart only cart/items/total/priceChanges are present; cart line fields not traced)",
+  "OrderAuditRow": "{log_id:str, entity_id:str, action:str, action_label:str, description:str|null, performed_by:str, performed_by_role:str|null, created_at:str|null}",
+  "ManualCustomerRow": "{id:str|null, name:str, customer_type:str, code:str|null, mobile:str|null, email:str|null, address:{street_address:str|null, city:str|null, state:str|null, pincode:str|null}|object|null, order_via:\"INDENT\"|\"DIRECT\"|null}",
+  "PartnerStatusResult": "{partner_id:str, is_active:bool, status:str, login_created:bool|null, login_email:str|null, email_sent:bool|null, email_skip_reason:str|null}"
+ },
+ "rows": {
+  "GET /api/v1/orders/invoices/summary": {
+   "o": "{code:int, status:str, message:str, data:{total:int, issue:int, paid:int, partial_paid:int, over_due:int, total_paid:float}}",
+   "c": "exact",
+   "an": "repo _scope_query filters invoices to caller's org (buyer or issuer side)"
+  },
+  "GET /api/v1/orders/invoices/list": {
+   "o": "{code:int, status:str, message:str, data:[@InvoiceFmt], total:int}",
+   "c": "exact",
+   "an": "repo _scope_query scopes to caller's org; seller_* filled only for RETAILER/SUB_DEALER/DEALER callers",
+   "af": "Any logged-in user; data scoped to caller's own org via _scope_query (no role guard)."
+  },
+  "GET /api/v1/orders/invoices/analytics": {
+   "o": "{code:int, status:str, message:str, data:@InvoiceAnalytics}",
+   "c": "exact",
+   "an": "scoped to caller's org (influencer resolved to influencer_id); dealer_id narrows within it"
+  },
+  "GET /api/v1/orders/invoices/audit-logs": {
+   "o": "{code:int, status:str, message:str, data:[{log_id:str, entity_type:\"INVOICE\"|\"CREDIT_NOTE\"|\"DEBIT_NOTE\", entity_type_label:str, entity_id:str, action:str, action_label:str, description:str|null, amount:number|null, performed_by:str, performed_by_role:str|null, created_at:str|null}], total:int}",
+   "c": "exact",
+   "an": "audit repo list_filtered scoped by caller org type/id"
+  },
+  "GET /api/v1/orders/invoices/by-order/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@InvoiceFmt}",
+   "c": "exact",
+   "an": "requester, issuer, or placing INFLUENCER only (_check_invoice_access)"
+  },
+  "GET /api/v1/orders/invoices/{invoice_id}": {
+   "o": "{code:int, status:str, message:str, data:{invoice_id:str, invoice_number:str, order_number:str|null, dealer_name:str|null, dealer_code:str|null, dealer_mobile:str|null, gst_number:str|null, billing_address:object (free-form)|null, credit_summary:{overall_credit_limit:float, outstanding_amount:float, available_credit:float, utilization_pct:float}|null, requester_type:str, parent_type:str, invoice_date:str|null, due_date:str|null, payment_terms:str|null, subtotal_amount:float, discount_amount:float, tax_amount:float, total_amount:float, paid_amount:float, credited_amount:float, settled_amount:float, balance_amount:float, status:str, status_label:str, items:[{item_id, sku_id, product_name, hsn_code, uom, ordered_qty, billedQty, unit_price, amount, line_total, gst_rate, gst_amount} (as @InvoiceItem minus category)], payments:[{payment_id, amount_paid, payment_date, payment_mode, reference_number, remarks, created_at} (as in @InvoiceFmt)], credit_notes:[{credit_note_id:str, credit_note_number:str|null, amount:float, applied_at:str|null}], seller_info?:@DealerInfo|{name:str, dealer_code:str, mobile:str|null, gst_number:str|null, state:str|null, company_address:str}|{}}  (seller_info only for RETAILER/SUB_DEALER/DEALER/PARTNER callers)}",
+   "c": "exact",
+   "an": "requester, issuer, or placing INFLUENCER only (_check_invoice_access)",
+   "af": "Any logged-in user, but service enforces ownership: only the invoice's buyer, issuer or placing influencer; others get 403."
+  },
+  "GET /api/v1/orders/invoices/{invoice_id}/available-credit-notes": {
+   "o": "{code:int, status:str, message:str, data:[{credit_note_id:str, credit_note_number:str, total_amount:float, issued_at:str|null, reason:str|null, can_apply:bool}]}",
+   "c": "exact",
+   "an": "issuer only: partner_id==org_id and parent_type==org_type",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER) via inline APPROVER_TYPES check, and must be the issuing org of the invoice."
+  },
+  "POST /api/v1/orders/invoices/{invoice_id}/payments": {
+   "o": "{code:int, status:str, message:str, data:@InvoiceFmt}",
+   "c": "exact",
+   "an": "approver type + service ownership check on invoice",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER) via inline APPROVER_TYPES check; service verifies invoice ownership."
+  },
+  "GET /api/v1/orders/order-summary": {
+   "o": "{code:int, status:str, message:str, data:{total:int, sales_order:int, invoice:int, dispatch:int, in_transit:int, delivered:int, order_closed:int, collected:int, total_value:float}}",
+   "c": "exact",
+   "an": "scoped by caller org via _scope_conditions (farmer/FPO/influencer by user_id)",
+   "af": "Any logged-in user; data scoped to caller's org."
+  },
+  "GET /api/v1/orders/cancellation-reasons": {
+   "o": "{code:int, status:str, message:str, data:[{code:str, label:str}]}",
+   "c": "exact"
+  },
+  "GET /api/v1/orders/audit-logs": {
+   "o": "{code:int, status:str, message:str, data:[@OrderAuditRow], total:int}",
+   "c": "exact",
+   "an": "only audit rows of orders returned by list_order_ids for caller's org",
+   "af": "Any logged-in user; limited to audit rows of orders in caller's own network."
+  },
+  "POST /api/v1/orders/checkout-order": {
+   "o": "{code:int, status:str, message:str, data:@PartnerOrderAnalytics}",
+   "c": "exact",
+   "an": "any partner_id works; handler is stacked partner_order_analytics (POST /checkout-order decorator sits above it, partner_id then arrives as required query param)"
+  },
+  "GET /api/v1/orders/partner/{partner_id}/analytics": {
+   "o": "{code:int, status:str, message:str, data:@PartnerOrderAnalytics}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/orders/dealer/{dealer_id}/analytics": {
+   "o": "{code:int, status:str, message:str, data:@PartnerOrderAnalytics}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/orders/analytics": {
+   "o": "{code:int, status:str, message:str, data:@OrderAnalytics}",
+   "c": "partial",
+   "an": "scoped to caller org; Partner Admin with active isolated DB reads from it; 400 if org_id empty"
+  },
+  "POST /api/v1/orders/b2c/checkout/preview": {
+   "o": "{code:int, status:str, message:str, data:{subtotal:float, coupon_discount:float, points_discount:float, gst:float, net:float, item_count:int, partial:bool, coupon_code:str|null}}",
+   "c": "exact",
+   "an": "uses caller's own active cart",
+   "af": "FARMER or INFLUENCER org types only (inline check)."
+  },
+  "GET /api/v1/orders/my-products": {
+   "o": "{code:int, status:str, message:str, data:[{sku_id:str, sku_code:str|null, product_name:str, image_url:str|null, brand_name:str|null, category:str|null, selling_price:float|null, standard_price:float|null, gst_percentage:float|null, total_available_qty:float, warehouses:[{warehouse_id:str, warehouse_name:str, available_qty:float}]}]}",
+   "c": "exact",
+   "an": "entity_id query defaults to caller org_id; any entity_id accepted (no ownership check)",
+   "af": "PARTNER, DEALER, SUB_DEALER or RETAILER only (inline APPROVER_TYPES check); entity_id may name any entity."
+  },
+  "GET /api/v1/orders/manual-order-customers": {
+   "o": "{code:int, status:str, message:str, data:[@ManualCustomerRow]}",
+   "c": "exact",
+   "an": "network scoped by caller (partner mapped network / dealer downstream); end users platform-wide",
+   "af": "PARTNER, DEALER, SUB_DEALER or RETAILER only (inline MANUAL_ORDER_SELLER_TYPES check)."
+  },
+  "GET /api/v1/orders/manual-order-customers/lookup": {
+   "o": "{code:int, status:str, message:str, data:@ManualCustomerRow|null}",
+   "c": "exact",
+   "an": "null when no match; id/order_via null when match is outside caller's reach",
+   "af": "PARTNER, DEALER, SUB_DEALER or RETAILER only (inline MANUAL_ORDER_SELLER_TYPES check)."
+  },
+  "POST /api/v1/orders/customer-order": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt plus invoice_emailed?:bool (only when settlement set, customer_email given and no customer_user_id)}",
+   "c": "partial",
+   "an": "seller is caller's own org",
+   "af": "PARTNER, DEALER, SUB_DEALER or RETAILER only (inline APPROVER_TYPES check)."
+  },
+  "GET /api/v1/orders/list-orders": {
+   "o": "{code:int, status:str, message:str, data:[@OrderFmt], total:int}",
+   "c": "partial",
+   "an": "repo list scopes by caller org (buyer or seller side)",
+   "af": "Any logged-in user; data scoped to caller's own org."
+  },
+  "GET /api/v1/orders/order-history": {
+   "o": "{code:int, status:str, message:str, data:[@OrderFmt], total:int}",
+   "c": "partial",
+   "an": "completed orders only, scoped to caller org",
+   "af": "Any logged-in user; data scoped to caller's own org."
+  },
+  "GET /api/v1/orders/get-order/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt plus dealer_info:@DealerInfo|{}, dispatch_warehouse_info:{warehouse_id:str, name:str, location_id:str|null}|{}, seller_info?:@DealerInfo|{} (RETAILER callers only; also seller_type/seller_code/seller_name in order)}",
+   "c": "partial",
+   "an": "buyer or seller of the order only (_check_ownership)",
+   "af": "Any logged-in user, but service enforces ownership: only the order's buyer or seller org; others 403."
+  },
+  "GET /api/v1/orders/tracking/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderTracking}",
+   "c": "partial",
+   "an": "buyer or seller of the order only (_check_ownership)",
+   "af": "Any logged-in user, but only the order's buyer or seller org (403 otherwise)."
+  },
+  "POST /api/v1/orders/reorder/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReorderResult}",
+   "c": "partial",
+   "an": "placer (ordered_by) or buyer/seller of the order",
+   "af": "Any logged-in user; allowed only for the order's placer or its buyer/seller org (403 otherwise)."
+  },
+  "PUT /api/v1/orders/approve/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller (approver) side of the order only (service ownership check)",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; service verifies the order belongs to caller."
+  },
+  "PUT /api/v1/orders/cancel/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "service ownership check on order",
+   "af": "FARMER, FPO, INFLUENCER, RETAILER or PARTNER org types only (inline check)."
+  },
+  "PUT /api/v1/orders/create-invoice/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller (approver) side of the order only (service ownership check)",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; service verifies the order belongs to caller."
+  },
+  "PUT /api/v1/orders/dispatch-order/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller (approver) side of the order only (service ownership check)",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; service verifies the order belongs to caller."
+  },
+  "PUT /api/v1/orders/in-transit/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller (approver) side of the order only (service ownership check)",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; service verifies the order belongs to caller."
+  },
+  "PUT /api/v1/orders/ready-for-pickup/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller side only; expected_delivery_date allowed only for RETAILER",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; sending expected_delivery_date is RETAILER-only."
+  },
+  "PUT /api/v1/orders/collect-order/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller (approver) side of the order only (service ownership check)",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; service verifies the order belongs to caller."
+  },
+  "PUT /api/v1/orders/deliver-order/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller (approver) side of the order only (service ownership check)",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; service verifies the order belongs to caller."
+  },
+  "POST /api/v1/orders/influencer/{farmer_id}/checkout/initiate": {
+   "o": "{code:int, status:str, message:str, data:{mobile_masked:str, expires_in_seconds:int}}",
+   "c": "exact",
+   "an": "influencer-only; farmer link check only confirms target is a real farmer (TODO in code)",
+   "af": "INFLUENCER org type only (_require_influencer)."
+  },
+  "POST /api/v1/orders/consent/{farmer_id}/verify": {
+   "o": "{code:int, status:str, message:str, data:{message:str}}",
+   "c": "exact",
+   "an": "public route, guarded by the OTP and an attempt limit",
+   "af": "Public: no login required (no Depends on user); protected only by the farmer's SMS OTP."
+  },
+  "GET /api/v1/orders/influencer/order-history": {
+   "o": "{code:int, status:str, message:str, data:[@OrderFmt], total:int}",
+   "c": "partial",
+   "an": "orders where ordered_by is the caller",
+   "af": "INFLUENCER org type only (_require_influencer)."
+  },
+  "GET /api/v1/orders/influencer/tracking/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderTracking}",
+   "c": "partial",
+   "an": "order's ordered_by must equal caller",
+   "af": "INFLUENCER org type only (_require_influencer); order must have been placed by the caller."
+  },
+  "POST /api/v1/orders/influencer/reorder/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReorderResult}",
+   "c": "partial",
+   "an": "order's ordered_by must equal caller; items go to the farmer's cart",
+   "af": "INFLUENCER org type only (_require_influencer); order must have been placed by the caller."
+  },
+  "POST /api/v1/orders/influencer/{order_id}/cancel/initiate": {
+   "o": "{code:int, status:str, message:str, data:{order_id:str, order_number:str, order_amount:float, item_count:int, farmer_name:str, mobile_masked:str, expires_in_seconds:int}}",
+   "c": "exact",
+   "an": "order must be placed by caller and still 'Sales Order Created'",
+   "af": "INFLUENCER org type only (_require_influencer)."
+  },
+  "POST /api/v1/orders/consent/cancel/{order_id}/verify": {
+   "o": "{code:int, status:str, message:str, data:{message:str}}",
+   "c": "exact",
+   "an": "public route, guarded by the OTP and an attempt limit",
+   "af": "Public: no login required; protected only by the farmer's SMS OTP."
+  },
+  "PUT /api/v1/orders/close-order/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:@OrderFmt}",
+   "c": "partial",
+   "an": "seller (approver) side of the order only (service ownership check)",
+   "af": "Approver org types only (PARTNER, DEALER, SUB_DEALER, RETAILER) via inline APPROVER_TYPES check; service verifies the order belongs to caller."
+  },
+  "GET /api/v1/partner/products/stats": {
+   "o": "{code:int, status:str, message:str, data:{total:int, active:int, inactive:int, seasonal_count:int}}",
+   "c": "exact",
+   "an": "scoped to caller's partner_id (org_id)"
+  },
+  "GET /api/v1/partner/products": {
+   "o": "{code:int, status:str, message:str, data:[@PartnerProduct], total:int}",
+   "c": "exact",
+   "an": "scoped to caller's partner_id; service also computes stats but router drops it"
+  },
+  "POST /api/v1/partner/products": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProductDetail}",
+   "c": "exact",
+   "an": "created under caller's partner_id"
+  },
+  "POST /api/v1/partner/products/bulk-upload": {
+   "o": "{code:int, status:str, message:str, data:{success:int, failed:int, errors:[{row:int, product:str, reason:str}], warnings:[{row:int, product:str, reason:str}]}}",
+   "c": "exact",
+   "an": "scoped to caller's partner_id"
+  },
+  "GET /api/v1/partner/products/seasonal-offers": {
+   "o": "{code:int, status:str, message:str, data:[{sku_id:str, name:str, item_code:str|null, product_code:str|null, image_url:str|null, category_id:str|null, subcategory_id:str|null, child_category_id:str|null, standard_price:float|null, selling_price:float|null, ceiling_price:float|null, season_id:str, seasonal_price:float|null, start_date:str|null, end_date:str|null, festival:str|null, states:[str], status:\"upcoming\"|\"active\"|\"expired\"}], total:int}",
+   "c": "exact",
+   "an": "scoped to caller's partner products"
+  },
+  "GET /api/v1/partner/products/{sku_id}": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProductDetail}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "PUT /api/v1/partner/products/{sku_id}": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProductDetail}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "PUT /api/v1/partner/products/{sku_id}/publish": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProduct}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "PUT /api/v1/partner/products/{sku_id}/unpublish": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProduct}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "PUT /api/v1/partner/products/{sku_id}/archive": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProduct}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "PUT /api/v1/partner/products/{sku_id}/unarchive": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProduct}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "PUT /api/v1/partner/products/{sku_id}/activate": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProduct}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "PUT /api/v1/partner/products/{sku_id}/deactivate": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProduct}",
+   "c": "exact",
+   "an": "only caller partner's own product (404 otherwise)"
+  },
+  "GET /api/v1/partners": {
+   "o": "{code:int, status:str, message:str, data:[@Partner plus partner_admin_count:int], total:int}",
+   "c": "partial",
+   "an": "status=deleted needs platform admin; no per-partner ownership filter"
+  },
+  "GET /api/v1/partners/stats": {
+   "o": "{code:int, status:str, message:str, data:{total:int, active:int, inactive:int, pending:int, rejected:int}}",
+   "c": "exact",
+   "an": "platform-wide counts, any logged-in user"
+  },
+  "POST /api/v1/partners/bulk-upload": {
+   "o": "{code:int, status:str, message:str, data:{total:int, success:int, failed:int, errors:[{row:int, organization:str, reason:str}], documents?:{folders_matched:any, folders_unmatched:any, documents_uploaded:int, uploaded:[{folder:str, partner_id:str, document_type:str}], skipped:any, errors:[{folder:str, file:str, reason:str}]}|{error:str}}}",
+   "c": "partial",
+   "an": "RoleChecker only"
+  },
+  "GET /api/v1/partners/dashboard-overview": {
+   "o": "{code:int, status:str, message:str, data:{stat_cards:{dealers:{value:int, change_pct:float|null}, sub_dealers:{value:int, change_pct:float|null}, retailers:{value:int, change_pct:float|null}}, revenue:{day:{value:float, change_pct:float|null, label:str}, week:{...same}, month:{...same}, year:{...same}}, sales_order_trend:[{bucket:str, sales_value:float, order_volume:int, growth_rate:float|null}], stock_health:{total_skus:int, buckets:{healthy:int, low_stock:int, out_of_stock:int}}, pending_indents:{total:int, items:[{indent_id:str, request_id:str, business_name:str, network_type:\"Dealer\", requested_date:datetime, product_count:int, estimated_value:float}]}, trend_meta:{group_by:str, group_by_options:[str], from_date:str, to_date:str}}}",
+   "c": "exact",
+   "an": "uses caller's own org_id; ignores any id",
+   "af": "PARTNER org type only (inline check: org_type==PARTNER and org_id set); otherwise 403."
+  },
+  "GET /api/v1/partners/lookup": {
+   "o": "{code:int, status:str, message:str, data:[{partner_id:str, partner_code:str, name:str, user_id:str|null}]}",
+   "c": "exact",
+   "an": "any logged-in user, platform-wide"
+  },
+  "GET /api/v1/partners/{partner_id}": {
+   "o": "{code:int, status:str, message:str, data:@Partner}",
+   "c": "partial",
+   "an": "any id works; include_deleted needs platform admin"
+  },
+  "GET /api/v1/partners/{partner_id}/profile": {
+   "o": "{code:int, status:str, message:str, data:@PartnerProfile}",
+   "c": "partial",
+   "an": "any id works"
+  },
+  "GET /api/v1/partners/{partner_id}/product-stats": {
+   "o": "{code:int, status:str, message:str, data:{category_counts:[{category:str, count:int}], new_products_monthly:[{month:str, count:int}]}}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/partners/{partner_id}/top-influencers": {
+   "o": "{code:int, status:str, message:str, data:{influencers:[{influencer_id:str, name:str, registrations:int, orders:int, commission:float}]}}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/partners/{partner_id}/promocode-performance": {
+   "o": "{code:int, status:str, message:str, data:{total_issued:int, total_redemptions:int, total_revenue_impact:float, top_promocodes:[{code:str, status:str, redemptions:int, revenue_impact:float}]}}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/partners/{partner_id}/csat": {
+   "o": "{code:int, status:str, message:str, data:{average_rating:float, total_reviews:int, monthly_trend:[{month:str, average_rating:float}], product_reviews:[{sku_id:str, product_name:str, review_count:int, average_rating:float}]}}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/partners/{partner_id}/dashboard": {
+   "o": "{code:int, status:str, message:str, data:{company_info:@Partner, associated_entities:{dealers:int, sub_dealers:int, retailers:int, influencers:int}, top_dealers:[{dealer_id:str, name:str, sales_volume:float, growth_pct:float|null}], states_presence:[object], countries_presence:null, category_products:[{category:str, count:int}], new_products_monthly:[{month:str, count:int}], orders_monthwise:[{month:str, count:int}], category_sales_coverage:[{category:str, amount:float, product_count:int, pct:float}], top_selling_products:[{sku_id:str, product_name:str, quantity:float, amount:float}], order_fulfillment_rate:{total_orders:int, delivered:int, on_time:int, delayed:int, on_time_rate:float, monthly:[{month:str, on_time_rate:float}]}, category_returns_coverage:@CategoryCoverage, activity_performance:object (not traced), promocode_performance:{total_issued, total_redemptions, total_revenue_impact, top_promocodes} (as promocode-performance), top_influencers:[{influencer_id, name, registrations, orders, commission}], csat:{average_rating, total_reviews, monthly_trend, product_reviews} (as csat), inventory_turnover:object (not traced)}}",
+   "c": "partial",
+   "an": "any id works"
+  },
+  "GET /api/v1/partners/{partner_id}/documents": {
+   "o": "{code:int, status:str, message:str, data:[{type:str, filename:str, url:str, uploaded_at:str}] (free-form JSON list; [] when none)}",
+   "c": "partial",
+   "an": "any id works; include_deleted needs platform admin"
+  },
+  "POST /api/v1/partners": {
+   "o": "{code:int, status:str, message:str, data:@Partner}",
+   "c": "partial",
+   "an": "RoleChecker only; returned dict is the submitted/isolated profile, status pending, is_active false"
+  },
+  "PUT /api/v1/partners/{partner_id}": {
+   "o": "{code:int, status:str, message:str, data:@Partner}",
+   "c": "partial",
+   "an": "RoleChecker only; Partner Admin of any partner passes (no own-partner filter seen)"
+  },
+  "PATCH /api/v1/partners/{partner_id}/self": {
+   "o": "{code:int, status:str, message:str, data:@Partner (partner owner path) | employee path: updated user object via UserService/PartnerEmployeeService (not traced)}",
+   "c": "partial",
+   "an": "caller must be PARTNER org and org_id==partner_id",
+   "af": "PARTNER org type only, and path partner_id must equal caller's own org_id (inline check); otherwise 403."
+  },
+  "PATCH /api/v1/partners/{partner_id}/approve": {
+   "o": "{code:int, status:str, message:str, data:@PartnerStatusResult}",
+   "c": "exact",
+   "an": "RoleChecker only; no own-partner filter seen"
+  },
+  "PATCH /api/v1/partners/{partner_id}/reject": {
+   "o": "{code:int, status:str, message:str, data:{partner_id:str, is_active:false, status:\"rejected\"}}",
+   "c": "exact",
+   "an": "RoleChecker only; no own-partner filter seen"
+  },
+  "PATCH /api/v1/partners/{partner_id}/status": {
+   "o": "{code:int, status:str, message:str, data:@PartnerStatusResult}",
+   "c": "exact",
+   "an": "RoleChecker only; no own-partner filter seen"
+  },
+  "POST /api/v1/partners/{partner_id}/documents/upload": {
+   "o": "{code:int, status:str, message:str, data:{partner_id:str, document_type:str, filename:str, url:str, status:\"uploaded\"}}",
+   "c": "exact",
+   "an": "RoleChecker only"
+  },
+  "POST /api/v1/partners/{partner_id}/logo": {
+   "o": "{code:int, status:str, message:str, data:{partner_id:str, logo:str, status:\"uploaded\"}}",
+   "c": "exact",
+   "an": "RoleChecker only"
+  },
+  "DELETE /api/v1/partners/{partner_id}/documents/{document_id}": {
+   "o": "{code:int, status:str, message:str, data:null (message only; service returns nothing)}",
+   "c": "exact",
+   "an": "RoleChecker only"
+  },
+  "GET /api/v1/admin/analytics/inventory": {
+   "o": "{code:int, status:str, message:str, data:@InventoryAnalytics plus partner_breakdown?:[{partner_id:str, partner_name:str, partner_code:str, total_inventory_value:float, total_skus:int, low_stock_items:int, out_of_stock_items:int, is_isolated:bool}] (only when partner_id omitted). On error: custom {code,status,message} via error_response, no data}",
+   "c": "partial",
+   "an": "RoleChecker Super Admin/Admin/Platform Admin; with isolated partners the figures merge snapshot rows (_analytics_with_isolated, same top-level keys assumed)"
+  },
+  "GET /api/v1/admin/analytics/orders": {
+   "o": "{code:int, status:str, message:str, data:@OrderAnalytics plus partner_breakdown?:[{partner_id:str, partner_name:str, partner_code:str, total_orders:int, completed_orders:int, pending_orders:int, cancelled_orders:int, order_conversion_rate:float}] (only when partner_id omitted). On error: error_response, no data}",
+   "c": "exact",
+   "af": "Roles Super Admin, Admin, Platform Admin via SUPER_ADMIN_ONLY RoleChecker dependency; no inline extra checks."
+  },
+  "GET /api/v1/admin/analytics/invoices": {
+   "o": "{code:int, status:str, message:str, data:@InvoiceAnalytics plus partner_breakdown?:[{partner_id:str|null, partner_name:str, partner_code:str|null, total_invoiced_value:float, paid_amount:float, pending_amount:float, overdue_amount:float, credited_amount:float, collection_rate:float}] (only when partner_id omitted; last row 'Others / Non-partner'). On error: error_response, no data}",
+   "c": "exact",
+   "af": "Roles Super Admin, Admin, Platform Admin via SUPER_ADMIN_ONLY RoleChecker dependency; no inline extra checks."
+  },
+  "GET /api/v1/admin/analytics/campaigns": {
+   "o": "{code:int, status:str, message:str, data:@CampaignAnalytics plus partner_breakdown?:[{partner_id:str, partner_name:str, partner_code:str, active_campaigns:int, campaign_orders:int, campaign_revenue:float, campaign_conversion_rate:float}] (only when partner_id omitted). On error: error_response, no data}",
+   "c": "exact",
+   "an": "Super Admin / Admin / Platform Admin only"
+  },
+  "GET /api/v1/admin/analytics/rewards": {
+   "o": "{code:int, status:str, message:str, data:@RewardReport plus data_as_of:str|null, stale_partners:[{partner_id:str, last_success:str|null, error:str|null}], partner_breakdown?:[{partner_id:str, partner_name:str, partner_code:str, total_points_issued:int, total_points_redeemed:int, redemption_rate:float, active_members:int}] (only when partner_id omitted). Errors: error_response, no data}",
+   "c": "exact",
+   "an": "Super Admin / Admin / Platform Admin only"
+  },
+  "GET /api/v1/reports/partner/inventory": {
+   "o": "{code:int, status:str, message:str, data:{module:\"INVENTORY\", context:\"PARTNER_ADMIN\", filters:{stateId:str|null, territoryId:int|null, divisionId:int|null, zoneId:str|null, customZoneId:int|null, categoryId:str|null, agingCriteria:str|null, period:{fromDate:str, toDate:str, days:int, previousFromDate:str, previousToDate:str}}, valuationBasis:\"selling\"|\"standard\", scope:{partnerId:str, warehouseScope:\"own\"|\"network\", warehouseIds:[str], warehouseCount:int, entityCount:int, geoFiltered:bool, geoFiltersSupported:bool, unsupportedFilters:[str]}, kpis:[{key:str, label:str, value:number|null, format:\"CURRENCY\"|\"COUNT\"|\"MULTIPLIER\"|str, severity:str, note:str|null, delta:{previousValue:number, changePercent:float, direction:\"UP\"|\"DOWN\", vsLabel:str}|null} for totalInventoryValue, totalActiveSkus, lowStockItems, outOfStockItems, stockTurnoverRate], reports:{fastMovingProducts:{unit:str, items:[{skuId:str, name:str, unitsSold:float}]}, slowMovingProducts:{unit:str, agingCriteria:str|null, items:[{skuId:str, name:str, unitsSold:float, stockOnHand:float, ageDays:int|null, ...more per-row keys not all listed}]}, stockAvailability:{total:int, segments:[{key:str, label:str, count:int, percent:float}]}, inventoryValueByCategory:{unit:\"currency\", items:[{categoryId:str, name:str, inventoryValue:float}]}, stockAging:{metric:\"value\"|\"quantity\", buckets:[str], warehouses:[{warehouseId:str, name:str, buckets:object}], bucketTotals:object, bucketCounts:object}}, insights:[{key:str, ruleType:str, severity:str, title:str, message:str, metrics:object}]} Errors/invalid params: error_response, no data}",
+   "c": "partial",
+   "an": "scoped to caller's own partner org_id (own or network warehouses)",
+   "af": "PARTNER org type only (PARTNER_ONLY dependency, needs org_id); others 403."
+  },
+  "GET /api/v1/reports/partner/rewards": {
+   "o": "{code:int, status:str, message:str, data:@RewardReport plus has_program:bool. Errors: error_response, no data}",
+   "c": "exact",
+   "an": "scoped to caller's own partner org_id",
+   "af": "PARTNER org type only (PARTNER_ONLY dependency); others 403."
+  },
+  "GET /api/v1/reports/partner/filters": {
+   "o": "{code:int, status:str, message:str, data:{source:str, scope:{...as scope above}, states:[{stateId:str, name:str, hasData?:bool, warehouseCount?:int}], unplacedWarehouses:int, geoFiltersSupported:bool, territories:[{territoryId:int, code:str, name:str, stateId:str, divisionId:int|null, zoneId:str|null, customZoneId:int|null}], divisions:[{divisionId:int, code:str, name:str, stateId:str}], zones:[{zoneId:str, name:str, stateId:str}], customZones:[{customZoneId:int, code:str, name:str}], zoneOptions:[{value:str|int, label:str, zoneType:\"ZONE\"|\"CUSTOM_ZONE\", param:\"zoneId\"|\"customZoneId\"}], categories:[{categoryId:str, name:str}], agingCriteria:[{value:str, label:str, days:int}], agingMetrics:[{value:\"value\"|\"quantity\", label:str}], valuationBases:[{value:\"selling\"|\"standard\", label:str}], defaults:{stateId:null, territoryId:null, divisionId:null, zoneId:null, customZoneId:null, categoryId:null, agingCriteria:null, agingMetric:\"value\", valuationBasis:\"selling\", limit:5, period:{fromDate:str, toDate:str, days:int, previousFromDate:str, previousToDate:str}}}}",
+   "c": "exact",
+   "an": "scoped to caller's own partner org_id",
+   "af": "PARTNER org type only (PARTNER_ONLY dependency); others 403."
+  },
+  "GET /api/v1/returns/{return_id}/audit-logs": {
+   "o": "{code:int, status:str, message:str, data:[@ReturnAuditRow], total:int}",
+   "c": "exact",
+   "an": "get_return access check: requester or addressed approver only"
+  },
+  "GET /api/v1/returns/audit-logs": {
+   "o": "{code:int, status:str, message:str, data:[{audit_id:str, return_id:str, return_number:str, action_type:str, from_status:str|null, to_status:str|null, product_name:str|null, batch_number:str|null, quantity:decimal|null, from_warehouse_name:str|null, to_warehouse_name:str|null, remarks:str|null, performed_by_name:str|null, entity_type:str|null, entity_id:str|null, created_at:datetime}], total:int}",
+   "c": "exact",
+   "an": "repo get_by_org: requester or approver visibility per org type"
+  },
+  "GET /api/v1/returns/partner/{partner_id}/category-coverage": {
+   "o": "{code:int, status:str, message:str, data:@CategoryCoverage}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/returns/dealer/{dealer_id}/category-coverage": {
+   "o": "{code:int, status:str, message:str, data:@CategoryCoverage}",
+   "c": "exact",
+   "an": "any id works"
+  },
+  "GET /api/v1/returns/warehouses": {
+   "o": "{code:int, status:str, message:str, data:[{warehouse_id:str, warehouse_name:str}]}",
+   "c": "exact",
+   "an": "warehouses assigned to caller's own entity and org type"
+  },
+  "GET /api/v1/returns/products": {
+   "o": "{code:int, status:str, message:str, data:[{sku_id:str, product_name:str, item_code:str|null, batch_number:str, expiry_date:date|null, available_qty:number, unit_price:number|null}]}",
+   "c": "exact",
+   "an": "any warehouse_id works (no ownership filter)"
+  },
+  "GET /api/v1/returns/orders": {
+   "o": "{code:int, status:str, message:str, data:[{source_indent_id:str|null, indent_id:str|null, order_id:str, order_number:str, order_status:str, created_at:str|null, warehouse_id:str|null, items:[{item_id:str, sku_id:str, product_name:str, quantity:number, dealer_price:float|null, batches:[@ReturnOrderBatch], batch_number:str|null, is_expired:bool}]}]}",
+   "c": "exact",
+   "an": "Delivered orders of caller's own entity"
+  },
+  "GET /api/v1/returns/orders/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:{order_id:str, order_number:str, source_indent_id:str|null, warehouse_id:str|null, order_status:str, created_at:str|null, total_amount:float, discount_amount:float, gst_amount:float, net_amount:float, items:[{item_id:str, sku_id:str, product_name:str, category:str|null, quantity:number, unit_price:float|null, dealer_price:float|null, amount:float|null, available_qty:float|null, batches:[@ReturnOrderBatch], batch_number:str|null, expiry_date:str|null, is_expired:bool, total_value:float|null}], attachments:[{attachment_id:str, file_name:str, url:str, uploaded_by:str|null, uploaded_on:str|null}], return_id?:str, return_number?:str, return_status?:str}}",
+   "c": "exact",
+   "an": "requester types: order.dealer_id must equal caller; PARTNER: order.partner_id must equal caller"
+  },
+  "GET /api/v1/returns/list-returns": {
+   "o": "{code:int, status:str, message:str, data:[@ReturnFmt], total:int}",
+   "c": "exact",
+   "an": "repo list: requester sees own, approver sees those addressed to them",
+   "af": "Any logged-in user; data scoped by repo to returns the caller raised or that are addressed to caller."
+  },
+  "GET /api/v1/returns/get-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "requester or addressed approver only (403 otherwise)"
+  },
+  "POST /api/v1/returns/create-return": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "created for caller's own org; service checks requester type"
+  },
+  "POST /api/v1/returns/evidence": {
+   "o": "{code:int, status:str, message:str, data:[{file_name:str, file_path:str}]}",
+   "c": "exact",
+   "an": "staged under caller's user id",
+   "af": "Requester org types only: DEALER, SUB_DEALER, RETAILER, FARMER, FPO (inline REQUESTER_TYPES check)."
+  },
+  "POST /api/v1/returns/{return_id}/attachments": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "service add_attachment checks requester/approver ownership"
+  },
+  "DELETE /api/v1/returns/{return_id}/attachments/{attachment_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "service delete_attachment checks ownership"
+  },
+  "PUT /api/v1/returns/update-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "requester only while DRAFT/SUBMITTED (service check)"
+  },
+  "PUT /api/v1/returns/resubmit-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "requester only, REJECTED returns"
+  },
+  "GET /api/v1/returns/influencer/{farmer_id}/orders": {
+   "o": "{code:int, status:str, message:str, data:[same as GET /returns/orders row]}",
+   "c": "exact",
+   "an": "orders narrowed to ordered_by == caller",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "GET /api/v1/returns/influencer/{farmer_id}/orders/{order_id}": {
+   "o": "{code:int, status:str, message:str, data:same as GET /returns/orders/{order_id}}",
+   "c": "exact",
+   "an": "order must be placed by caller (ordered_by)",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "GET /api/v1/returns/influencer/{farmer_id}/list-returns": {
+   "o": "{code:int, status:str, message:str, data:[@ReturnFmt], total:int}",
+   "c": "exact",
+   "an": "returns of the named farmer, no ordered_by filter",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "GET /api/v1/returns/influencer/{farmer_id}/get-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "return must belong to farmer_id as requester",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "POST /api/v1/returns/influencer/{farmer_id}/create-return": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "order_id (if given) must be placed by caller",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "POST /api/v1/returns/influencer/{farmer_id}/{return_id}/attachments": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "return must belong to farmer_id",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "DELETE /api/v1/returns/influencer/{farmer_id}/{return_id}/attachments/{attachment_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "return must belong to farmer_id",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "PUT /api/v1/returns/influencer/{farmer_id}/update-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "return must belong to farmer_id",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "PUT /api/v1/returns/influencer/{farmer_id}/resubmit-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "return must belong to farmer_id",
+   "af": "INFLUENCER org type only (_require_influencer); farmer link check only confirms the farmer exists (TODO in code), so any influencer can target any farmer_id."
+  },
+  "PUT /api/v1/returns/approve-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "addressed approver only: to_entity_id==org_id, parent_type==org_type, org in PARTNER/DEALER/SUB_DEALER/RETAILER"
+  },
+  "PUT /api/v1/returns/complete-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "addressed approver only (service ownership check)"
+  },
+  "PUT /api/v1/returns/reject-return/{return_id}": {
+   "o": "{code:int, status:str, message:str, data:@ReturnDetail}",
+   "c": "exact",
+   "an": "addressed approver only (service ownership check)"
+  }
+ }
+}

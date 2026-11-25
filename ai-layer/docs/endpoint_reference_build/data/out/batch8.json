@@ -1,0 +1,571 @@
+{
+ "shapes": {
+  "CartItem": "{cartItemId:str, cartId:str, skuId:str, packSizeId:int|null, quantity:num, unitPrice:num|null, discountPercent:num, discountAmount:num, pointsApplied:num, redemptionRequestId:int|null, finalPrice:num|null, totalAmount:num, lineTotal:num, adjustedLineTotal:num, parentId:str|null, retailerId:str|null, retailerPriceMappingId:str|null, dealerId:str|null, dealerPriceMappingId:str|null, imageUrl:str|null, uomId:str|null, uomName:str|null, gstPercentage:num|null, productSnapshot:object (free-form JSON: name, category_id, brand_id, brand_name, parent_id, image_url, uom_id, uom_name, retailer/dealer seller keys)|null}",
+  "CartMaster": "{cartId:str, userId:str, orgType:str|null, orgId:str|null, farmerId:str|null, status:str, couponCode:str|null, couponSource:str|null, autoCouponDismissed:bool, pointsDismissed:bool, couponDiscountAmount:num, pointsApplied:num, referralPointsApplied:num, referralDiscountAmount:num, subtotalAmount:num, gstAmount:num, totalAmount:num}",
+  "BillDetails": "{totalPrice:num, productDiscount:num, subtotalAmount:num, gstAmount:num, couponDiscountAmount:num, pointsDiscountAmount:num, referralDiscountAmount:num, netPrice:num, totalSavings:num}",
+  "CouponLocal": "{couponId:str, couponCode:str, title:str|null, description:str|null, couponType:str|null, discountType:str|null, discountValue:num, minCartValue:num|null, maxDiscountValue:num|null, startAt:str|null, endAt:str|null, usageLimit:int|null, usedCount:int, remainingUsageLimit:int|null, perUserLimit:int|null}",
+  "MemberCoupon": "{couponCode, campaignId, campaignName, couponType, couponValue:num, minOrderValue:num|null, status, issuedSource, issuedAt, validFrom, validUntil, redeemedAt, redemptionValue:num|null, orderId, partnerCode:str, partnerName:str|null, source:\"LOYALTY\"} (loyalty-service values, types as returned by loyalty service)",
+  "Pagination": "{page:int, pageSize:int, totalCount:int, totalPages:int}",
+  "LineSummary": "{cartItemId:str, skuId:str, quantity:num, lineTotal:num, pointsDiscount:num, adjustedLineTotal:num}",
+  "FpoFarmerRow": "{farmerId:str, name:str, displayId:str|null, fpoCode:str|null, mobile:str|null, phone:str|null (\"+91 xxxxx xxxxx\"), village:str|null, location:str|null, landAreaAcres:num|null, groupId:str|null, status:str|null, onboardedOn:str|null, onboardedAt:str|null}",
+  "InfluencerFarmerRow": "{farmerId:str, name:str, displayId:str|null, mobile:str|null, phone:str|null, village:str|null, location:str|null, landAreaAcres:num|null, status:str|null, source:str, onboardedOn:str|null, onboardedAt:str|null}",
+  "FarmerGroupDetail": "{groupId:str, displayGroupId:str, name:str, status:str, leader:{farmerId:str, name:str}|null, totalMembers:int, createdAt:str|null}",
+  "EndUserDetail": "{user_id:str, name, first_name, last_name, email, mobile, is_active:bool, account_status:str, deactivation_reason:str|null, created_at:datetime, registration_date:datetime, user_details fields (all null if no details row; JSON ones free-form): gender, pan_number, aadhar_number, pincode, address, city, state, latitude, longitude, kyc_status, is_fpo_member, fpo_name, fpo_id, registration_number, contact_person, land_data, crop_farming_data, bank_facilities_data, documents, profile_photo_url, display_user_id, date_of_birth, name_as_per_id, pan_documents, aadhaar_documents, aadhaar_consent, public_identity_document_url, terms_accepted, alternate_mobile, profile_name, referral_code, referral_validated, video_kyc_url, farming_documents, farming_profile_picture_url, new_fpo_name, new_fpo_registration_number, request_to_join_new_fpo, new_fpo_email, new_fpo_mobile, selected_dealer, geo_location, subscription_plan, onboarding_step, onboarding_completed, designation, referral_reason, ownership_type, legal_documents_data, subscription_amount, subscription_payment_status, digital_agreement_url, language_preferred, services_interested, signup_source, mapped_dealer_id; mapped_dealer_name:str|null, landholding:[{crop_farming_id, area, unit, crop_id, crop, season:null, irrigation, farming_type:null}]; by org_type: FPO adds fpo_details:{fpo_details columns via map_fpo_details (camelCase) + authorizedPersons:[{id,firstName,lastName,designation,mobile,email}], authorizedPerson:{...}|null, licenses:[{licenseId,type,name,documentUrl,uploadedAt,status}], certifications:[...]}|null; FARMER adds land_holdings:[all FarmerLandHolding columns: land_holding_id,user_id,land_address,pincode,city_district,state,geo_fence_lat,geo_fence_lng,geo_fence_address,ownership_type,area,area_unit,lease_expiry_date,water_sources,irrigation_type,borewell_count,borewell_size,river_name,survey_number,document_type,document_number,documents,created_at,updated_at], crop_details:[FarmerCropDetail columns: crop_detail_id,user_id,crop,area,area_unit,season,soil_type,...], bank_detail:{BankDetail columns}|null; INFLUENCER adds influencer_detail:{all InfluencerDetail columns}|null, bank_detail:{BankDetail columns}|null}",
+  "StatusHistory": "{currentStage:\"registered\"|\"kyc_submitted\"|\"verified\", kycStatus:str, kycVideo:{documentId:str|null, documentType:str, status:str|null, documentUrl:str|null, fileName:str|null, uploadedAt:str|null, verifiedAt:str|null, reviewedBy:str|null, submitted:bool, source:str|null}, stages:[{stage:str, label:str, completed:bool, at:str|null, status:\"completed\"|\"pending\", kycVideoStatus?:str|null}], documentsSubmitted:int, documentsVerified:int, documentsRejected:int, documents:[{documentId:str, documentType:str, status:str, documentUrl:str|null, fileName:str|null, uploadedAt:str|null, verifiedAt:str|null, reviewedBy:str|null}]}",
+  "Address": "{addressLine1, landmark, pincode, city, district, state, country, latitude, longitude}",
+  "Contacts": "{authorizedPerson:{firstName, lastName, designation, contactNumber}|null, contactPerson:{sameAsAuthorized, firstName, lastName, designation, contactNumber}}",
+  "Crops": "[{cropId:str|null, name:str, landAreaAcres:num|null, unit:str|null}]",
+  "AuditRow": "{log_id:str, event_time:datetime, actor_id:str|null, actor_type:str, actor_name:str|null, action:str, entity_type:str, entity_id:str, influencer_id:str|null, old_value:object (free-form)|null, new_value:object (free-form)|null, description:str|null, event_metadata:object (free-form)|null}",
+  "AttributionRow": "{attribution_id:str, order_id:str, order_number:str, order_status:str, farmer_name:str|null, campaign_id:str, campaign_name:str, influencer_id:str, influencer_name:str|null, referral_id:str|null, product_name:str|null, order_value:num, commission_amount:num, commission_status_id:str, commission_status:str, created_at:datetime}",
+  "InfluencerAdminProfile": "{InfluencerDetail columns spread first (initiated_by, father_spouse_name, alternate_contact_number, whatsapp_number, address_line1, address_line2, village_town_city, mandal_taluka, district, state, postal_code, country, photo_url, additional_id_documents, linked_sub_dealer, linked_dealer, assigned_employee, working_area, farmers_supported_count, crops_dealt, languages_spoken, area_allocated, learned_about_opportunity, worked_with_dealer_before, prior_dealer_name, prior_duration, prior_products_booked, primary_content_focus, primary_content_focus_other, preferred_content_format, platforms_used, platforms_used_other, declaration_accepted, signature_text, signature_image, declaration_date; absent if no influencer_detail row), then overridden by: influencer_id:str, user_id:str, name:str|null, email:str|null, mobile:str|null, status:str|null, onboarding_status:str|null, onboarding_source:str|null, created_at:datetime, gender, date_of_birth:date, address:str|null, city, state, pincode, district, latitude, longitude, kyc_status, aadhar_number, pan_number, documents:{aadhaar?:{number?, file_url?, file_urls?:[str], status?, verified_by?, verified_at?}, pan?:{same}}, bank_facilities_data:[{bank_account_id:str, account_holder_name, account_number, ifsc, bank_name, is_primary:bool, status:\"PENDING\"|\"VERIFIED\", verified_by?, verified_at?, ...legacy keys}]}",
+  "AzureNote": "add_azure_blob_urls: for every key whose value is a blob URL (or list of them) an extra sibling key named <key>AzureBlobUrl / <key>AzureBlobUrls is added at any depth, plus a top-level marker key",
+  "PromoRow": "{promocode_id:int, code:str, description:str|null, discount_type:\"percentage\"|\"flat_amount\", discount_value:num, max_discount_cap:num|null, min_order_value:num, valid_from:datetime, valid_to:datetime, usage_limit_per_user:int, total_usage_limit:int|null, visibility:\"public\"|\"private\", status:\"active\"|\"inactive\"|\"expired\"|\"draft\", current_usage:int, eligible_user_ids:[str] (only populated when private), created_by:str, created_at:datetime, updated_by:str|null, updated_at:datetime}",
+  "OnboardingForm": "{initiatedBy, fullName, fatherSpouseName, dateOfBirth, gender, primaryContactNumber, alternateContactNumber, whatsappNumber, email, addressLine1, addressLine2, villageTownCity, mandalTaluka, district, state, postalCode, country (default \"India\"), aadharNumber, aadhaarDocuments, panNumber, panDocuments, photoUrl, additionalIdDocuments, linkedSubDealer, linkedDealer, assignedEmployee, workingArea, farmersSupportedCount, cropsDealt, languagesSpoken, areaAllocated, paymentMode, upiId, bankAccountNumber, ifscCode, bankName, accountHolderName, learnedAboutOpportunity, workedWithDealerBefore, priorDealerName, priorDuration, priorProductsBooked:[str], declarationAccepted, signatureText, signatureImage, declarationDate, primaryContentFocus, primaryContentFocusOther, preferredContentFormat, platformsUsed, platformsUsedOther, onboardingStep, onboardingCompleted (every key always present, null if unset; JSON-typed ones free-form), userId:str, displayUserId:str|null, accountStatus:str|null, influencerCode:str|null, verificationStatus:\"DRAFT\"|\"SUBMITTED\"|\"APPROVED\"|\"REJECTED\", registration:{verificationStatus, verificationStatusLabel:str, influencerCode:str|null, onboardingSource:str|null, approvalStatus:\"NOT_SUBMITTED\"|\"PENDING\"|\"APPROVED\"|\"REJECTED\", kycStatus:str|null, statusId:str|null, status:str|null, submittedAt:str|null, reviewedAt:str|null, reviewedBy:str|null, remarks:str|null}, onboarding:{currentStep:str|null, nextIncompleteStep:str|null, completed:bool, completedSteps:int, totalSteps:int, completionPercent:int, steps:[{step:str, label:str, completed:bool, missingFields:[str]}], missingMandatoryFields:[str]}}"
+ },
+ "rows": {
+  "GET /api/v1/cart": {
+   "o": "envelope {code,status,message,data}; data:{cart:@CartMaster|null, items:[@CartItem + {wishlisted:bool; for FPO carts also salesUomId, pricePer, priceUomName, conversionFactor, packQuantity, unitPackPrice}], total:num, priceChanges:[{cartItemId, skuId, name, oldPrice:num, newPrice:num}], appliedCoupon?:{@CouponLocal + source + youSaved:num} or {@MemberCoupon + youSaved} or {couponCode, source:\"LOYALTY\", youSaved}|null, billDetails?:@BillDetails}. When user has no active cart: {cart:null, items:[], total:0, priceChanges:[]} only",
+   "c": "exact",
+   "an": "service reads caller's own active cart"
+  },
+  "GET /api/v1/cart/retailers/{sku_id}": {
+   "o": "envelope {code,status,message,data}; data:{retailers:[{retailerId:str, retailerName:str, addressLine1, addressLine2, city, state, postalCode, fullAddress:str, contactMobile, contactEmail, latitude:num|null, longitude:num|null, distanceKm:num|null, retailerPriceMappingId:str|null, minOrderQty:int|null, pricing:{mrp:num|null, sellingPrice:num|null, discountAmount:num|null, discountPercentage:num|null, gst:num|null, offerActive:bool}, lowestPrice:bool}], total:int}",
+   "c": "exact",
+   "an": "any sku id works; public, login only used for profile-location fallback"
+  },
+  "POST /api/v1/cart/items": {
+   "o": "envelope {code,status,message,data}; data:@CartItem + {wishlisted:bool, loyaltyInfo:{member:object (loyalty service, free-form)|null, balance:object (loyalty service, free-form)|null}, loyaltyPoints:int|null, totalPoints:int}",
+   "c": "partial",
+   "an": "cart is caller's own; farmer cart if org_type FARMER",
+   "af": "Any logged-in user (get_current_user); no role check, org_type FARMER sets farmer_id; non-FPO must send retailer_id"
+  },
+  "PUT /api/v1/cart/items/{cart_item_id}": {
+   "o": "envelope {code,status,message,data}; data:@CartItem + {wishlisted:bool}",
+   "c": "exact",
+   "an": "item must belong to caller's active cart (else 404)"
+  },
+  "DELETE /api/v1/cart/items/{cart_item_id}": {
+   "o": "envelope {code,status,message,data}; data:{success:true}",
+   "c": "exact",
+   "an": "item must belong to caller's active cart"
+  },
+  "PUT /api/v1/cart/items/sku/{sku_id}": {
+   "o": "envelope {code,status,message,data}; data:@CartItem + {wishlisted:bool}",
+   "c": "exact",
+   "an": "acts on caller's own cart"
+  },
+  "DELETE /api/v1/cart/items/sku/{sku_id}": {
+   "o": "envelope {code,status,message,data}; data:{success:true}",
+   "c": "exact",
+   "an": "acts on caller's own cart"
+  },
+  "GET /api/v1/cart/influencer/{farmer_id}": {
+   "o": "envelope {code,status,message,data}; data:{cart:@CartMaster|null, items:[@CartItem + {wishlisted:bool; for FPO carts also salesUomId, pricePer, priceUomName, conversionFactor, packQuantity, unitPackPrice}], total:num, priceChanges:[{cartItemId, skuId, name, oldPrice:num, newPrice:num}], appliedCoupon?:{@CouponLocal + source + youSaved:num} or {@MemberCoupon + youSaved} or {couponCode, source:\"LOYALTY\", youSaved}|null, billDetails?:@BillDetails}. When user has no active cart: {cart:null, items:[], total:0, priceChanges:[]} only",
+   "c": "exact",
+   "an": "only checks target is a real farmer; no roster check (any id of a farmer works)",
+   "af": "Org type INFLUENCER only (_require_influencer inline)."
+  },
+  "POST /api/v1/cart/influencer/{farmer_id}/items": {
+   "o": "envelope {code,status,message,data}; data:@CartItem + {wishlisted:bool, loyaltyInfo:{member:object (free-form)|null, balance:object (free-form)|null}, loyaltyPoints:int|null, totalPoints:int}",
+   "c": "partial",
+   "an": "only checks target is a real farmer; no roster check",
+   "af": "Org type INFLUENCER only (_require_influencer inline)."
+  },
+  "PUT /api/v1/cart/influencer/{farmer_id}/items/{cart_item_id}": {
+   "o": "envelope {code,status,message,data}; data:@CartItem + {wishlisted:bool}",
+   "c": "exact",
+   "an": "only checks target is a real farmer; no roster check",
+   "af": "Org type INFLUENCER only (_require_influencer inline)."
+  },
+  "DELETE /api/v1/cart/influencer/{farmer_id}/items/{cart_item_id}": {
+   "o": "envelope {code,status,message,data}; data:{success:true}",
+   "c": "exact",
+   "an": "only checks target is a real farmer; no roster check",
+   "af": "Org type INFLUENCER only (_require_influencer inline)."
+  },
+  "POST /api/v1/cart/apply-coupon": {
+   "o": "envelope {code,status,message,data}; data (loyalty coupon): {couponCode, campaignId, couponType, couponValue:num, source:\"LOYALTY\", memberId:str, partnerCode:str, previous_coupon_code:str|null, discount_amount:num, subtotal_amount:num, total_amount:num, youSaved:num, billDetails:@BillDetails}; data (local coupon): @CouponLocal + {previous_coupon_code:str|null, discount_amount:num, subtotal_amount:num, total_amount:num, source:\"MANUAL\", youSaved:num, billDetails:@BillDetails}",
+   "c": "exact",
+   "an": "caller's own cart; failed-attempt rate limited"
+  },
+  "POST /api/v1/cart/apply-referral": {
+   "o": "envelope {code,status,message,data}; data:{cart:@CartMaster, referral:{availablePoints:num, requestedPoints:num, pointsUsed:num, amountApplied:num, spendResult:object (free-form, from referral service)}, subtotalAmount:num, referralDiscountAmount:num, couponDiscountAmount:num, totalAmount:num}",
+   "c": "partial"
+  },
+  "POST /api/v1/cart/remove-points": {
+   "o": "envelope {code,status,message,data}; data:{cart:@CartMaster, item:{cartItemId, skuId, quantity:num, lineTotal:num, pointsDiscount:num, adjustedLineTotal:num}, cancelResult:object (loyalty service, free-form), subtotalAmount:num, referralDiscountAmount:num, couponDiscountAmount:num, totalAmount:num}",
+   "c": "partial"
+  },
+  "POST /api/v1/cart/apply-points": {
+   "o": "envelope {code,status,message,data}; data (point_type LOYALTY with sku_id): {cart:@CartMaster, loyalty:{memberId, availablePoints:num, pointValue:num|null, requestedPoints:num, pointsUsed:num, maxRedeemableAmount:num, amountApplied:num, redemption:object (loyalty service, free-form), skuId:str}, items:[@LineSummary], subtotalAmount:num, couponDiscountAmount:num, pointsApplied:num, totalAmount:num}; data (LOYALTY without sku_id, message 'Missing sku_id'): {error:\"sku_id is required for loyalty point application\"}; data (other point_type): {error:\"Unsupported point_type\"} (HTTP 200)",
+   "c": "partial"
+  },
+  "POST /api/v1/cart/apply-loyalty-points": {
+   "o": "envelope {code,status,message,data}; data:{success:true, cart:@CartMaster, pointsRedeemed:num, pointsDiscountAmount:num, items:[{cartItemId, skuId, lineTotal:num, pointsDiscount:num, adjustedLineTotal:num, redemptionRequestId:int|null}], billDetails:@BillDetails}",
+   "c": "exact"
+  },
+  "DELETE /api/v1/cart/remove-loyalty-points": {
+   "o": "envelope {code,status,message,data}; data:{success:true, cart:@CartMaster, cancelledRedemptions:[{skuId:str, redemptionId:int}], billDetails:@BillDetails}",
+   "c": "exact"
+  },
+  "GET /api/v1/cart/loyalty-tiers": {
+   "o": "envelope {code,status,message,data}; data:[{partnerCode:str, partnerName:str|null, memberId:str, programId, tierId, tierName, tierLevel:int|null, tierColor, tierIcon, minPoints:int|null, maxPoints:int|null, earningMultiplier:num|null, redemptionRate:num|null, minRedemptionPoints:int|null, maxRedemptionPoints:int|null, tierBenefits (free-form), availablePoints:int, lockedPoints:int, earnedLifetime:int, redeemedLifetime:int, nextTierName:str|null, nextTierLevel:int|null, pointsToNextTier:int|null, progressPercentage:num|null}] ([] if not a loyalty member)",
+   "c": "exact"
+  },
+  "GET /api/v1/cart/validate-points": {
+   "o": "envelope {code,status,message,data}; data:object (free-form, loyalty service /redemption/validate response passed through)",
+   "c": "unclear",
+   "an": "loyalty service response not in this repo"
+  },
+  "DELETE /api/v1/cart/remove-coupon": {
+   "o": "envelope {code,status,message,data}; data:{success:true, cart_id:str, cart:@CartMaster, billDetails:@BillDetails}",
+   "c": "exact"
+  },
+  "GET /api/v1/cart/coupon-usage-history/me": {
+   "o": "envelope {code,status,message,data,total}; data:[{usage_id:str|null, coupon_id:str|null, coupon_code:str|null, title:str|null, coupon_type:str|null, discount_type:\"percent\"|\"flat\"|str|null, discount_amount:num, cart_id:str|null, order_id:str|null, is_active:bool, created_at:str|null, campaign_id, partner_code, partner_name, source:\"LOCAL\"|\"LOYALTY\"}]",
+   "c": "exact",
+   "an": "filtered to caller's user id"
+  },
+  "GET /api/v1/cart/coupons": {
+   "o": "envelope {code,status,message,data}; data (source=LOYALTY default): [@MemberCoupon]; data (source=LOCAL, admin roles only): [@CouponLocal]",
+   "c": "exact",
+   "af": "LOYALTY (default): any logged-in user, lists own coupons. source=LOCAL: ADMIN_ONLY (Super Admin, Platform Admin, Admin, Farmer roles) via inline has_role check."
+  },
+  "GET /api/v1/cart/coupons/{coupon_id}": {
+   "o": "envelope {code,status,message,data}; data:@CouponLocal",
+   "c": "exact",
+   "an": "ADMIN_ONLY role list includes 'Farmer'"
+  },
+  "POST /api/v1/cart/coupons": {
+   "o": "envelope {code,status,message,data}; data:@CouponLocal",
+   "c": "exact",
+   "an": "ADMIN_ONLY role list includes 'Farmer'; response code is 200 (success_response)"
+  },
+  "PUT /api/v1/cart/coupons/{coupon_id}": {
+   "o": "envelope {code,status,message,data}; data:@CouponLocal",
+   "c": "exact",
+   "an": "ADMIN_ONLY role list includes 'Farmer'"
+  },
+  "DELETE /api/v1/cart/coupons/{coupon_id}": {
+   "o": "envelope {code,status,message,data}; data:{success:true, coupon_id:str}",
+   "c": "exact",
+   "an": "ADMIN_ONLY role list includes 'Farmer'"
+  },
+  "POST /api/v1/users/me/fpo-join-request": {
+   "o": "envelope {code(201),status,message,data}; data:{fpoId:str, fpoName:str|null, status:\"active\"|\"pending\"}",
+   "c": "exact",
+   "an": "caller is the farmer; refuses FPO callers",
+   "af": "Any logged-in user (get_current_user); service rejects FPO org accounts."
+  },
+  "POST /api/v1/users/me/new-fpo-request": {
+   "o": "envelope {code(201),status,message,data}; data:{fpoName:str|null, contactEmail:str|null, contactMobile:str|null, status:\"submitted\"}",
+   "c": "exact",
+   "an": "writes caller's own user_details",
+   "af": "Any logged-in user (get_current_user)."
+  },
+  "GET /api/v1/users/me/farmer-management/summary": {
+   "o": "envelope {code,status,message,data}; data:{totalFarmers:int, totalFarmerGroups:int, totalFarmersInGroups:int, groupsCreatedThisMonth:int, recentOnboards:[{userId:str, name:str, displayUserId:str|null, onboardedOn:str|null}]}",
+   "c": "exact",
+   "an": "service scopes to caller FPO"
+  },
+  "POST /api/v1/users/me/farmers": {
+   "o": "envelope {code(201),status,message,data}; data:@EndUserDetail",
+   "c": "partial",
+   "an": "new farmer linked to caller FPO"
+  },
+  "GET /api/v1/fpo/farmers": {
+   "o": "envelope {code,status,message,data}; data:{farmers:[@FpoFarmerRow], pagination:@Pagination}",
+   "c": "exact",
+   "an": "service filters by caller FPO roster (active)"
+  },
+  "GET /api/v1/fpo/farmers/join-requests": {
+   "o": "envelope {code,status,message,data}; data:{requests:[@FpoFarmerRow + {requestedAt:str|null, memberStatus:str, source:str, email:str|null, state:str|null} (groupId always null)], pagination:@Pagination}",
+   "c": "exact",
+   "an": "pending members of caller FPO"
+  },
+  "GET /api/v1/fpo/farmers/{farmer_id}": {
+   "o": "envelope {code,status,message,data}; data:@EndUserDetail + {statusHistory:@StatusHistory}",
+   "c": "partial",
+   "an": "farmer must be active on caller FPO roster else 404"
+  },
+  "PUT /api/v1/fpo/farmers/{farmer_id}": {
+   "o": "envelope {code,status,message,data}; data:@EndUserDetail",
+   "c": "partial",
+   "an": "farmer must be active on caller FPO roster else 404"
+  },
+  "GET /api/v1/fpo/farmer-groups": {
+   "o": "envelope {code,status,message,data}; data:{totalGroups:int, totalFarmersInGroups:int, groupsCreatedThisMonth:int, groups:[{groupId:str, displayGroupId:str, name:str, status:str, leader:{farmerId:str, name:str, phone:str|null}|null, memberCount:int, totalLandAreaAcres:num|null, createdAt:str|null}], pagination:@Pagination}",
+   "c": "exact",
+   "an": "groups of caller FPO only"
+  },
+  "POST /api/v1/fpo/farmer-groups": {
+   "o": "envelope {code(201),status,message,data}; data:{groupId:str, displayGroupId:str, name:str, status:\"ACTIVE\", totalFarmers:int, groupHead:{farmerId:str, name:str}, createdAt:str|null}",
+   "c": "exact",
+   "an": "members must be active farmers of caller FPO"
+  },
+  "GET /api/v1/fpo/farmer-groups/{group_id}": {
+   "o": "envelope {code,status,message,data}; data:@FarmerGroupDetail",
+   "c": "exact",
+   "an": "group looked up within caller FPO (uuid or FG-xxx code)"
+  },
+  "GET /api/v1/fpo/farmer-groups/{group_id}/members": {
+   "o": "envelope {code,status,message,data}; data:{members:[@FpoFarmerRow + {addedToGroupAt:str|null}], pagination:@Pagination}",
+   "c": "exact",
+   "an": "group looked up within caller FPO"
+  },
+  "PUT /api/v1/fpo/farmer-groups/{group_id}": {
+   "o": "envelope {code,status,message,data}; data:@FarmerGroupDetail",
+   "c": "exact",
+   "p": "Rename a farmer group, change its head, or set its full member list.",
+   "an": "group scoped to caller FPO; errors returned with real HTTP status"
+  },
+  "DELETE /api/v1/fpo/farmer-groups/{group_id}/members/{farmer_id}": {
+   "o": "envelope {code,status,message,data}; data:@FarmerGroupDetail",
+   "c": "exact",
+   "p": "Removes one farmer from a farmer group without touching the farmer's account or FPO membership.",
+   "an": "group scoped to caller FPO; group head cannot be removed"
+  },
+  "POST /api/v1/fpo/farmers/join-requests/{farmer_id}/approve": {
+   "o": "envelope {code,status,message,data}; data:{farmerId:str, status:\"active\"}",
+   "c": "exact",
+   "an": "membership matched on caller FPO + farmer id"
+  },
+  "POST /api/v1/fpo/farmers/join-requests/{farmer_id}/reject": {
+   "o": "envelope {code,status,message,data}; data:{farmerId:str, status:\"rejected\"}",
+   "c": "exact",
+   "an": "membership matched on caller FPO + farmer id"
+  },
+  "GET /api/v1/fpo/organization/tax-details": {
+   "o": "envelope {code,status,message,data}; data:{verifiedOn:str|null, panNumber:str|null, panCardUrl:str|null, gstRegistrationNumber:str|null, gstJurisdiction:str|null, gstRegistrationDate:str|null, gstCertificate:{documentUrl:str|null, uploadedAt:str|null, status:str|null}|null}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "PUT /api/v1/fpo/organization/tax-details": {
+   "o": "envelope {code,status,message,data}; data:{verifiedOn:str|null, panNumber:str|null, panCardUrl:str|null, gstRegistrationNumber:str|null, gstJurisdiction:str|null, gstRegistrationDate:str|null, gstCertificate:{documentUrl:str|null, uploadedAt:str|null, status:str|null}|null}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "POST /api/v1/fpo/organization/tax-details/documents": {
+   "o": "envelope {code,status,message,data}; data:{documentId:str, url:str, fileName:str|null}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "GET /api/v1/fpo/organization/addresses": {
+   "o": "envelope {code,status,message,data}; data:{registeredAddress:@Address, correspondenceAddress:@Address}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "PUT /api/v1/fpo/organization/addresses/{address_type}": {
+   "o": "envelope {code,status,message,data}; data:@Address (registered or correspondence per address_type); invalid address_type returns error envelope",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "GET /api/v1/fpo/organization/contacts": {
+   "o": "envelope {code,status,message,data}; data:@Contacts",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "PUT /api/v1/fpo/organization/contacts": {
+   "o": "envelope {code,status,message,data}; data:@Contacts",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "GET /api/v1/fpo/organization/basic-details": {
+   "o": "envelope {code,status,message,data}; data:{fpoName:str|null, createdAt:str|null, registrationNumber:str|null, registrationDate:str|null, firmType:str|null, profileDisplayName:str|null, logoUrl:str|null, verificationStatus:str|null, remarks:str|null}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "PATCH /api/v1/fpo/organization/basic-details": {
+   "o": "envelope {code,status,message,data}; data:{fpoName:str|null, createdAt:str|null, registrationNumber:str|null, registrationDate:str|null, firmType:str|null, profileDisplayName:str|null, logoUrl:str|null, verificationStatus:str|null, remarks:str|null}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "GET /api/v1/fpo/organization/operational-details": {
+   "o": "envelope {code,status,message,data}; data:{farmersAndLand:{totalFarmers:int|null, totalLandAreaAcres:num|null, contactNumber:str|null}, crops:@Crops}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "PUT /api/v1/fpo/organization/operational-details/farmers-land": {
+   "o": "envelope {code,status,message,data}; data:{totalFarmers:int|null, totalLandAreaAcres:num|null, contactNumber:str|null}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "PUT /api/v1/fpo/organization/operational-details/crops": {
+   "o": "envelope {code,status,message,data}; data:{crops:@Crops}",
+   "c": "exact",
+   "an": "caller FPO's own data"
+  },
+  "POST /api/v1/fpo/submit-for-approval": {
+   "o": "envelope {code(201),status,message,data}; data:{success:true, request_id:str, status:\"UNDER_REVIEW\", partner_id:str, verification_status:\"UNDER_REVIEW\"}",
+   "c": "exact",
+   "an": "request created for caller's own FPO profile",
+   "af": "Org type FPO only, via inline ForbiddenException (get_current_user + org_type check)."
+  },
+  "GET /api/v1/influencer/dashboard/kpi-summary": {
+   "o": "envelope {code,status,message,data}; data:{registrations:{count:int, growth_pct:num|null}, referrals:{count:int, growth_pct:num|null}, visits:{count:int, growth_pct:num|null}, demos:{count:int, growth_pct:num|null}, conversions:{count:int, growth_pct:num|null}, orders:{count:int, growth_pct:num|null}, total_earnings:{amount:num, growth_pct:num|null, currency:\"INR\"}}",
+   "c": "exact",
+   "an": "scoped to caller's influencer profile"
+  },
+  "GET /api/v1/influencer/dashboard/referral-funnel": {
+   "o": "envelope {code,status,message,data}; data:{funnel:{visits:int, referrals:int, conversions:int}, overall_conversion_rate:num|null, visit_to_referral_rate:num|null, referral_to_conversion_rate:num|null}",
+   "c": "exact",
+   "an": "scoped to caller's influencer profile"
+  },
+  "GET /api/v1/influencer/dashboard/order-campaign-performance": {
+   "o": "envelope {code,status,message,data}; data:{granularity:\"daily\"|\"weekly\"|\"monthly\", data_points:[{period_start:date, period_end:date, orders:int, conversions:int, earnings:num}]}",
+   "c": "exact",
+   "an": "scoped to caller's influencer profile"
+  },
+  "GET /api/v1/influencer/dashboard/campaign-performance": {
+   "o": "envelope {code,status,message,data}; data:{campaigns:[{campaign_id:str, campaign_name:str, orders:int, conversions:int, earnings:num}], total_count:int}",
+   "c": "exact",
+   "an": "scoped to caller's influencer profile"
+  },
+  "GET /api/v1/influencer/dashboard/top-territories": {
+   "o": "envelope {code,status,message,data}; data:{territories:[{territory:str, orders:int}]}",
+   "c": "exact",
+   "an": "scoped to caller's influencer profile"
+  },
+  "GET /api/v1/influencer/dashboard/farmer-report": {
+   "o": "envelope {code,status,message,data}; data:{items:[{farmer_user_id:str, farmer_name:str, farmer_mobile:str|null, order_count:int, total_order_value:num, total_commission:num, last_order_date:datetime|null}], total:int, page:int, page_size:int, total_pages:int}",
+   "c": "exact",
+   "an": "scoped to caller's influencer profile"
+  },
+  "GET /api/v1/influencer/dashboard/action-log": {
+   "o": "envelope {code,status,message,data}; data:{items:[{date:date|null, id:str, source:\"order\"|\"referral\", type:str, related_to:str|null, commission_amount:num|null, status:str|null, reference_id:str, reference_type:\"order_attribution\"|\"referral_tracking\"}], total:int, page:int, page_size:int, total_pages:int}",
+   "c": "exact",
+   "an": "scoped to caller's influencer profile"
+  },
+  "GET /api/v1/influencer/dashboard/action-log/{reference_type}/{reference_id}": {
+   "o": "envelope {code,status,message,data}; data (reference_type=order_attribution): {reference_type:\"order_attribution\", attribution_id:str, order_id:str, order_number:str, campaign_name:str, order_value:num, commission_amount:num|null, commission_rate:num|null, commission_status:str|null, attribution_source:str|null, referral_code:str|null, order_date:date|null, territory:str|null}; data (referral_tracking): {reference_type:\"referral_tracking\", referral_tracking_id:str, farmer_name:str|null, farmer_mobile:str|null, referral_code:str|null, referral_status:str, reward_status:str, reward_points:int, validated_at:str|null}",
+   "c": "exact",
+   "an": "lookup filtered by caller's influencer/user id"
+  },
+  "GET /api/v1/influencer/dashboard/campaigns-dropdown": {
+   "o": "envelope {code,status,message,data}; data:{campaigns:[{campaign_id:str, name:str}]}",
+   "c": "exact",
+   "an": "campaigns joined by caller"
+  },
+  "GET /api/v1/influencer/farmer-management/summary": {
+   "o": "envelope {code,status,message,data}; data:{totalFarmers:int, farmersOnboardedThisMonth:int, recentOnboards:[{userId:str, name:str, displayUserId:str|null, onboardedOn:str|null}]}",
+   "c": "exact",
+   "an": "caller's own roster"
+  },
+  "POST /api/v1/influencer/farmers": {
+   "o": "envelope {code(201),status,message,data}; data:@EndUserDetail",
+   "c": "partial",
+   "an": "new farmer linked to caller's roster"
+  },
+  "GET /api/v1/influencer/farmers": {
+   "o": "envelope {code,status,message,data,total}; data:[@InfluencerFarmerRow]",
+   "c": "exact",
+   "an": "caller's own roster (active)"
+  },
+  "GET /api/v1/influencer/farmers/{farmer_id}": {
+   "o": "envelope {code,status,message,data}; data:@EndUserDetail + {onboardedOn:str|null, source:str, statusHistory:@StatusHistory}",
+   "c": "partial",
+   "an": "farmer must be on caller's roster else 404"
+  },
+  "PUT /api/v1/influencer/farmers/{farmer_id}": {
+   "o": "envelope {code,status,message,data}; data:@EndUserDetail",
+   "c": "partial",
+   "an": "farmer must be on caller's roster else 404"
+  },
+  "GET /api/v1/admin/influencer-activity/audit-logs": {
+   "o": "envelope {code,status,message,data,total}; data:[@AuditRow]",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencer-activity/analytics/top-earners": {
+   "o": "envelope {code,status,message,data,total}; data:[{rank:int, influencer_id:str, influencer_name:str, total_payouts:int, total_commission_earned:num}]",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencer-activity/{influencer_id}/profile": {
+   "o": "envelope {code,status,message,data}; data:@InfluencerAdminProfile + {status_last_changed_at:datetime|null}",
+   "c": "exact",
+   "an": "any influencer id works"
+  },
+  "GET /api/v1/admin/influencer-activity/{influencer_id}/onboarding-timeline": {
+   "o": "envelope {code,status,message,data}; data:[@AuditRow] (oldest first, onboarding actions only)",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencer-activity/{influencer_id}/activity-timeline": {
+   "o": "envelope {code,status,message,data,total}; data:[@AuditRow] (newest first)",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencer-activity/{influencer_id}/orders": {
+   "o": "envelope {code,status,message,data,total}; data:[@AttributionRow]",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencer-activity/{influencer_id}/campaigns": {
+   "o": "envelope {code,status,message,data}; data:[{campaign_id:str, campaign_name:str, campaign_status:str, partner_name:str|null, join_type:\"Self-joined\"|\"Assigned\", tier_name:str|null, commission_rate:num|null, order_count:int, total_order_value:num, total_commission:num, pending_approval:int, approved:int}]",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencer-activity/{influencer_id}/financials": {
+   "o": "envelope {code,status,message,data}; data:{per_partner:[{wallet_id, partner_id, partner_name:str|null, available_balance:num, pending_commission:num, payout_in_transit:num, total_settled:num}], ledger:[{ledger_id, wallet_id, transaction_type_id, reference_type, reference_id, amount:num, closing_balance:num, remarks, transaction_date:datetime}], payouts:[{payout_request_id, partner_id, requested_amount:num, status_id:str, requested_at:datetime, reviewed_by, reviewed_at, settlement_reference, settled_at}]}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencer-activity/{influencer_id}/earning-trackers": {
+   "o": "envelope {code,status,message,data}; data:[{request_id, partner_name:str|null, available_earnings:num, payout_amount:num, request_date:datetime, payment_method:str|null, status:str}]",
+   "c": "exact"
+  },
+  "POST /api/v1/admin/influencers": {
+   "o": "envelope {code(201),status,message,data}; data:{influencer_id:str, user_id:str, request_id:str, status:\"PENDING\"}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencers": {
+   "o": "envelope {code,status,message,data,total}; data:[{influencer_id:str, user_id:str, name:str|null, email:str|null, mobile:str|null, status:str|null, onboarding_status:str|null, state:str|null, city:str|null, created_at:datetime}]",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencers/summary": {
+   "o": "envelope {code,status,message,data}; data:{total_influencers:int, active_influencers:int, total_payout_value:num, pending_payout_value:num}",
+   "c": "exact"
+  },
+  "GET /api/v1/admin/influencers/{user_id}": {
+   "o": "envelope {code,status,message,data}; data:@InfluencerAdminProfile; plus azure sibling keys (@AzureNote)",
+   "c": "exact",
+   "an": "admin any; influencer only own user_id",
+   "af": "Roles Super Admin/Admin/Platform Admin, or an INFLUENCER viewing their own user_id (_admin_or_self_by_user_id)."
+  },
+  "PATCH /api/v1/admin/influencers/{influencer_id}": {
+   "o": "envelope {code,status,message,data}; data:@InfluencerAdminProfile; plus azure sibling keys (@AzureNote)",
+   "c": "exact",
+   "an": "admin any; influencer only own influencer row",
+   "af": "Roles Super Admin/Admin/Platform Admin, or an INFLUENCER editing their own profile (_admin_or_self)."
+  },
+  "DELETE /api/v1/admin/influencers/{influencer_id}": {
+   "o": "envelope {code,status,message,data}; data:{influencer_id:str, is_deleted:true, deactivated_by:str, deactivated_at:datetime, reason:str|null}",
+   "c": "exact"
+  },
+  "PATCH /api/v1/admin/influencers/{influencer_id}/reactivate": {
+   "o": "envelope {code,status,message,data}; data:{influencer_id:str, is_deleted:false, reactivated_by:str, reactivated_at:datetime, influencer_status:\"active\"|\"pending\"}",
+   "c": "exact"
+  },
+  "DELETE /api/v1/admin/influencers/{influencer_id}/permanent": {
+   "o": "envelope {code,status,message,data}; data:{influencer_id:str, user_id:str|null, deleted_by:str, deleted_at:datetime, deleted_counts:{<table name>:int} (keys: finance.influencer_wallet_ledger, finance.influencer_payout_request, finance.influencer_wallet, finance.influencer_master_wallet, campaign.influencer_order_attribution, campaign.influencer_tier_assignment, campaign.campaign_referral_link, campaign.campaign_influencer_mapping, partner.influencer_onboarding_request, partner.influencer_master, user.user_details, auth.login_session, auth.password_reset_otp, campaign.notification_read, user.user_master)}",
+   "c": "exact"
+  },
+  "POST /api/v1/admin/influencers/{influencer_id}/documents": {
+   "o": "envelope {code(201),status,message,data}; data:{doc_type:\"aadhaar\"|\"pan\", number:str, file_url:str, status:\"PENDING\"}; plus azure sibling keys",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/influencers/{influencer_id}/documents": {
+   "o": "envelope {code,status,message,data}; data:{doc_type:\"aadhaar\"|\"pan\", number:str, file_url:str, status:\"PENDING\"}; plus azure sibling keys",
+   "c": "exact",
+   "an": "admin any; influencer only own",
+   "af": "Roles Super Admin/Admin/Platform Admin, or an INFLUENCER on their own influencer id (_admin_or_self)."
+  },
+  "PUT /api/v1/admin/influencers/{influencer_id}/documents/{doc_type}": {
+   "o": "envelope {code,status,message,data}; data:{doc_type:\"aadhaar\"|\"pan\", number:str, file_url:str, status:\"PENDING\"}; plus azure sibling keys",
+   "c": "exact",
+   "an": "admin any; influencer only own",
+   "af": "Roles Super Admin/Admin/Platform Admin, or an INFLUENCER on their own influencer id (_admin_or_self)."
+  },
+  "PATCH /api/v1/admin/influencers/{influencer_id}/documents/verify": {
+   "o": "envelope {code,status,message,data}; data:{doc_type:\"aadhaar\"|\"pan\", status:\"VERIFIED\", verified_by:str, verified_at:datetime}",
+   "c": "exact"
+  },
+  "DELETE /api/v1/admin/influencers/{influencer_id}/documents/{doc_type}": {
+   "o": "envelope {code,status,message,data}; data:{doc_type:\"aadhaar\"|\"pan\", deleted_by:str, deleted_at:datetime}",
+   "c": "exact",
+   "an": "admin any; influencer only own",
+   "af": "Roles Super Admin/Admin/Platform Admin, or an INFLUENCER on their own influencer id (_admin_or_self)."
+  },
+  "POST /api/v1/admin/influencers/{influencer_id}/bank-accounts": {
+   "o": "envelope {code(201),status,message,data}; data:{bank_account_id:str, account_holder_name:str, account_number:str, ifsc:str, bank_name:str, is_primary:bool, status:\"PENDING\"}",
+   "c": "exact"
+  },
+  "PUT /api/v1/admin/influencers/{influencer_id}/bank-accounts/{bank_account_id}": {
+   "o": "envelope {code,status,message,data}; data:{bank_account_id:str, account_holder_name:str, account_number:str, ifsc:str, bank_name:str, is_primary:bool, status:\"PENDING\"}",
+   "c": "exact"
+  },
+  "PATCH /api/v1/admin/influencers/{influencer_id}/bank-accounts/{bank_account_id}/verify": {
+   "o": "envelope {code,status,message,data}; data:{bank_account_id:str, status:\"VERIFIED\", verified_by:str, verified_at:datetime}",
+   "c": "exact"
+  },
+  "PATCH /api/v1/admin/influencers/{influencer_id}/onboarding/approve": {
+   "o": "envelope {code,status,message,data}; data:{influencer_id:str, onboarding_status:\"APPROVED\", influencer_status:\"Active\", approved_by:str, approved_at:datetime, temporary_password:str}",
+   "c": "exact",
+   "an": "response includes the generated plaintext temporary_password"
+  },
+  "PATCH /api/v1/admin/influencers/{influencer_id}/onboarding/reject": {
+   "o": "envelope {code,status,message,data}; data:{influencer_id:str, onboarding_status:\"REJECTED\", influencer_status:\"rejected\", rejected_by:str, rejected_at:datetime, remarks:str|null}",
+   "c": "exact"
+  },
+  "GET /api/v1/influencer/notifications": {
+   "o": "envelope {code,status,message,data,total}; data:[{notification_id:str, title:str, body:str, reference_type:str, reference_id:str|null, source:str (same as reference_type), created_at:datetime, is_read:bool}]",
+   "c": "exact",
+   "an": "broadcasts plus notifications addressed to caller, after caller's activation time"
+  },
+  "PATCH /api/v1/influencer/notifications/{notification_id}/read": {
+   "o": "envelope {code,status,message,data}; data:{success:true, message?:str (only for COMPLETED ACTIVITY notifications)}",
+   "c": "exact",
+   "an": "any notification id works; marks read for caller only"
+  },
+  "DELETE /api/v1/influencer/notifications/{notification_id}": {
+   "o": "envelope {code,status,message,data}; data:{success:true}",
+   "c": "exact",
+   "an": "only broadcast or caller-addressed notifications, else 404"
+  },
+  "GET /api/v1/influencer/onboarding": {
+   "o": "envelope {code,status,message,data}; data:@OnboardingForm; plus azure sibling keys (@AzureNote)",
+   "c": "exact",
+   "an": "caller's own application"
+  },
+  "GET /api/v1/influencer/onboarding/sub-dealers": {
+   "o": "envelope {code,status,message,data}; data:[{id:str, name:str, dealerCode:str, city:str|null, state:str|null}] (active approved Sub-Dealers, name search)",
+   "c": "exact"
+  },
+  "GET /api/v1/influencer/onboarding/dealers": {
+   "o": "envelope {code,status,message,data}; data:[{id:str, name:str, dealerCode:str, city:str|null, state:str|null}] (active approved Dealers, name search)",
+   "c": "exact"
+  },
+  "PUT /api/v1/influencer/onboarding": {
+   "o": "envelope {code,status,message,data}; data:@OnboardingForm; plus azure sibling keys (@AzureNote)",
+   "c": "exact",
+   "an": "caller's own application"
+  },
+  "POST /api/v1/promotions/validate": {
+   "o": "envelope {code,status,message,data}; data:{promocode_id:int, code:str, discount_type:\"percentage\"|\"flat_amount\", discount_amount:num, payable_amount:num}",
+   "c": "exact",
+   "an": "eligibility checked for caller's user id"
+  },
+  "GET /api/v1/promotions/status/{code}": {
+   "o": "envelope {code,status,message,data}; data:{code:str, is_eligible:bool, reason:str|null, times_used_by_you:int, usage_limit_per_user:int, remaining_redemptions:int, discount_type:str, discount_value:num, max_discount_cap:num|null, min_order_value:num, valid_from:datetime, valid_to:datetime}",
+   "c": "exact",
+   "an": "usage counted for caller only"
+  },
+  "POST /api/v1/promotions/{promocode_id}/apply": {
+   "o": "envelope {code,status,message,data}; data:{usage_id:int, promocode_id:int, code:str, order_id:str|null, discount_amount_applied:num, used_at:datetime}",
+   "c": "exact",
+   "an": "user is always caller; order_id/discount_amount come from body without order check"
+  },
+  "GET /api/v1/promotions": {
+   "o": "envelope {code,status,message,data,total}; data:[@PromoRow]",
+   "c": "exact"
+  },
+  "GET /api/v1/promotions/stats": {
+   "o": "envelope {code,status,message,data}; data:{total:int, active:int, expired:int, inactive:int, draft:int}",
+   "c": "exact"
+  },
+  "GET /api/v1/promotions/{promocode_id}": {
+   "o": "envelope {code,status,message,data}; data:@PromoRow",
+   "c": "exact"
+  },
+  "GET /api/v1/promotions/{promocode_id}/usage": {
+   "o": "envelope {code,status,message,data,total}; data:[{usage_id:int, user_id:str, user_name:str|null, order_id:str|null, discount_amount_applied:num, used_at:datetime}]",
+   "c": "exact"
+  },
+  "POST /api/v1/promotions": {
+   "o": "envelope {code(201),status,message,data}; data:@PromoRow",
+   "c": "exact"
+  },
+  "PUT /api/v1/promotions/{promocode_id}": {
+   "o": "envelope {code,status,message,data}; data:@PromoRow",
+   "c": "exact"
+  },
+  "DELETE /api/v1/promotions/{promocode_id}": {
+   "o": "envelope {code,status,message,data}; data:{message:str}",
+   "c": "exact"
+  }
+ }
+}

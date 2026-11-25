@@ -1,0 +1,473 @@
+{
+ "fix": {
+  "POST /api/v1/loyalty/members [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent. X-User-Id optional, audit only.",
+   "note": "creates a member in the supplied tenant for the given program_id; nothing ties it to the caller"
+  },
+  "GET /api/v1/loyalty/members/{member_id}/history [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "DELETE /api/v1/loyalty/members/{member_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent. X-User-Id optional, audit only.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. X-User-Id only recorded in audit log."
+  },
+  "PUT /api/v1/loyalty/members/{member_id}/status [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "PATCH /api/v1/loyalty/points/product-rules/{rule_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any rule_id in the tenant named by X-Partner-Code (filtered by partner_code)"
+  },
+  "POST /api/v1/loyalty/points/product-rules/{rule_id}/activate [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any rule_id in the tenant named by X-Partner-Code (filtered by partner_code)"
+  },
+  "POST /api/v1/loyalty/points/product-rules/{rule_id}/deactivate [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any rule_id in the tenant named by X-Partner-Code (filtered by partner_code)"
+  },
+  "POST /api/v1/loyalty/points/quote-product-purchase [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Read-only quote."
+  },
+  "POST /api/v1/loyalty/points/earn-product-purchase [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Credits points to that member."
+  },
+  "POST /api/v1/loyalty/points/earn-referral [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Caller chooses the points amount."
+  },
+  "POST /api/v1/loyalty/points/earn-activity [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Caller chooses the points amount."
+  },
+  "POST /api/v1/loyalty/points/bonus [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Caller chooses the points amount."
+  },
+  "POST /api/v1/loyalty/points/adjust [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Manual adjustment with no role check."
+  },
+  "POST /api/v1/loyalty/points/earn-purchase [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "GET /api/v1/loyalty/points/earning-rules [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "rules of the supplied tenant"
+  },
+  "POST /api/v1/loyalty/points/product-rules [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent. X-User-Id optional, audit only.",
+   "note": "creates a rule in the supplied tenant"
+  },
+  "GET /api/v1/loyalty/points/product-rules [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "rules of the supplied tenant"
+  },
+  "GET /api/v1/loyalty/programs [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "programs of the supplied tenant"
+  },
+  "GET /api/v1/loyalty/programs/{program_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "program_id matched with partner_code from the header; any program in that tenant"
+  },
+  "PUT /api/v1/loyalty/programs/{program_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "program_id matched with partner_code from the header; any program in that tenant"
+  },
+  "POST /api/v1/loyalty/programs/{program_id}/activate [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "program_id matched with partner_code from the header; any program in that tenant"
+  },
+  "POST /api/v1/loyalty/programs/{program_id}/end [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "program_id matched with partner_code from the header; any program in that tenant"
+  },
+  "POST /api/v1/loyalty/programs/{program_id}/pause [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "program_id matched with partner_code from the header; any program in that tenant"
+  },
+  "POST /api/v1/loyalty/programs [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "programs of the supplied tenant"
+  },
+  "POST /api/v1/loyalty/redemption/confirm/{redemption_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any redemption_id in the tenant named by X-Partner-Code (filtered by partner_code)"
+  },
+  "POST /api/v1/loyalty/redemption/cancel/{redemption_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any redemption_id in the tenant named by X-Partner-Code (filtered by partner_code)"
+  },
+  "GET /api/v1/loyalty/redemption/history [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "member_id query: any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "GET /api/v1/loyalty/redemption/validate [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "member_id query: any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Read-only preview."
+  },
+  "GET /api/v1/loyalty/redemption/catalog [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "catalog of the supplied tenant for the given program_id"
+  },
+  "POST /api/v1/loyalty/redemption/discount [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Redeems that member's points."
+  },
+  "POST /api/v1/loyalty/redemption/partner/discount [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Redeems that member's points."
+  },
+  "POST /api/v1/loyalty/redemption/product [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check. Redeems that member's points."
+  },
+  "GET /api/v1/loyalty/referral/code/{member_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "POST /api/v1/loyalty/referral/apply [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "referee_member_id and referral code looked up in the supplied tenant; any referee in that tenant"
+  },
+  "GET /api/v1/loyalty/referral/stats/{member_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "GET /api/v1/loyalty/referral/rewards/{member_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "GET /api/v1/loyalty/tiers/{tier_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "tier_id matched with partner_code from the header; any tier in that tenant"
+  },
+  "PATCH /api/v1/loyalty/tiers/{tier_id} [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent. X-User-Id optional, audit only.",
+   "note": "tier_id matched with partner_code from the header; any tier in that tenant"
+  },
+  "GET /api/v1/loyalty/tiers/{tier_id}/benefits [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "tier looked up by tier_id only (no partner_code filter), inside the tenant DB chosen by the header"
+  },
+  "GET /api/v1/loyalty/tiers/members/{member_id}/upgrade-progress [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "any member_id in the tenant named by X-Partner-Code works (queries filter member_id and partner_code); no caller-to-member check."
+  },
+  "POST /api/v1/loyalty/tiers/recalculate [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "recalculates every member's tier in the supplied tenant (optional program_id)"
+  },
+  "POST /api/v1/loyalty/tiers [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent. X-User-Id optional, audit only.",
+   "note": "creates a tier under a program in the supplied tenant"
+  },
+  "GET /api/v1/loyalty/tiers [loyalty]": {
+   "access": "No login: no JWT or role check (path not in CONTRACT_ROLE_POLICIES). Required X-Partner-Code header (422 if missing, no default) picks the tenant DB and is trusted as sent.",
+   "note": "lists tiers of the supplied tenant"
+  },
+  "GET /api/v1/loyalty/rewards/catalog [loyalty]": {
+   "access": "Any valid Bearer JWT (HS256 with AUTH_JWT_SECRET; sub/user_id = caller id; no role check; not in CONTRACT_ROLE_POLICIES). Required X-Tenant-Id header (400 if missing) picks the tenant.",
+   "note": "catalog of the tenant, for the caller's own member (resolved from JWT sub)"
+  },
+  "GET /api/v1/orders/invoices/list": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Scoped by _scope_query to caller's org (PARTNER partner_id; DEALER/SUB_DEALER received or issued; RETAILER/FARMER/FPO own; INFLUENCER own or placed). PLATFORM sees all."
+  },
+  "GET /api/v1/orders/invoices/export": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Same _scope_query as the list: caller's own org invoices only; PLATFORM sees all."
+  },
+  "GET /api/v1/orders/invoices/analytics/export": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Issuer-side scope: invoices the caller's org raised (INFLUENCER by attributed orders); PLATFORM all; FARMER/FPO get nothing. dealer_id only narrows."
+  },
+  "GET /api/v1/orders/invoices/{invoice_id}/export": {
+   "access": "Any logged-in active user (get_current_user); no role guard, but service enforces ownership; others get 403.",
+   "note": "Buyer (dealer_id and requester_type match), issuer (partner_id and parent_type match) or the INFLUENCER who placed the order. PLATFORM users get 403."
+  },
+  "POST /api/v1/orders/influencer/{farmer_id}/checkout/confirm": {
+   "access": "INFLUENCER org type only (_require_influencer; else 403); also needs the farmer's verified consent OTP.",
+   "note": "farmer_id need only be a real farmer: the influencer-to-farmer link check is a TODO. Consent is consumed once."
+  },
+  "POST /api/v1/orders/influencer/{order_id}/cancel/confirm": {
+   "access": "INFLUENCER org type only (_require_influencer; else 403); also needs the farmer's verified cancel-consent OTP.",
+   "note": "order's ordered_by must equal the caller's user id (else 403); order must be buyer-cancellable."
+  },
+  "GET /api/v1/orders/order-summary": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Counts scoped by _scope_conditions to caller's org (FARMER/INFLUENCER/FPO by own user_id); PLATFORM sees all orders."
+  },
+  "GET /api/v1/orders/cancellation-reasons": {
+   "access": "Any logged-in active user (get_current_user as route dependency); static list.",
+   "note": "Static list, no ownership."
+  },
+  "GET /api/v1/orders/audit-logs": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Only audit rows of orders from list_order_ids for caller's org (FARMER/FPO by own user_id); PLATFORM sees all."
+  },
+  "GET /api/v1/orders/partner/{partner_id}/analytics": {
+   "access": "Any logged-in active user (get_current_user as route dependency); no role or org check.",
+   "note": "any partner_id works: orders with parent_type PARTNER and that partner_id, no check it is the caller's org"
+  },
+  "GET /api/v1/orders/dealer/{dealer_id}/analytics": {
+   "access": "Any logged-in active user (get_current_user as route dependency); no role or org check.",
+   "note": "any dealer_id works: no check it is the caller's org or in the caller's network"
+  },
+  "GET /api/v1/orders/analytics/export": {
+   "access": "Any logged-in active user (get_current_user as route dependency); no role guard.",
+   "note": "Scope via _order_scope_conditions: caller's own orders by org type, INFLUENCER attributed orders, PLATFORM all; dealer_id only narrows; unknown types get nothing."
+  },
+  "POST /api/v1/orders/b2c/checkout": {
+   "access": "FARMER or INFLUENCER org type only (else 403).",
+   "note": "Order placed for the caller's own user id; no ordered_by or consent, so no influencer commission on own purchase."
+  },
+  "GET /api/v1/orders/my-products": {
+   "access": "PARTNER, DEALER, SUB_DEALER or RETAILER org type only (inline APPROVER_TYPES check; else 403).",
+   "note": "entity_id query defaults to caller org_id; any entity_id accepted, no ownership check."
+  },
+  "GET /api/v1/orders/list-orders": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Scoped by caller org (buyer or seller side; FARMER/FPO/INFLUENCER by own user_id); PLATFORM sees all. dealer_id only narrows."
+  },
+  "GET /api/v1/orders/order-history": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Scoped by caller org (buyer or seller side; FARMER/FPO/INFLUENCER by own user_id); PLATFORM sees all. dealer_id only narrows. Completed orders only."
+  },
+  "GET /api/v1/orders/retailer-parent-orders": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Filters parent_type RETAILER and partner_id = caller's org_id whatever the caller's org type; empty for non-retailers."
+  },
+  "GET /api/v1/orders/export": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "Same org scoping as list-orders (FARMER/FPO/INFLUENCER by own user_id); PLATFORM sees all."
+  },
+  "GET /api/v1/partner/products/bulk-upload/template": {
+   "access": "PARTNER org type only (_require_partner; org_id must be set, else 403). Any role within that org.",
+   "note": "static template, no data"
+  },
+  "GET /api/v1/partner/products/export": {
+   "access": "PARTNER org type only (_require_partner; org_id must be set, else 403). Any role within that org.",
+   "note": "exports only the caller partner's own products (service built with caller org_id)"
+  },
+  "DELETE /api/v1/partner/products/{sku_id}": {
+   "access": "PARTNER org type only (_require_partner; org_id must be set, else 403). Any role within that org.",
+   "note": "sku_id must be one of the caller partner's own products (_get_own), else 404"
+  },
+  "GET /api/v1/partners/bulk-upload/template": {
+   "access": "Any logged-in active user (get_current_user as route dependency); static template.",
+   "note": "static template, no data"
+  },
+  "GET /api/v1/partners/{partner_id}": {
+   "access": "Any logged-in active user (get_current_user); include_deleted=true needs role Super Admin, Platform Admin or Admin.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "GET /api/v1/partners/{partner_id}/profile": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "any partner_id works; if caller is a PARTNER employee (role not R002) and partner_id is its own org, returns the caller's own user record instead"
+  },
+  "GET /api/v1/partners/{partner_id}/product-stats": {
+   "access": "Any logged-in active user (get_current_user as route dependency); no role or org check.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "GET /api/v1/partners/{partner_id}/top-influencers": {
+   "access": "Any logged-in active user (get_current_user as route dependency); no role or org check.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "GET /api/v1/partners/{partner_id}/promocode-performance": {
+   "access": "Any logged-in active user (get_current_user as route dependency); no role or org check.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "GET /api/v1/partners/{partner_id}/csat": {
+   "access": "Any logged-in active user (get_current_user as route dependency); no role or org check.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "GET /api/v1/partners/{partner_id}/top-influencers/export": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "GET /api/v1/partners/{partner_id}/dashboard": {
+   "access": "Any logged-in active user (get_current_user); include_deleted=true needs role Super Admin, Platform Admin or Admin.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "GET /api/v1/partners/{partner_id}/documents": {
+   "access": "Any logged-in active user (get_current_user); include_deleted=true needs role Super Admin, Platform Admin or Admin.",
+   "note": "any partner_id works, no check it is the caller's org"
+  },
+  "DELETE /api/v1/partners/{partner_id}": {
+   "access": "Roles Super Admin, Admin, Platform Admin or Partner Admin (RoleChecker ADMIN_AND_SUPER).",
+   "note": "any partner_id works, even for a Partner Admin of another partner; 409 if linked dealers remain; soft delete"
+  },
+  "GET /api/v1/partners/export": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "exports all partners platform-wide, no scoping"
+  },
+  "GET /api/v1/partners/stats": {
+   "access": "Any logged-in active user (get_current_user); no role guard.",
+   "note": "platform-wide counts, no scoping"
+  },
+  "POST /api/v1/products/qr/generate": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer, Sub Dealer, Sub-Dealer Admin, Retailer, Retailer Admin, Employee, TSM, ASM, ZM, Sales Officer (PARTNER_AND_ADMIN_ROLES).",
+   "note": "sku_ids may be any product; tenant is the product's own partner, never checked against the caller's partner or org"
+  },
+  "POST /api/v1/products/qr/activate": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer, Sub Dealer, Sub-Dealer Admin, Retailer, Retailer Admin, Employee, TSM, ASM, ZM, Sales Officer (PARTNER_AND_ADMIN_ROLES).",
+   "note": "tenant from payload.partner_code, else the QR value, else caller's partner; not checked against caller"
+  },
+  "GET /api/v1/products/qr/{qr_code}/journey": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer, Sub Dealer, Sub-Dealer Admin, Retailer, Retailer Admin, Employee, TSM, ASM, ZM, Sales Officer (PARTNER_AND_ADMIN_ROLES).",
+   "note": "tenant from partner_code query, else the QR value, else caller's partner; not checked against caller"
+  },
+  "GET /api/v1/products/qr/{qr_code}/download": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer, Sub Dealer, Sub-Dealer Admin, Retailer, Retailer Admin, Employee, TSM, ASM, ZM, Sales Officer (PARTNER_AND_ADMIN_ROLES) plus Farmer/FARMER and Fpo/FPO (QR_VERIFY_ROLES).",
+   "note": "tenant from partner_code query, else QR value, else caller's partner; not checked against caller"
+  },
+  "GET /api/v1/products/qr/{qr_code}/scan-history": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer, Sub Dealer, Sub-Dealer Admin, Retailer, Retailer Admin, Employee, TSM, ASM, ZM, Sales Officer (PARTNER_AND_ADMIN_ROLES).",
+   "note": "tenant from partner_code query, else QR value, else caller's partner; not checked against caller"
+  },
+  "GET /api/v1/products/qr/counterfeit-reports": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin, Partner, Dealer, Dealer Admin, Sub-Dealer, Sub Dealer, Sub-Dealer Admin, Retailer, Retailer Admin, Employee, TSM, ASM, ZM, Sales Officer (PARTNER_AND_ADMIN_ROLES) plus Farmer/FARMER and Fpo/FPO (QR_VERIFY_ROLES).",
+   "note": "partner_code query is required and trusted; any partner tenant's reports can be listed"
+  },
+  "DELETE /api/v1/products/{sku_id}": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Sub-Dealer Admin, Sub-Dealer, Sub Dealer (ADMIN_ROLES).",
+   "note": "any sku_id works: no owner check, so a Sub-Dealer role can delete any product"
+  },
+  "POST /api/v1/products/upload-image": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Sub-Dealer Admin, Sub-Dealer, Sub Dealer (ADMIN_ROLES).",
+   "note": ""
+  },
+  "POST /api/v1/products/upload-document": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Partner Admin, TSM, ASM, Dealer, Dealer Admin (DOCUMENT_UPLOAD_ROLES).",
+   "note": ""
+  },
+  "DELETE /api/v1/brands/{brand_id}": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Sub-Dealer Admin, Sub-Dealer, Sub Dealer (ADMIN_ROLES).",
+   "note": "any brand_id works: shared catalog, no owner check"
+  },
+  "DELETE /api/v1/uoms/{uom_id}": {
+   "access": "Roles Super Admin, Platform Admin, Admin, Sub-Dealer Admin, Sub-Dealer, Sub Dealer (ADMIN_ROLES).",
+   "note": "any uom_id works: shared catalog, no owner check"
+  },
+  "DELETE /api/v1/products/for-partner/{partner_id}/{sku_id}": {
+   "access": "Roles Super Admin, Platform Admin, Admin (SUPER_ADMIN_ROLES).",
+   "note": "partner_id must exist (400 otherwise); sku_id must be one of that partner's products"
+  },
+  "DELETE /api/v1/products/non-partner/{sku_id}": {
+   "access": "Roles Super Admin, Platform Admin, Admin (SUPER_ADMIN_ROLES).",
+   "note": "sku_id must be a dealer's non-partner product (404 otherwise); any dealer"
+  },
+  "GET /api/v1/products/admin-catalog/stats": {
+   "access": "Roles Super Admin, Platform Admin, Admin (SUPER_ADMIN_ROLES).",
+   "note": "across all partner and dealer products; optional parent_id narrows"
+  },
+  "POST /api/v1/qr-codes/alerts/{alert_id}/acknowledge [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "alert_id must belong to a QR of the supplied tenant; acknowledged_by query is required free text, not verified"
+  },
+  "POST /api/v1/qr-codes/alerts/{alert_id}/resolve [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "alert_id must belong to a QR of the supplied tenant; resolution_notes optional free text"
+  },
+  "GET /api/v1/qr-codes/alerts [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/alerts/statistics [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/alerts/suspicious-scans [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/alerts/critical [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/summary [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/scans [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/geographic [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/fake-reports [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "data limited to the supplied partner_code tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/product-journey/{qr_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "id looked up within the supplied partner_code tenant; any id in that tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/batch-report/{batch_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "id looked up within the supplied partner_code tenant; any id in that tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/product-scan-history/{product_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "id looked up within the supplied partner_code tenant; any id in that tenant"
+  },
+  "GET /api/v1/qr-codes/analytics/product-qr-list/{product_id} [qr]": {
+   "access": "No login: QR service has no auth middleware or Depends (middleware only rate-limits a few POST verify/scan paths). Required partner_code query parameter (422 if missing; not the X-Partner-Code header) selects the tenant DB and is trusted.",
+   "note": "id looked up within the supplied partner_code tenant; any id in that tenant"
+  },
+  "POST /api/v1/public/scan/{qr_value} [qr]": {
+   "access": "No login: public consumer-portal route, no auth or middleware check. Required partner_code query parameter (422 if missing) selects the tenant DB and is trusted.",
+   "note": "writes a scan record for any qr_value in the supplied tenant; scanner identity fields are caller-supplied, default ANONYMOUS"
+  },
+  "GET /api/v1/public/manufacturer/{qr_value} [qr]": {
+   "access": "No login: public consumer-portal route, no auth or middleware check. Required partner_code query parameter (422 if missing) selects the tenant DB and is trusted.",
+   "note": "qr_value looked up within the supplied tenant; any QR value there"
+  },
+  "GET /api/v1/public/verify/{qr_value} [qr]": {
+   "access": "No login: public consumer-portal route, no auth or middleware check. Required partner_code query parameter (422 if missing) selects the tenant DB and is trusted.",
+   "note": "qr_value looked up within the supplied tenant; any QR value there"
+  },
+  "GET /api/v1/public/scan-history/{qr_value} [qr]": {
+   "access": "No login: public consumer-portal route, no auth or middleware check. Required partner_code query parameter (422 if missing) selects the tenant DB and is trusted.",
+   "note": "qr_value looked up within the supplied tenant; any QR value there"
+  }
+ },
+ "ok": [
+  "GET / [loyalty]",
+  "GET /api/v1/loyalty/rewards/activity-ledger [loyalty]",
+  "GET /api/v1/loyalty/rewards/redemptions [loyalty]",
+  "GET /api/v1/loyalty/rewards/summary [loyalty]",
+  "GET /api/v1/loyalty/rewards/transactions [loyalty]",
+  "GET /api/v1/orders/get-order/{order_id}",
+  "GET /api/v1/orders/invoices/{invoice_id}",
+  "GET /api/v1/orders/tracking/{order_id}",
+  "GET /api/v1/partners/dashboard-overview",
+  "GET /api/v1/partners/lookup",
+  "GET /api/v1/products/dashboard",
+  "GET /api/v1/products/filter-options",
+  "GET /api/v1/products/mobile/nearest-retailers-haversine",
+  "GET /api/v1/products/mobile/{sku_id}",
+  "GET /api/v1/products/public/{sku_id}",
+  "GET /api/v1/products/qr/counterfeit-reports/{report_id}",
+  "GET /api/v1/products/qr/product/{sku_id}/scan-history",
+  "GET /health [loyalty]",
+  "PATCH /api/v1/products/qr/counterfeit-reports/{report_id}",
+  "POST /api/v1/loyalty/rewards/catalog/{item_id}/redeem [loyalty]",
+  "POST /api/v1/loyalty/rewards/redeem [loyalty]",
+  "POST /api/v1/loyalty/rewards/redemptions/{redemption_id}/cancel [loyalty]",
+  "POST /api/v1/orders/consent/cancel/{order_id}/verify",
+  "POST /api/v1/orders/consent/{farmer_id}/verify",
+  "POST /api/v1/orders/reorder/{order_id}",
+  "POST /api/v1/products/by-type",
+  "POST /api/v1/products/qr/packaging/box"
+ ]
+}

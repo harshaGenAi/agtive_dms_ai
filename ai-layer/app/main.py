@@ -1,0 +1,220 @@
+"""AI chat service: read-only Q&A over the Agtive backend, using GET endpoints as tools.
+
+Run: uvicorn app.main:app --port 8019
+"""
+from __future__ import annotations
+
+import json
+import logging
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import anthropic
+import httpx
+from dotenv import dotenv_values
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from tools import tools_for
+
+from .chat import ChatEngine
+from .config import settings
+from .llm import create_llm
+from .observability import Tracing
+from .session import UserContext, build_context
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+MAX_HISTORY_TURNS = 5
+_sessions: dict[str, dict] = {}  # in memory: session_id -> {"user_id", "turns"}; lost on restart
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.http = httpx.AsyncClient(timeout=settings.REQUEST_TIMEOUT_SECONDS)
+    app.state.tracing = Tracing().start()
+    yield
+    app.state.tracing.stop()
+    await app.state.http.aclose()
+
+
+app = FastAPI(title="Agtive AI Chat (read-only)", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
+    allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"],
+)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    session_id: str | None = None
+
+
+_LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
+def _dev_token(request: Request) -> str | None:
+    """Local-testing shortcut: DEV_BEARER_TOKEN from .env, re-read on every call so the
+    token can be refreshed without a restart. Used only when the request sends no
+    Authorization header AND comes from this machine; a real header always wins."""
+    if not request.client or request.client.host not in _LOCAL_HOSTS:
+        return None
+    value = (dotenv_values(".env").get("DEV_BEARER_TOKEN") or settings.DEV_BEARER_TOKEN or "").strip()
+    return value.removeprefix("Bearer ").strip() or None
+
+
+async def current_context(request: Request, authorization: str | None = Header(default=None)) -> UserContext:
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+    elif not authorization and (dev := _dev_token(request)):
+        token = dev
+    else:
+        raise HTTPException(401, "Missing bearer token")
+    try:
+        return await build_context(token, app.state.http)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code in (401, 403):
+            raise HTTPException(401, "Invalid or expired token") from None
+        raise HTTPException(502, "Backend error while loading your profile") from None
+    except httpx.HTTPError:
+        raise HTTPException(502, "Backend could not be reached") from None
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+    password: str = Field(..., min_length=1, max_length=200)
+
+
+@app.post("/auth/login")
+async def login(req: LoginRequest):
+    """Sign-in for the bundled web UI. Forwards the credentials to the backend's own
+    /auth/login (BACKEND_BASE_URL) and returns only what the UI needs. The password is
+    never logged or stored here."""
+    try:
+        r = await app.state.http.post(
+            f"{settings.base_url}/auth/login", json={"email": req.email, "password": req.password})
+    except httpx.HTTPError:
+        raise HTTPException(502, "Backend could not be reached") from None
+    try:
+        body = r.json()
+    except ValueError:
+        raise HTTPException(502, f"Backend returned an error ({r.status_code})") from None
+    data = body.get("data") or {}
+    if r.status_code >= 400 or not data.get("access_token"):
+        if data.get("mfa_token") or data.get("requires_2fa"):
+            raise HTTPException(400, "This account uses 2FA, which this sign-in doesn't support yet.")
+        msg = body.get("message") or f"Sign-in failed ({r.status_code})"
+        raise HTTPException(401 if r.status_code in (400, 401, 403) else 502, msg)
+    return {k: data.get(k) for k in ("access_token", "username", "email", "role", "org_type", "org_id")}
+
+
+@app.get("/", include_in_schema=False)
+async def ui():
+    """The React app if it has been built (`npm run build` in frontend/), else the bundled basic page."""
+    built = FRONTEND_DIST / "index.html"
+    return FileResponse(built if built.exists() else Path(__file__).parent / "static" / "index.html")
+
+
+if (FRONTEND_DIST / "assets").is_dir():  # hashed JS/CSS from the Vite build
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+
+@app.get("/health")
+async def health():
+    return {"service": "ai-chat", "status": "ok"}
+
+
+@app.get("/tools")
+async def my_tools(ctx: UserContext = Depends(current_context)):
+    """What this user can ask about (tool names only)."""
+    tools = tools_for(ctx.org_type, ctx.allowed_modules, ctx.role)
+    return {"org_type": ctx.org_type, "tools": [{"name": t.name, "module": (t.metadata or {}).get("module")} for t in tools]}
+
+
+def llm_error(e: Exception, ctx: UserContext) -> tuple[int, str]:
+    """(HTTP status, user-facing message) for a failure while answering. Logs the cause."""
+    if isinstance(e, anthropic.RateLimitError):
+        logger.warning("llm_rate_limited")
+        return 429, "The assistant is busy right now. Please try again in a moment."
+    if isinstance(e, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+        logger.error("llm_auth_failed")
+        return 503, "The assistant is not configured correctly. Please contact support."
+    if isinstance(e, (anthropic.APITimeoutError, anthropic.APIConnectionError)):
+        logger.warning("llm_unreachable")
+        return 502, "The assistant could not be reached. Please try again."
+    if isinstance(e, anthropic.APIStatusError):  # overloaded, 5xx, bad request
+        logger.error("llm_api_error", extra={"status": e.status_code})
+        return 502, "The assistant had a problem answering. Please try again."
+    logger.exception("chat_failed", extra={"user_id": ctx.user_id}, exc_info=e)
+    return 500, "Something went wrong while answering. Please try again."
+
+
+def open_session(req: ChatRequest, ctx: UserContext) -> tuple[str, dict]:
+    if not settings.ANTHROPIC_API_KEY:
+        raise HTTPException(503, "ANTHROPIC_API_KEY is not configured")
+    sid = req.session_id or str(uuid.uuid4())
+    sess = _sessions.setdefault(sid, {"user_id": ctx.user_id, "turns": []})
+    if sess["user_id"] != ctx.user_id:
+        raise HTTPException(403, "This session belongs to another user")
+    return sid, sess
+
+
+def remember(sess: dict, question: str, answer: str) -> None:
+    sess["turns"] += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+    sess["turns"] = sess["turns"][-2 * MAX_HISTORY_TURNS:]
+
+
+@app.post("/chat")
+async def chat(req: ChatRequest, ctx: UserContext = Depends(current_context)):
+    sid, sess = open_session(req, ctx)
+    engine = ChatEngine(create_llm(), app.state.http, app.state.tracing)
+    try:
+        result = await engine.answer(ctx, sess["turns"], req.message, session_id=sid)
+    except Exception as e:
+        status, message = llm_error(e, ctx)
+        raise HTTPException(status, message) from None
+    remember(sess, req.message, result["answer"])
+    return {"session_id": sid, **result}
+
+
+def sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+
+
+@app.post("/chat/stream")
+async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_context)):
+    """Same as /chat, but sent as Server-Sent Events while the model writes.
+
+    Events: `session` (session_id, first), `token` ({text}), `tool` ({name}: drop the text shown so far,
+    the model is calling a tool), `done` (the final {answer, followups, sources, tool_calls}), `followups`
+    ({questions}: up to 3 suggested next questions, right after `done`), or `error`
+    ({status, detail}) if it fails after the stream has started.
+    """
+    sid, sess = open_session(req, ctx)  # auth / session errors are still plain HTTP errors
+    engine = ChatEngine(create_llm(), app.state.http, app.state.tracing)
+
+    async def events():
+        yield sse("session", {"session_id": sid})
+        try:
+            async for ev in engine.stream(ctx, sess["turns"], req.message, session_id=sid):
+                if ev["type"] == "done":
+                    remember(sess, req.message, ev["result"]["answer"])
+                    yield sse("done", {"session_id": sid, **ev["result"]})
+                    yield sse("followups", {"questions": ev["result"]["followups"]})
+                elif ev["type"] == "token":
+                    yield sse("token", {"text": ev["text"]})
+                else:
+                    yield sse("tool", {"name": ev["name"]})
+        except Exception as e:
+            status, message = llm_error(e, ctx)
+            yield sse("error", {"status": status, "detail": message})
+
+    # no-cache + X-Accel-Buffering keep proxies (nginx) from holding the stream back
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

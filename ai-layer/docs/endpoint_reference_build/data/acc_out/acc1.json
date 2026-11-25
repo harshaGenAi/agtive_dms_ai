@@ -1,0 +1,362 @@
+{
+ "fix": {
+  "GET /api/v1/{service}/{path:path}": {
+   "access": "No login at the gateway: forwards method, query, body and all headers (incl. Authorization) to the target microservice, which enforces its own rules. Unknown service gives 404; maintenance mode gives 503 except Super Admin token.",
+   "note": "Auth and ownership are decided by the downstream service, not the gateway."
+  },
+  "POST /api/v1/{service}/{path:path}": {
+   "access": "No login at the gateway: forwards method, query, body and all headers (incl. Authorization) to the target microservice, which enforces its own rules. Unknown service gives 404; maintenance mode gives 503 except Super Admin token.",
+   "note": "Auth and ownership are decided by the downstream service, not the gateway."
+  },
+  "PUT /api/v1/{service}/{path:path}": {
+   "access": "No login at the gateway: forwards method, query, body and all headers (incl. Authorization) to the target microservice, which enforces its own rules. Unknown service gives 404; maintenance mode gives 503 except Super Admin token.",
+   "note": "Auth and ownership are decided by the downstream service, not the gateway."
+  },
+  "PATCH /api/v1/{service}/{path:path}": {
+   "access": "No login at the gateway: forwards method, query, body and all headers (incl. Authorization) to the target microservice, which enforces its own rules. Unknown service gives 404; maintenance mode gives 503 except Super Admin token.",
+   "note": "Auth and ownership are decided by the downstream service, not the gateway."
+  },
+  "DELETE /api/v1/{service}/{path:path}": {
+   "access": "No login at the gateway: forwards method, query, body and all headers (incl. Authorization) to the target microservice, which enforces its own rules. Unknown service gives 404; maintenance mode gives 503 except Super Admin token.",
+   "note": "Auth and ownership are decided by the downstream service, not the gateway."
+  },
+  "HEAD /api/v1/{service}/{path:path}": {
+   "access": "No login at the gateway: forwards method, query, body and all headers (incl. Authorization) to the target microservice, which enforces its own rules. Unknown service gives 404; maintenance mode gives 503 except Super Admin token.",
+   "note": "Auth and ownership are decided by the downstream service, not the gateway."
+  },
+  "OPTIONS /api/v1/{service}/{path:path}": {
+   "access": "No login at the gateway: forwards method, query, body and all headers (incl. Authorization) to the target microservice, which enforces its own rules. Unknown service gives 404; maintenance mode gives 503 except Super Admin token.",
+   "note": "Auth and ownership are decided by the downstream service, not the gateway."
+  },
+  "GET /q": {
+   "access": "Public, no login. Gateway forwards to the QR service /q; needs ?d signed payload (400 if missing or unreadable). Pure decode, no scan recorded.",
+   "note": "No ownership; signatureValid in response says whether payload was tampered."
+  },
+  "GET /api/v1/activities/dealer/my-activities/export": {
+   "access": "Org types DEALER, SUB_DEALER, RETAILER, FARMER, INFLUENCER, FPO (any role); PARTNER and PLATFORM get 403.",
+   "note": "Own data only: dealer_id=org_id (dealer tiers) or caller user_id (farmer/FPO/influencer). Influencer sees every approved activity."
+  },
+  "GET /api/v1/activities/export": {
+   "access": "Org type PARTNER with an org_id (any role); other org types get 403.",
+   "note": "Scoped to caller's own partner_id; other partners' activities never returned."
+  },
+  "GET /api/v1/activities/{activity_id}/qr-code": {
+   "access": "Org type PARTNER with an org_id (any role); other org types get 403.",
+   "note": "Own partner's activities only (404 otherwise); QR check-in must be enabled."
+  },
+  "DELETE /api/v1/activities/{activity_id}": {
+   "access": "Org type PARTNER with an org_id (any role); other org types get 403. Draft or Planned activities only.",
+   "note": "Own partner's activities only (404 otherwise)."
+  },
+  "PUT /api/v1/activities/types/{type_id}": {
+   "access": "Org type PARTNER with org_id AND role Partner Admin, Admin, Platform Admin or Super Admin.",
+   "note": "Activity types are global; any type_id works and the change affects all partners."
+  },
+  "DELETE /api/v1/activities/types/{type_id}": {
+   "access": "Org type PARTNER with org_id AND role Partner Admin, Admin, Platform Admin or Super Admin.",
+   "note": "Activity types are global; any type_id works (soft delete)."
+  },
+  "GET /api/v1/activities/{activity_id}/media/{media_id}/download": {
+   "access": "Any logged-in user (get_current_user via _media_read_svc, no org check); PARTNER sees only own partner's activities.",
+   "note": "PARTNER scoped to own partner; every other org type unscoped, any activity and media id works."
+  },
+  "GET /api/v1/activities/{activity_id}/media/{media_id}/file": {
+   "access": "Any logged-in user (get_current_user via _media_read_svc, no org check); PARTNER sees only own partner's activities.",
+   "note": "PARTNER scoped to own partner; every other org type unscoped, any activity and media id works."
+  },
+  "POST /api/v1/content/{content_id}/comments": {
+   "access": "Any logged-in user.",
+   "note": "Comment stored under caller's user_id; content must exist (404); parent comment must belong to same content."
+  },
+  "GET /api/v1/content/{content_id}": {
+   "access": "Public (login optional). Super Admin sees any status in full; Partner Admin sees own items in full; everyone else (Platform Admin, anonymous too) only PUBLISHED, active, audience-matching items.",
+   "note": "Not any id: others get 404 unless PUBLISHED and untargeted or targeted at caller's org_type; anonymous never matches targeted items."
+  },
+  "DELETE /api/v1/content/{content_id}": {
+   "access": "Roles Super Admin, Platform Admin, Partner Admin (Platform Admin passes via role mapping; plain Admin does not).",
+   "note": "Partner Admin: only own items still in CREATED status (403 otherwise). Super/Platform Admin: any item."
+  },
+  "POST /api/v1/content/upload-image": {
+   "access": "Roles Super Admin, Platform Admin, Partner Admin (Platform Admin passes via role mapping; plain Admin does not).",
+   "note": "With content_id, Partner Admin may attach only to own CREATED items; without content_id it only uploads a file, no ownership check."
+  },
+  "POST /api/v1/content/upload-video": {
+   "access": "Roles Super Admin, Platform Admin, Partner Admin (Platform Admin passes via role mapping; plain Admin does not).",
+   "note": "With content_id, Partner Admin may attach only to own CREATED items; without content_id it only uploads a file, no ownership check."
+  },
+  "POST /api/v1/content/upload-document": {
+   "access": "Roles Super Admin, Platform Admin, Partner Admin (Platform Admin passes via role mapping; plain Admin does not).",
+   "note": "With content_id, Partner Admin may attach only to own CREATED items; without content_id it only uploads a file, no ownership check."
+  },
+  "GET /api/v1/content": {
+   "access": "Public (login optional). Super Admin: all rows in full; Partner Admin: only own rows in full; everyone else incl. Platform Admin and anonymous: PUBLISHED+active only, filtered by audience segment.",
+   "note": "status_id filter honored only for Super Admin and Partner Admin; Partner Admin never sees others' content."
+  },
+  "DELETE /api/v1/admin/territory/{territory_id}": {
+   "access": "Roles Admin, Partner Admin, Platform Admin, Super Admin.",
+   "note": "Partner caller sees only its own partner's territories (404 for others); platform roles any. Unassigns dealers on delete."
+  },
+  "GET /api/v1/content/faqs/{faq_id}": {
+   "access": "Public (login optional). Super Admin sees any FAQ; Partner Admin sees own FAQs in any status; everyone else only PUBLISHED FAQs.",
+   "note": "Not any id: unpublished FAQs return 404 except for Super Admin or the owning Partner Admin."
+  },
+  "POST /api/v1/auth/2fa/enable": {
+   "access": "Any logged-in user.",
+   "note": "Changes only the caller's own 2FA flag."
+  },
+  "POST /api/v1/auth/2fa/disable": {
+   "access": "Any logged-in user.",
+   "note": "Changes only the caller's own 2FA flag."
+  },
+  "POST /api/v1/auth/email-notifications/enable": {
+   "access": "Any logged-in user.",
+   "note": "Changes only the caller's own email-alert flag."
+  },
+  "POST /api/v1/auth/email-notifications/disable": {
+   "access": "Any logged-in user.",
+   "note": "Changes only the caller's own email-alert flag."
+  },
+  "POST /api/v1/auth/logout": {
+   "access": "Any logged-in user.",
+   "note": "Revokes the caller's own sessions (all of them in single-session mode)."
+  },
+  "POST /api/v1/auth/sessions/logout-others": {
+   "access": "Any logged-in user.",
+   "note": "Revokes only the caller's own other sessions."
+  },
+  "POST /api/v1/auth/change-password": {
+   "access": "Any logged-in user.",
+   "note": "Changes only the caller's own password."
+  },
+  "POST /api/v1/auth/verify-password": {
+   "access": "Any logged-in user.",
+   "note": "Checks the caller's own password; 429 after repeated failures."
+  },
+  "GET /api/v1/auth/menu": {
+   "access": "Any logged-in user. No role gate.",
+   "note": "Caller's own menu; role and org_type come from the JWT claims first, DB role as fallback."
+  },
+  "GET /api/v1/auth/debug-menu": {
+   "access": "Any logged-in user. No role check.",
+   "note": "Returns caller's identity plus global lists of all roles and PRT modules; not scoped to caller."
+  },
+  "POST /api/v1/settings/2fa/enable/send-otp": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "POST /api/v1/settings/2fa/enable": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "POST /api/v1/settings/2fa/disable/send-otp": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "POST /api/v1/settings/2fa/disable": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "PATCH /api/v1/settings/2fa/method": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "GET /api/v1/settings/notifications": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "PATCH /api/v1/settings/notifications": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "GET /api/v1/settings/inventory-preferences": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "PATCH /api/v1/settings/inventory-preferences": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "GET /api/v1/settings/language": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "PATCH /api/v1/settings/language": {
+   "access": "Any logged-in user.",
+   "note": "Acts only on the caller's own account (user_id from the token)."
+  },
+  "GET /api/v1/campaigns/analytics/export": {
+   "access": "Org types PLATFORM, PARTNER, DEALER, SUB_DEALER, RETAILER, INFLUENCER (any role); FARMER, FPO and others get 403.",
+   "note": "PLATFORM sees all; PARTNER own; dealer tiers see their parent partner's whole network; INFLUENCER own joined campaigns."
+  },
+  "DELETE /api/v1/campaigns/{campaign_id}": {
+   "access": "Org type PARTNER with an org_id (any role); other org types get 403. Draft campaigns only.",
+   "note": "Own partner's campaigns only (404 otherwise)."
+  },
+  "GET /api/v1/campaigns/{campaign_id}/qr-code": {
+   "access": "Org type PARTNER with an org_id (any role); other org types get 403.",
+   "note": "Own partner's campaigns only (404 otherwise); campaign needs qr_applicable and a generated QR."
+  },
+  "GET /api/v1/campaigns/my/joined/export": {
+   "access": "Org type INFLUENCER only (any role); others get 403.",
+   "note": "Caller's own influencer profile's joined campaigns only; 404 if no influencer profile."
+  },
+  "GET /api/v1/campaigns/admin/influencer-orders": {
+   "access": "Roles Admin, Platform Admin, Super Admin.",
+   "note": "No ownership filter: every influencer's attributed orders; optional influencer_id narrows."
+  },
+  "GET /api/v1/campaigns/admin/analytics/top-influencers": {
+   "access": "Roles Admin, Platform Admin, Super Admin.",
+   "note": "No ownership filter: ranks all influencers by sales."
+  },
+  "GET /api/v1/campaigns/referral-links/{referral_link_id}/qr-code": {
+   "access": "Org type INFLUENCER only (any role); others get 403.",
+   "note": "Own referral links only (filtered by caller's influencer_id); 404 otherwise."
+  },
+  "GET /api/v1/wallet/admin/transactions": {
+   "access": "Roles Admin, Platform Admin, Super Admin.",
+   "note": "No ownership filter: all influencers and partners; optional influencer_id and partner_id narrow."
+  },
+  "POST /api/v1/cart/apply-referral": {
+   "access": "Any logged-in user.",
+   "note": "Applies to the caller's own cart and loyalty balance."
+  },
+  "POST /api/v1/cart/remove-points": {
+   "access": "Any logged-in user.",
+   "note": "Acts on the caller's own cart (user_id from token)."
+  },
+  "POST /api/v1/cart/apply-points": {
+   "access": "Any logged-in user.",
+   "note": "Acts on the caller's own cart and points (user_id, org_id from token)."
+  },
+  "POST /api/v1/cart/apply-loyalty-points": {
+   "access": "Any logged-in user.",
+   "note": "Acts on the caller's own cart and points."
+  },
+  "DELETE /api/v1/cart/remove-loyalty-points": {
+   "access": "Any logged-in user.",
+   "note": "Acts on the caller's own cart."
+  },
+  "GET /api/v1/cart/loyalty-tiers": {
+   "access": "Any logged-in user.",
+   "note": "Returns only the caller's own loyalty memberships."
+  },
+  "DELETE /api/v1/cart/remove-coupon": {
+   "access": "Any logged-in user.",
+   "note": "Acts on the caller's own cart."
+  },
+  "GET /api/v1/cart/coupons": {
+   "access": "Any logged-in user. Default source=LOYALTY lists caller's own coupons. source=LOCAL calls ADMIN_ONLY.has_role, which does not exist on RoleChecker, so it errors (500) for every caller.",
+   "note": "LOYALTY: caller's own coupons only. LOCAL intended for Super Admin, Platform Admin, Admin, Farmer roles but is broken."
+  },
+  "GET /api/v1/audit-logs/export": {
+   "access": "Any logged-in user.",
+   "note": "Super Admin, Platform Admin, Admin see all logs (filters honored); everyone else only their own actions, filter params ignored."
+  },
+  "GET /api/v1/notifications/unread-count": {
+   "access": "Any logged-in user.",
+   "note": "Counts only the caller's own unread notifications (plus influencer broadcasts if INFLUENCER)."
+  },
+  "GET /api/v1/documents/view/{ref}": {
+   "access": "Any logged-in user: Bearer token or document session cookie (get_document_user). Then the file's owner is resolved: platform admin always; dealer/partner/user/campaign/onboarding files need the matching org or network; unclaimed files are platform-admin only.",
+   "note": "Many files (product images, avatars, return evidence, activity photos, product PDFs) have an 'authenticated' owner, open to any logged-in user; others 403."
+  },
+  "HEAD /api/v1/documents/view/{ref}": {
+   "access": "Any logged-in user: Bearer token or document session cookie (get_document_user). Then the file's owner is resolved: platform admin always; dealer/partner/user/campaign/onboarding files need the matching org or network; unclaimed files are platform-admin only.",
+   "note": "Many files (product images, avatars, return evidence, activity photos, product PDFs) have an 'authenticated' owner, open to any logged-in user; others 403."
+  },
+  "GET /api/v1/documents/view": {
+   "access": "Any logged-in user: Bearer token or document session cookie (get_document_user). Then the file's owner is resolved: platform admin always; dealer/partner/user/campaign/onboarding files need the matching org or network; unclaimed files are platform-admin only.",
+   "note": "Many files (product images, avatars, return evidence, activity photos, product PDFs) have an 'authenticated' owner, open to any logged-in user; others 403."
+  },
+  "HEAD /api/v1/documents/view": {
+   "access": "Any logged-in user: Bearer token or document session cookie (get_document_user). Then the file's owner is resolved: platform admin always; dealer/partner/user/campaign/onboarding files need the matching org or network; unclaimed files are platform-admin only.",
+   "note": "Many files (product images, avatars, return evidence, activity photos, product PDFs) have an 'authenticated' owner, open to any logged-in user; others 403."
+  },
+  "GET /api/v1/documents/{document_id}/view": {
+   "access": "Any logged-in user: Bearer token or document session cookie. Product PDFs have an 'authenticated' owner, so any logged-in user passes; only a dealer-owned file blocks others.",
+   "note": "Document id must be a UUID (404 otherwise); platform admin always allowed."
+  },
+  "GET /api/v1/documents/image/{ref}": {
+   "access": "Public, no login. Serves only avatar/logo images, found by an unguessable 12-character reference; anything else is 404.",
+   "note": "No ownership check; SVG and non-image types refused."
+  },
+  "GET /api/v1/credit-notes/{credit_note_id}/export": {
+   "access": "Any logged-in user whose account has an org_id (others get 403), but only the credited requester org or the issuing parent org passes; PLATFORM users get 403.",
+   "note": "Ownership: credit_note.dealer_id+requester_type or partner_id+parent_type must equal caller's org; else 403."
+  },
+  "GET /api/v1/crops": {
+   "access": "Any logged-in user.",
+   "note": "Global crop master data; no org scoping."
+  },
+  "GET /api/v1/crops/categories": {
+   "access": "Any logged-in user.",
+   "note": "Global crop category master data; no org scoping."
+  }
+ },
+ "ok": [
+  "GET /health",
+  "GET /api/v1/activities/next-id",
+  "GET /api/v1/activities/partner/{partner_id}/performance",
+  "GET /api/v1/activities/{activity_id}/media",
+  "GET /api/v1/admin/branding",
+  "GET /api/v1/admin/settings/upload-limit",
+  "GET /api/v1/content/{content_id}/comments",
+  "POST /api/v1/content/{content_id}/engagements/view",
+  "POST /api/v1/content/{content_id}/engagements/download",
+  "POST /api/v1/content/{content_id}/engagements/share",
+  "GET /api/v1/admin/build-version",
+  "GET /api/v1/admin/build-version/latest",
+  "POST /api/v1/admin/build-version",
+  "PUT /api/v1/admin/build-version/{build_version_id}",
+  "GET /api/v1/content/languages",
+  "GET /api/v1/content/segments",
+  "GET /api/v1/content/categories",
+  "GET /api/v1/admin/country",
+  "GET /api/v1/admin/country/{country_id}",
+  "DELETE /api/v1/admin/country/{country_id}",
+  "GET /api/v1/admin/district",
+  "GET /api/v1/admin/district/{district_id}",
+  "DELETE /api/v1/admin/district/{district_id}",
+  "GET /api/v1/content/faq-categories",
+  "GET /api/v1/admin/geography/reference-tree",
+  "GET /api/v1/admin/geography/state-summary",
+  "GET /api/v1/admin/mandal",
+  "GET /api/v1/admin/mandal/{mandal_id}",
+  "DELETE /api/v1/admin/mandal/{mandal_id}",
+  "GET /api/v1/admin/pincode",
+  "GET /api/v1/admin/pincode/{pincode_id}",
+  "DELETE /api/v1/admin/pincode/{pincode_id}",
+  "GET /api/v1/admin/state",
+  "GET /api/v1/admin/state/{state_id}",
+  "DELETE /api/v1/admin/state/{state_id}",
+  "GET /api/v1/admin/village",
+  "GET /api/v1/admin/village/{village_id}",
+  "DELETE /api/v1/admin/village/{village_id}",
+  "GET /api/v1/admin/zone",
+  "GET /api/v1/admin/zone/{zone_id}",
+  "GET /api/v1/legal/{doc_type}",
+  "GET /api/v1/legal/{doc_type}/view",
+  "GET /api/v1/app-config",
+  "POST /api/v1/auth/login",
+  "POST /api/v1/auth/mobile/send-otp",
+  "POST /api/v1/auth/mobile/verify-otp",
+  "POST /api/v1/auth/end-users/{type_name}/signup",
+  "POST /api/v1/auth/login/verify-otp",
+  "POST /api/v1/auth/refresh",
+  "GET /api/v1/auth/sessions",
+  "POST /api/v1/auth/forgot-password",
+  "POST /api/v1/auth/verify-otp",
+  "GET /api/v1/auth/reset-password/validate",
+  "POST /api/v1/auth/reset-password",
+  "GET /api/v1/settings/2fa",
+  "DELETE /api/v1/settings/2fa/trusted-devices/{device_id}",
+  "GET /api/v1/campaigns/public/referral/{referral_code}",
+  "GET /api/v1/cart/influencer/{farmer_id}",
+  "GET /api/v1/cart/retailers/{sku_id}",
+  "POST /api/v1/cart/items",
+  "GET /api/v1/notifications",
+  "PATCH /api/v1/notifications/{source}/{notification_id}/read",
+  "GET /api/v1/crops/{crop_id}",
+  "DELETE /api/v1/crops/{crop_id}"
+ ]
+}

@@ -1,0 +1,247 @@
+[
+{
+"area": "Partner",
+"routes": "GET /partners/{partner_id}/dashboard, /profile, /csat, /top-influencers, /promocode-performance, /product-stats, /documents; GET /partners/{partner_id}",
+"finding": "Any logged-in user can read another partner's data by changing the id (profile is limited for partner staff). The dashboard route now takes the caller and an include_deleted flag, but still does not compare partner_id with the caller's org."
+},
+{
+"area": "Partner",
+"routes": "PATCH /partners/{id}/approve, /reject, /status; PUT /partners/{id}; DELETE /partners/{id}",
+"finding": "Only a role list is checked, so a Partner Admin can act on any partner, not only their own."
+},
+{
+"area": "Dealer",
+"routes": "GET /dealers/{id}, GET /dealers/linkable",
+"finding": "Any logged-in user can fetch any dealer. The detail route returns the dealer's PAN number and bank facilities data. The linkable list returns PAN and mobile."
+},
+{
+"area": "Dealer",
+"routes": "/dealers/{id}/sub-dealer-summary, /network-summary, /performance, /my-catalog*, most approval, catalog and mapping reads",
+"finding": "Any id works for any logged-in user."
+},
+{
+"area": "Dealer",
+"routes": "POST /dealer/approvals/{id}/return, /resubmit",
+"finding": "No role or step check."
+},
+{
+"area": "Dealer",
+"routes": "GET /public/registration/track/{application_id}; GET /brand-requests/rejection-reasons",
+"finding": "The tracking route has no rate limit and returns the applicant's name and approval timeline. The rejection-reasons route has no authentication."
+},
+{
+"area": "Dealer",
+"routes": "GET /dealers/my-catalog-non-partner-products",
+"finding": "The builder reads ceiling_price from a row whose query does not select it, so the route probably errors."
+},
+{
+"area": "Orders",
+"routes": "GET /orders/partner/{partner_id}/analytics, /orders/dealer/{dealer_id}/analytics",
+"finding": "Login only, any id works."
+},
+{
+"area": "Orders",
+"routes": "GET /orders/my-products",
+"finding": "Accepts any entity_id for an approver-type caller."
+},
+{
+"area": "Orders",
+"routes": "GET /orders/retailer-parent-orders",
+"finding": "No org filter, so it returns all retailer-parent orders."
+},
+{
+"area": "Orders",
+"routes": "POST /orders/checkout-order",
+"finding": "The route decorator sits above the partner order analytics handler, so the route runs that handler, with partner_id as a required query parameter."
+},
+{
+"area": "Orders",
+"routes": "POST /orders/consent/{farmer_id}/verify, /orders/consent/cancel/{order_id}/verify",
+"finding": "No login check. Protected only by the farmer's SMS code and an attempt limit."
+},
+{
+"area": "Orders and returns",
+"routes": "/orders/influencer/{farmer_id}/checkout/initiate and the influencer returns routes",
+"finding": "ensure_influencer_farmer_link only checks that the farmer exists (the code has a TODO), so any influencer can act for any farmer id."
+},
+{
+"area": "Returns",
+"routes": "GET /returns/partner/{partner_id}/category-coverage, /returns/dealer/{dealer_id}/category-coverage, GET /returns/products?warehouse_id=",
+"finding": "Login only, any id works. The warehouse id is not checked for ownership."
+},
+{
+"area": "Inventory and warehouse",
+"routes": "turnover routes, warehouse products and batches, GET /warehouses-management/{id}, assignment routes",
+"finding": "Login only or role only, with a caller-supplied id and no ownership check."
+},
+{
+"area": "Activity and campaign",
+"routes": "GET /activities/{activity_id}/media (and its download and file routes)",
+"finding": "Open to any logged-in user. The service gives non-partner callers an unscoped lookup."
+},
+{
+"area": "Activity and campaign",
+"routes": "GET /activities/partner/{partner_id}/performance; GET /campaigns/my/{campaign_id}; GET and POST /partner/influencers/{influencer_id}/tier",
+"finding": "Any id works. The campaign route returns any non-draft campaign. The tier routes do not check that the influencer belongs to the partner."
+},
+{
+"area": "Activity and campaign",
+"routes": "/campaigns/admin/*, /wallet/admin/transactions",
+"finding": "Admin roles only, and they return all partners' data."
+},
+{
+"area": "Users",
+"routes": "GET /users/{id}, GET and POST /users/portal-user, PUT and DELETE /users/{id}, GET /users/roles",
+"finding": "No org or ownership filter."
+},
+{
+"area": "Users",
+"routes": "GET /users/{id}, GET /users/me, PUT /users/{id}",
+"finding": "One agent reported that these serialise the whole User record including the password hash. A second check did not confirm it. It is worth checking directly."
+},
+{
+"area": "Users",
+"routes": "GET /users/audit-logs",
+"finding": "No role gate for any logged-in user. Scoped to the caller's org for non-platform callers."
+},
+{
+"area": "Users",
+"routes": "GET /users/end-users/{type}/{user_id}/activities/{activity_id}",
+"finding": "Accepts any activity id, regardless of the user id or type."
+},
+{
+"area": "Roles",
+"routes": "POST and PUT /admin/roles actions and permissions",
+"finding": "Guarded by RoleIdChecker R001, R002, R003, R008, R308, so Partner Admin, Dealer, Sub-Dealer Admin and Retailer Admin can edit global actions and permissions. Module create and update also require the PLATFORM org."
+},
+{
+"area": "Admin",
+"routes": "POST /admin/legal/publish",
+"finding": "The role list includes FARMER."
+},
+{
+"area": "Admin",
+"routes": "POST /admin/country",
+"finding": "Uses the broader read role list, which includes Partner Admin, while PUT and DELETE use the admin-only list."
+},
+{
+"area": "Admin",
+"routes": "GET, GET latest, POST and PUT /admin/build-version",
+"finding": "No authentication, including the write routes."
+},
+{
+"area": "Admin and content",
+"routes": "GET /admin/geography/reference-tree, /state-summary; GET country, state, district, mandal, village, pincode, zone; GET /content/languages, /segments, /categories, /faq-categories, /content/{id}/comments; content view, download and share",
+"finding": "Public (no login). READ_ROLES is defined in the geography file but never applied."
+},
+{
+"area": "Cart and influencer",
+"routes": "POST, PUT, DELETE and GET /cart/coupons...",
+"finding": "The ADMIN_ONLY role list includes Farmer, so farmers can create, edit and delete coupons."
+},
+{
+"area": "Cart and influencer",
+"routes": "/cart/influencer/{farmer_id}*",
+"finding": "Checks that the caller is an influencer and the farmer exists. No roster check (the code has a TODO)."
+},
+{
+"area": "Cart and influencer",
+"routes": "PATCH /admin/influencers/{id}/onboarding/approve",
+"finding": "Returns the generated temporary password in plain text."
+},
+{
+"area": "Cart and influencer",
+"routes": "PATCH /influencer/notifications/{id}/read",
+"finding": "Accepts any notification id with no ownership check."
+},
+{
+"area": "QR service",
+"routes": "All routes under /qr-codes, /qr and /public (QR application)",
+"finding": "No authentication anywhere, and the gateway forwards without checking a token. Most routes take a required partner_code query parameter, and generate, bulk-generate and packaging take it in the JSON body. Only the /qr/* contract routes use the X-Partner-Code header, falling back to 'default' when it is missing. This covers print jobs, key rotate and revoke, batch recall and approve, blacklist and counterfeit report review. POST /qr/verify/authenticated is not authenticated either. Health and trace-event-types take no tenant."
+},
+{
+"area": "Loyalty service",
+"routes": "Most routes under /api/v1/loyalty and the contract routes",
+"finding": "Most routes trust only the X-Partner-Code header. The contract routes default the partner to dms_partner_001 when it is missing, while the other routes require the header. Only the paths in the role-policy table need a bearer token (for example gl-feed and metrics need an internal or admin role). Rewards redemption list and detail have no ownership filter, and redeem takes the actor id from the body."
+},
+{
+"area": "Documents",
+"routes": "/documents/... (five routes)",
+"finding": "Any logged-in user can call them. A service check then limits the caller to files they may see."
+},
+{
+"area": "Referral",
+"routes": "POST /referral/use-points, /referral/redeem",
+"finding": "They swallow every exception and return an error body with code 400 instead of raising."
+},
+{
+"area": "Product and QR",
+"routes": "GET /products/qr/my-scans, POST report-counterfeit, GET and PATCH /products/qr/counterfeit-reports/{id}",
+"finding": "These use QR_VERIFY_ROLES, which is the full partner and admin role list plus Farmer and FPO, not Farmer and FPO only. The PATCH review route should be admins only, but COUNTERFEIT_REVIEW_ROLES is defined and never applied, so any of those roles can confirm a report and blacklist a QR."
+},
+{
+"area": "Product and QR",
+"routes": "GET /products/public/{sku_id}",
+"finding": "No authentication at all. The dashboard, by-type, filter-options, dashboard-count, weather, mobile/{sku_id} and nearest-retailers routes are login-optional."
+},
+{
+"area": "Product and QR",
+"routes": "QR product scan-history, counterfeit-reports/{id}, box packaging",
+"finding": "Trust a caller-supplied partner_code or sku_id."
+},
+{
+"area": "Inventory and warehouse",
+"routes": "stock-report, both turnover routes, warehouse products and batches, purchase-stock-in, warehouse assignments (create, read, update, delete), warehouse get, update and toggle-status",
+"finding": "Accept any id. Critical alerts, stock aging, adjustments and transfers are forced to the caller's own org instead."
+},
+{
+"area": "Cart",
+"routes": "GET /cart/coupons with source=LOCAL",
+"finding": "Calls ADMIN_ONLY.has_role(...), but RoleChecker has no has_role method, so that branch should fail with a server error for every caller."
+},
+{
+"area": "Partner and dealer",
+"routes": "DELETE /partners/{partner_id}, DELETE /dealers/{dealer_id}",
+"finding": "Any Partner Admin can delete any partner or dealer. There is no check that the target belongs to the caller."
+},
+{
+"area": "Product",
+"routes": "DELETE product, brand and UOM by id",
+"finding": "A Sub-Dealer role can delete any of them by id."
+},
+{
+"area": "Indent",
+"routes": "GET /indents/list-indents, GET /indents/export",
+"finding": "The repository scopes only DEALER, SUB_DEALER, RETAILER, FPO and PARTNER callers. Any other org type, including PLATFORM, sees every indent."
+},
+{
+"area": "Returns",
+"routes": "GET /returns/list-returns, /returns/export",
+"finding": "Return every return to org types other than DEALER, SUB_DEALER, RETAILER, PARTNER, FARMER and FPO (for example PLATFORM). Whether that is intended was not checked."
+},
+{
+"area": "Users",
+"routes": "GET /users and GET /users/export with purpose=fpo, or an influencer asking for farmers",
+"finding": "The caller's org is not forced in these cases. With purpose=fpo the org type is forced to FPO but the org id is whatever the caller passes."
+},
+{
+"area": "Users",
+"routes": "PUT and DELETE /users/end-users/{type_name}/{user_id}...",
+"finding": "Any logged-in user can act on their own user id, not only end users. type_name in the path is never checked against the target."
+},
+{
+"area": "Roles",
+"routes": "All routes that use RoleChecker",
+"finding": "RoleChecker treats Platform Admin as also Super Admin and Admin. RoleIdChecker does not. A route that lists only Super Admin therefore also admits Platform Admin."
+},
+{
+"area": "Auth",
+"routes": "GET /auth/debug-menu",
+"finding": "Returns the global role and module lists."
+},
+{
+"area": "Platform org type",
+"routes": "Order, invoice and indent lists and exports",
+"finding": "List routes are unscoped for the PLATFORM org type, while order and invoice detail routes return 403 for it. Credit-note and debit-note export also deny PLATFORM."
+}
+]

@@ -1,0 +1,6675 @@
+{
+"tools": [
+{
+"name": "get_my_activity_summary",
+"file": "dealer/activities.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR012",
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/summary"
+]
+},
+{
+"name": "list_my_activities",
+"file": "dealer/activities.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR012",
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities"
+]
+},
+{
+"name": "get_my_activity",
+"file": "dealer/activities.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR012",
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/{activity_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/{}"
+]
+},
+{
+"name": "list_upcoming_events",
+"file": "dealer/activities.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR012",
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/events",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/events"
+]
+},
+{
+"name": "list_my_catalog_categories",
+"file": "dealer/catalog.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR005",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/my-catalog",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/my-catalog"
+]
+},
+{
+"name": "list_my_catalog_products",
+"file": "dealer/catalog.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR005",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/my-catalog-products",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/my-catalog-products"
+]
+},
+{
+"name": "list_my_end_user_prices",
+"file": "dealer/catalog.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR005",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/end-user-price",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/end-user-price"
+]
+},
+{
+"name": "get_my_dashboard",
+"file": "dealer/dashboard.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR001",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/dashboard-overview",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/dashboard-overview"
+]
+},
+{
+"name": "get_my_performance",
+"file": "dealer/dashboard.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR001",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/performance",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/performance"
+]
+},
+{
+"name": "get_my_indent_summary",
+"file": "dealer/indents.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR004",
+"roles": [],
+"method": "GET",
+"path": "/indents/indent-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/indent-summary"
+]
+},
+{
+"name": "list_my_indents",
+"file": "dealer/indents.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR004",
+"roles": [],
+"method": "GET",
+"path": "/indents/list-indents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/list-indents"
+]
+},
+{
+"name": "get_my_indent",
+"file": "dealer/indents.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR004",
+"roles": [],
+"method": "GET",
+"path": "/indents/get-indent/{indent_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/get-indent/{}"
+]
+},
+{
+"name": "list_my_indent_approvers",
+"file": "dealer/indents.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR004",
+"roles": [],
+"method": "GET",
+"path": "/indents/my-parents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/my-parents"
+]
+},
+{
+"name": "get_my_indent_analytics",
+"file": "dealer/indents.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR010",
+"roles": [],
+"method": "GET",
+"path": "/indents/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/analytics"
+]
+},
+{
+"name": "get_my_inventory_dashboard",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR003",
+"roles": [],
+"method": "GET",
+"path": "/inventories/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/dashboard"
+]
+},
+{
+"name": "get_my_critical_stock_alerts",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR003",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/critical-alerts",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/critical-alerts"
+]
+},
+{
+"name": "get_my_stock_aging",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR003",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-aging",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-aging"
+]
+},
+{
+"name": "list_my_warehouses",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR003",
+"roles": [],
+"method": "GET",
+"path": "/inventories/warehouses",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/warehouses"
+]
+},
+{
+"name": "get_my_stock_report",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR003",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-report",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-report"
+]
+},
+{
+"name": "get_my_stock_adjustments",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR003",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-adjustments",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-adjustments"
+]
+},
+{
+"name": "get_my_stock_transfers",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR003",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-transfers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-transfers"
+]
+},
+{
+"name": "get_my_inventory_analytics",
+"file": "dealer/inventory.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR010",
+"roles": [],
+"method": "GET",
+"path": "/inventories/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/analytics"
+]
+},
+{
+"name": "get_my_invoice_summary",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/summary"
+]
+},
+{
+"name": "list_my_invoices",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/list",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/list"
+]
+},
+{
+"name": "get_my_invoice",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/{invoice_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/{}"
+]
+},
+{
+"name": "get_my_invoice_by_order",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/by-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/by-order/{}"
+]
+},
+{
+"name": "get_my_invoice_analytics",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR010",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/analytics"
+]
+},
+{
+"name": "get_my_credit_note_summary",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/summary"
+]
+},
+{
+"name": "list_my_credit_notes",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes"
+]
+},
+{
+"name": "get_my_credit_note",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/{credit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/{}"
+]
+},
+{
+"name": "get_my_debit_note_summary",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/summary"
+]
+},
+{
+"name": "list_my_debit_notes",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes"
+]
+},
+{
+"name": "get_my_debit_note",
+"file": "dealer/invoices.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR009",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/{debit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/{}"
+]
+},
+{
+"name": "list_my_sub_dealers",
+"file": "dealer/network.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR008",
+"roles": [],
+"method": "GET",
+"path": "/dealers/sub-dealer-summary",
+"context_query": true,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/sub-dealer-summary"
+]
+},
+{
+"name": "get_my_network_summary",
+"file": "dealer/network.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR008",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/network-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/network-summary"
+]
+},
+{
+"name": "list_my_sub_dealer_requests",
+"file": "dealer/network.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR008",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/sub-dealer-requests",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/sub-dealer-requests"
+]
+},
+{
+"name": "get_my_order_summary",
+"file": "dealer/orders.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR006",
+"roles": [],
+"method": "GET",
+"path": "/orders/order-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-summary"
+]
+},
+{
+"name": "list_my_orders",
+"file": "dealer/orders.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR006",
+"roles": [],
+"method": "GET",
+"path": "/orders/list-orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/list-orders"
+]
+},
+{
+"name": "get_my_order",
+"file": "dealer/orders.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR006",
+"roles": [],
+"method": "GET",
+"path": "/orders/get-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/get-order/{}"
+]
+},
+{
+"name": "get_my_order_tracking",
+"file": "dealer/orders.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR006",
+"roles": [],
+"method": "GET",
+"path": "/orders/tracking/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/tracking/{}"
+]
+},
+{
+"name": "get_my_order_analytics",
+"file": "dealer/orders.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR010",
+"roles": [],
+"method": "GET",
+"path": "/orders/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/analytics"
+]
+},
+{
+"name": "list_my_returns",
+"file": "dealer/returns.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR007",
+"roles": [],
+"method": "GET",
+"path": "/returns/list-returns",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/list-returns"
+]
+},
+{
+"name": "get_my_return",
+"file": "dealer/returns.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR007",
+"roles": [],
+"method": "GET",
+"path": "/returns/get-return/{return_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/get-return/{}"
+]
+},
+{
+"name": "get_my_ticket_dashboard",
+"file": "dealer/support.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR014",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/dashboard"
+]
+},
+{
+"name": "get_my_ticket_lookups",
+"file": "dealer/support.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR014",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/lookups",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/lookups"
+]
+},
+{
+"name": "list_my_tickets",
+"file": "dealer/support.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR014",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets"
+]
+},
+{
+"name": "get_my_ticket",
+"file": "dealer/support.py",
+"user_type": "DEALER",
+"decorator": "dealer_tool",
+"module": "DLR014",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/{ticket_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/{}"
+]
+},
+{
+"name": "get_my_farmer_cart",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/cart/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/cart"
+]
+},
+{
+"name": "get_my_farmer_wishlist",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wishlist/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wishlist"
+]
+},
+{
+"name": "list_my_farmer_coupons",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/cart/coupons",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/cart/coupons"
+]
+},
+{
+"name": "list_my_farmer_notifications",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/notifications/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/notifications"
+]
+},
+{
+"name": "get_my_farmer_referral_code",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/referral/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/referral/me"
+]
+},
+{
+"name": "get_my_farmer_referral_summary",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/referral/summary/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/referral/summary/me"
+]
+},
+{
+"name": "get_my_farmer_reward_points",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/referral/wallet-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/referral/wallet-summary"
+]
+},
+{
+"name": "list_my_farmer_support_tickets",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets"
+]
+},
+{
+"name": "get_my_farmer_support_ticket",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/{ticket_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/{}"
+]
+},
+{
+"name": "get_farmer_support_lookups",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/lookups",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/lookups"
+]
+},
+{
+"name": "get_farmer_support_contact",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/contact",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/contact"
+]
+},
+{
+"name": "list_my_farmer_qr_scans",
+"file": "farmer/account.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/products/qr/my-scans",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/products/qr/my-scans"
+]
+},
+{
+"name": "search_farmer_products",
+"file": "farmer/catalog.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/products/suggestions",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/products/suggestions"
+]
+},
+{
+"name": "get_farmer_product_details",
+"file": "farmer/catalog.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/products/public/{sku_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/products/public/{}"
+]
+},
+{
+"name": "list_retailers_selling_product",
+"file": "farmer/catalog.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/cart/retailers/{sku_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/cart/retailers/{}"
+]
+},
+{
+"name": "list_farmer_product_categories",
+"file": "farmer/catalog.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/categories/tree",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/categories/tree"
+]
+},
+{
+"name": "list_farmer_crops",
+"file": "farmer/catalog.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/crops/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/crops"
+]
+},
+{
+"name": "list_farmer_product_reviews",
+"file": "farmer/catalog.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/reviews/products/{sku_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/reviews/products/{}"
+]
+},
+{
+"name": "list_farmer_content",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/content/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content"
+]
+},
+{
+"name": "get_farmer_content",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/content/{content_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content/{}"
+]
+},
+{
+"name": "list_farmer_faqs",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/content/faqs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content/faqs"
+]
+},
+{
+"name": "list_farmer_open_events",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/events",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/events"
+]
+},
+{
+"name": "get_farmer_open_event",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/events/{activity_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/events/{}"
+]
+},
+{
+"name": "get_my_farmer_activity_summary",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/summary"
+]
+},
+{
+"name": "list_my_farmer_activities",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities"
+]
+},
+{
+"name": "get_my_farmer_activity",
+"file": "farmer/learn.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/{activity_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/{}"
+]
+},
+{
+"name": "get_my_farmer_order_summary",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/order-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-summary"
+]
+},
+{
+"name": "list_my_farmer_orders",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/list-orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/list-orders"
+]
+},
+{
+"name": "get_my_farmer_order",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/get-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/get-order/{}"
+]
+},
+{
+"name": "track_my_farmer_order",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/tracking/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/tracking/{}"
+]
+},
+{
+"name": "list_my_farmer_invoices",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/list",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/list"
+]
+},
+{
+"name": "get_my_farmer_invoice",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/{invoice_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/{}"
+]
+},
+{
+"name": "list_my_farmer_returns",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/returns/list-returns",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/list-returns"
+]
+},
+{
+"name": "get_my_farmer_return",
+"file": "farmer/orders.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/returns/get-return/{return_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/get-return/{}"
+]
+},
+{
+"name": "get_my_farmer_profile",
+"file": "farmer/profile.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/users/me/details",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/me/details"
+]
+},
+{
+"name": "get_my_farm_land_and_crops",
+"file": "farmer/profile.py",
+"user_type": "FARMER",
+"decorator": "farmer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/users/me/details",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/me/details"
+]
+},
+{
+"name": "get_my_fpo_activity_summary",
+"file": "fpo/activities.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/summary"
+]
+},
+{
+"name": "list_my_fpo_activities",
+"file": "fpo/activities.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities"
+]
+},
+{
+"name": "get_my_fpo_activity",
+"file": "fpo/activities.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/{activity_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/{}"
+]
+},
+{
+"name": "list_fpo_open_events",
+"file": "fpo/activities.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/events",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/events"
+]
+},
+{
+"name": "list_my_fpo_notifications",
+"file": "fpo/activities.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/notifications/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/notifications"
+]
+},
+{
+"name": "get_fpo_catalog_home",
+"file": "fpo/catalog.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/products/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/products/dashboard"
+]
+},
+{
+"name": "get_fpo_product_filter_options",
+"file": "fpo/catalog.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/products/filter-options",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/products/filter-options"
+]
+},
+{
+"name": "get_fpo_product_details",
+"file": "fpo/catalog.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/products/mobile/{sku_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/products/mobile/{}"
+]
+},
+{
+"name": "list_fpo_crops",
+"file": "fpo/catalog.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/crops/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/crops"
+]
+},
+{
+"name": "list_fpo_content",
+"file": "fpo/content_support.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/content/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content"
+]
+},
+{
+"name": "get_fpo_content_item",
+"file": "fpo/content_support.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/content/{content_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content/{}"
+]
+},
+{
+"name": "get_my_fpo_ticket_dashboard",
+"file": "fpo/content_support.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/dashboard"
+]
+},
+{
+"name": "list_my_fpo_tickets",
+"file": "fpo/content_support.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets"
+]
+},
+{
+"name": "get_my_fpo_ticket",
+"file": "fpo/content_support.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/{ticket_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/{}"
+]
+},
+{
+"name": "get_fpo_support_contact",
+"file": "fpo/content_support.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/contact",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/contact"
+]
+},
+{
+"name": "get_my_fpo_farmer_summary",
+"file": "fpo/members.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/users/me/farmer-management/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/me/farmer-management/summary"
+]
+},
+{
+"name": "list_my_fpo_farmers",
+"file": "fpo/members.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/farmers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/farmers"
+]
+},
+{
+"name": "get_my_fpo_farmer",
+"file": "fpo/members.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/farmers/{farmer_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/farmers/{}"
+]
+},
+{
+"name": "list_my_fpo_join_requests",
+"file": "fpo/members.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/farmers/join-requests",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/farmers/join-requests"
+]
+},
+{
+"name": "list_my_fpo_farmer_groups",
+"file": "fpo/members.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/farmer-groups",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/farmer-groups"
+]
+},
+{
+"name": "get_my_fpo_farmer_group",
+"file": "fpo/members.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/farmer-groups/{group_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/farmer-groups/{}"
+]
+},
+{
+"name": "list_my_fpo_farmer_group_members",
+"file": "fpo/members.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/farmer-groups/{group_id}/members",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/farmer-groups/{}/members"
+]
+},
+{
+"name": "get_my_fpo_order_summary",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/order-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-summary"
+]
+},
+{
+"name": "list_my_fpo_orders",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/list-orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/list-orders"
+]
+},
+{
+"name": "list_my_fpo_order_history",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/order-history",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-history"
+]
+},
+{
+"name": "get_my_fpo_order",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/get-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/get-order/{}"
+]
+},
+{
+"name": "get_my_fpo_order_tracking",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/tracking/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/tracking/{}"
+]
+},
+{
+"name": "list_my_fpo_invoices",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/list",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/list"
+]
+},
+{
+"name": "get_my_fpo_invoice",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/{invoice_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/{}"
+]
+},
+{
+"name": "get_my_fpo_indent_summary",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/indents/indent-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/indent-summary"
+]
+},
+{
+"name": "list_my_fpo_indents",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/indents/list-indents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/list-indents"
+]
+},
+{
+"name": "get_my_fpo_indent",
+"file": "fpo/orders.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/indents/get-indent/{indent_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/get-indent/{}"
+]
+},
+{
+"name": "get_my_fpo_basic_details",
+"file": "fpo/profile.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/organization/basic-details",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/organization/basic-details"
+]
+},
+{
+"name": "get_my_fpo_contacts",
+"file": "fpo/profile.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/organization/contacts",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/organization/contacts"
+]
+},
+{
+"name": "get_my_fpo_addresses",
+"file": "fpo/profile.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/organization/addresses",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/organization/addresses"
+]
+},
+{
+"name": "get_my_fpo_operational_details",
+"file": "fpo/profile.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/organization/operational-details",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/organization/operational-details"
+]
+},
+{
+"name": "get_my_fpo_tax_details",
+"file": "fpo/profile.py",
+"user_type": "FPO",
+"decorator": "fpo_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/fpo/organization/tax-details",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/fpo/organization/tax-details"
+]
+},
+{
+"name": "get_influencer_activity_summary",
+"file": "influencer/activities.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/summary"
+]
+},
+{
+"name": "list_influencer_activities",
+"file": "influencer/activities.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities"
+]
+},
+{
+"name": "get_influencer_activity",
+"file": "influencer/activities.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/my-activities/{activity_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/my-activities/{}"
+]
+},
+{
+"name": "list_influencer_upcoming_events",
+"file": "influencer/activities.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/events",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/events"
+]
+},
+{
+"name": "get_influencer_event",
+"file": "influencer/activities.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/activities/dealer/events/{activity_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/dealer/events/{}"
+]
+},
+{
+"name": "list_influencer_my_campaigns",
+"file": "influencer/campaigns.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/campaigns/my/joined",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/my/joined"
+]
+},
+{
+"name": "list_influencer_campaign_partners",
+"file": "influencer/campaigns.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/campaigns/my/joined-partners",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/my/joined-partners"
+]
+},
+{
+"name": "list_influencer_new_campaigns",
+"file": "influencer/campaigns.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/campaigns/my/new",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/my/new"
+]
+},
+{
+"name": "get_influencer_campaign_detail",
+"file": "influencer/campaigns.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/campaigns/my/{campaign_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/my/{}"
+]
+},
+{
+"name": "list_influencer_referral_links",
+"file": "influencer/campaigns.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/campaigns/my/referral-links",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/my/referral-links"
+]
+},
+{
+"name": "get_influencer_product_referral_links",
+"file": "influencer/campaigns.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/campaigns/referral-links/by-product/{sku_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/referral-links/by-product/{}"
+]
+},
+{
+"name": "list_influencer_campaign_orders",
+"file": "influencer/campaigns.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/campaigns/my/orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/my/orders"
+]
+},
+{
+"name": "get_influencer_kpi_summary",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/kpi-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/kpi-summary"
+]
+},
+{
+"name": "get_influencer_referral_funnel",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/referral-funnel",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/referral-funnel"
+]
+},
+{
+"name": "get_influencer_performance_trend",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/order-campaign-performance",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/order-campaign-performance"
+]
+},
+{
+"name": "get_influencer_top_campaigns",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/campaign-performance",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/campaign-performance"
+]
+},
+{
+"name": "get_influencer_top_territories",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/top-territories",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/top-territories"
+]
+},
+{
+"name": "get_influencer_farmer_report",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/farmer-report",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/farmer-report"
+]
+},
+{
+"name": "list_influencer_action_log",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/action-log",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/action-log"
+]
+},
+{
+"name": "get_influencer_action_detail",
+"file": "influencer/dashboard.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/dashboard/action-log/{reference_type}/{reference_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/dashboard/action-log/{}/{}"
+]
+},
+{
+"name": "get_influencer_farmer_hub_summary",
+"file": "influencer/farmers.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/farmer-management/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/farmer-management/summary"
+]
+},
+{
+"name": "list_influencer_farmers",
+"file": "influencer/farmers.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/farmers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/farmers"
+]
+},
+{
+"name": "list_influencer_notifications",
+"file": "influencer/notifications.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/notifications/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/notifications"
+]
+},
+{
+"name": "get_influencer_unread_notification_count",
+"file": "influencer/notifications.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/notifications/unread-count",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/notifications/unread-count"
+]
+},
+{
+"name": "list_influencer_all_notifications",
+"file": "influencer/notifications.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/notifications/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/notifications"
+]
+},
+{
+"name": "list_influencer_placed_orders",
+"file": "influencer/orders.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/influencer/order-history",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/influencer/order-history"
+]
+},
+{
+"name": "get_influencer_placed_order_tracking",
+"file": "influencer/orders.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/orders/influencer/tracking/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/influencer/tracking/{}"
+]
+},
+{
+"name": "get_influencer_my_profile",
+"file": "influencer/profile.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/admin/influencers/{user_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/influencers/{}"
+]
+},
+{
+"name": "get_influencer_my_onboarding",
+"file": "influencer/profile.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/influencer/onboarding",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/influencer/onboarding"
+]
+},
+{
+"name": "get_influencer_my_referral_code",
+"file": "influencer/profile.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/referral/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/referral/me"
+]
+},
+{
+"name": "get_influencer_referral_summary",
+"file": "influencer/profile.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/referral/summary/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/referral/summary/me"
+]
+},
+{
+"name": "get_influencer_referral_member_stats",
+"file": "influencer/profile.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/referral/members/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/referral/members/me"
+]
+},
+{
+"name": "list_influencer_referral_history",
+"file": "influencer/profile.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/referral/history/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/referral/history/me"
+]
+},
+{
+"name": "get_influencer_ticket_dashboard",
+"file": "influencer/support.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/dashboard"
+]
+},
+{
+"name": "get_influencer_ticket_lookups",
+"file": "influencer/support.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/lookups",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/lookups"
+]
+},
+{
+"name": "list_influencer_tickets",
+"file": "influencer/support.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets"
+]
+},
+{
+"name": "get_influencer_ticket",
+"file": "influencer/support.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/{ticket_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/{}"
+]
+},
+{
+"name": "get_influencer_wallet_summary",
+"file": "influencer/wallet.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wallet/my-wallet-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/my-wallet-summary"
+]
+},
+{
+"name": "list_influencer_partner_wallets",
+"file": "influencer/wallet.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wallet/my-wallets",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/my-wallets"
+]
+},
+{
+"name": "get_influencer_partner_wallet",
+"file": "influencer/wallet.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wallet/my-wallets/{partner_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/my-wallets/{}"
+]
+},
+{
+"name": "get_influencer_total_paid_out",
+"file": "influencer/wallet.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wallet/my-total-amount",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/my-total-amount"
+]
+},
+{
+"name": "list_influencer_wallet_transactions",
+"file": "influencer/wallet.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wallet/my-transactions",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/my-transactions"
+]
+},
+{
+"name": "get_influencer_wallet_transaction",
+"file": "influencer/wallet.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wallet/my-transactions/{ledger_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/my-transactions/{}"
+]
+},
+{
+"name": "list_influencer_payout_requests",
+"file": "influencer/wallet.py",
+"user_type": "INFLUENCER",
+"decorator": "influencer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/wallet/my-payout-requests",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/my-payout-requests"
+]
+},
+{
+"name": "get_activity_summary",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT006",
+"roles": [],
+"method": "GET",
+"path": "/activities/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/summary"
+]
+},
+{
+"name": "list_activities",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT006",
+"roles": [],
+"method": "GET",
+"path": "/activities/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities"
+]
+},
+{
+"name": "get_activity",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT006",
+"roles": [],
+"method": "GET",
+"path": "/activities/{activity_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/{}"
+]
+},
+{
+"name": "get_activity_enrollments",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT006",
+"roles": [],
+"method": "GET",
+"path": "/activities/{activity_id}/enrollments",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/{}/enrollments"
+]
+},
+{
+"name": "get_activity_history",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT006",
+"roles": [],
+"method": "GET",
+"path": "/activities/{activity_id}/history",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/{}/history"
+]
+},
+{
+"name": "list_activity_types",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT006",
+"roles": [],
+"method": "GET",
+"path": "/activities/types",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/types"
+]
+},
+{
+"name": "list_activity_statuses",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT006",
+"roles": [],
+"method": "GET",
+"path": "/activities/statuses",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/statuses"
+]
+},
+{
+"name": "get_activity_analytics",
+"file": "partner/activities.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT017",
+"roles": [],
+"method": "GET",
+"path": "/activities/reports/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/activities/reports/analytics"
+]
+},
+{
+"name": "approve_activity",
+"file": "partner/activity_actions.py",
+"user_type": "PARTNER",
+"decorator": "partner_action_tool",
+"module": "PRT006",
+"roles": [],
+"method": "POST",
+"path": "/activities/{activity_id}/approve",
+"context_query": false,
+"bound": false,
+"key": [
+"POST",
+"/api/v1/activities/{}/approve"
+]
+},
+{
+"name": "reject_activity",
+"file": "partner/activity_actions.py",
+"user_type": "PARTNER",
+"decorator": "partner_action_tool",
+"module": "PRT006",
+"roles": [],
+"method": "POST",
+"path": "/activities/{activity_id}/reject",
+"context_query": false,
+"bound": false,
+"key": [
+"POST",
+"/api/v1/activities/{}/reject"
+]
+},
+{
+"name": "complete_activity",
+"file": "partner/activity_actions.py",
+"user_type": "PARTNER",
+"decorator": "partner_action_tool",
+"module": "PRT006",
+"roles": [],
+"method": "POST",
+"path": "/activities/{activity_id}/complete",
+"context_query": false,
+"bound": false,
+"key": [
+"POST",
+"/api/v1/activities/{}/complete"
+]
+},
+{
+"name": "reject_activity_completion",
+"file": "partner/activity_actions.py",
+"user_type": "PARTNER",
+"decorator": "partner_action_tool",
+"module": "PRT006",
+"roles": [],
+"method": "POST",
+"path": "/activities/{activity_id}/reject-completion",
+"context_query": false,
+"bound": false,
+"key": [
+"POST",
+"/api/v1/activities/{}/reject-completion"
+]
+},
+{
+"name": "list_audit_logs",
+"file": "partner/audit.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT021",
+"roles": [],
+"method": "GET",
+"path": "/audit-logs/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/audit-logs"
+]
+},
+{
+"name": "get_campaign_summary",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/summary"
+]
+},
+{
+"name": "list_campaigns",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns"
+]
+},
+{
+"name": "get_campaign",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/{campaign_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/{}"
+]
+},
+{
+"name": "get_campaign_performance",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/{campaign_id}/analytics/performance",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/{}/analytics/performance"
+]
+},
+{
+"name": "get_campaign_trends",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/{campaign_id}/analytics/performance-trends",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/{}/analytics/performance-trends"
+]
+},
+{
+"name": "get_campaign_analytics",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/analytics"
+]
+},
+{
+"name": "list_campaign_orders",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/orders"
+]
+},
+{
+"name": "get_campaign_commission_summary",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/orders/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/orders/summary"
+]
+},
+{
+"name": "list_campaign_influencers",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/influencers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/influencers"
+]
+},
+{
+"name": "list_commission_tiers",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/partner/commission-tiers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/partner/commission-tiers"
+]
+},
+{
+"name": "list_commission_attributions",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/wallet/commission-attributions",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/commission-attributions"
+]
+},
+{
+"name": "get_payout_request_summary",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/wallet/payout-requests/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/payout-requests/summary"
+]
+},
+{
+"name": "list_payout_requests",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/wallet/payout-requests",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/payout-requests"
+]
+},
+{
+"name": "list_campaign_types",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/types",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/types"
+]
+},
+{
+"name": "list_campaign_statuses",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/statuses",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/statuses"
+]
+},
+{
+"name": "list_campaign_products",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/campaigns/{campaign_id}/products",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/campaigns/{}/products"
+]
+},
+{
+"name": "get_commission_attribution",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/wallet/commission-attributions/{attribution_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/commission-attributions/{}"
+]
+},
+{
+"name": "list_wallet_transactions",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/wallet/transactions",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/wallet/transactions"
+]
+},
+{
+"name": "get_influencer_commission_tier",
+"file": "partner/campaigns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT019",
+"roles": [],
+"method": "GET",
+"path": "/partner/influencers/{influencer_id}/tier",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/partner/influencers/{}/tier"
+]
+},
+{
+"name": "get_catalog_stats",
+"file": "partner/catalog_mgmt.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT003",
+"roles": [],
+"method": "GET",
+"path": "/partner/products/stats",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/partner/products/stats"
+]
+},
+{
+"name": "list_catalog_products",
+"file": "partner/catalog_mgmt.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT003",
+"roles": [],
+"method": "GET",
+"path": "/partner/products/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/partner/products"
+]
+},
+{
+"name": "get_catalog_product",
+"file": "partner/catalog_mgmt.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT003",
+"roles": [],
+"method": "GET",
+"path": "/partner/products/{sku_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/partner/products/{}"
+]
+},
+{
+"name": "list_seasonal_offers",
+"file": "partner/catalog_mgmt.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT003",
+"roles": [],
+"method": "GET",
+"path": "/partner/products/seasonal-offers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/partner/products/seasonal-offers"
+]
+},
+{
+"name": "list_content",
+"file": "partner/content.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT020",
+"roles": [],
+"method": "GET",
+"path": "/content/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content"
+]
+},
+{
+"name": "get_content_item",
+"file": "partner/content.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT020",
+"roles": [],
+"method": "GET",
+"path": "/content/{content_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content/{}"
+]
+},
+{
+"name": "list_content_categories",
+"file": "partner/content.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT020",
+"roles": [],
+"method": "GET",
+"path": "/content/categories",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content/categories"
+]
+},
+{
+"name": "list_content_languages",
+"file": "partner/content.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT020",
+"roles": [],
+"method": "GET",
+"path": "/content/languages",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content/languages"
+]
+},
+{
+"name": "list_content_segments",
+"file": "partner/content.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT020",
+"roles": [],
+"method": "GET",
+"path": "/content/segments",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/content/segments"
+]
+},
+{
+"name": "get_dashboard_overview",
+"file": "partner/dashboard.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT001",
+"roles": [],
+"method": "GET",
+"path": "/partners/dashboard-overview",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/partners/dashboard-overview"
+]
+},
+{
+"name": "list_employees",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users"
+]
+},
+{
+"name": "get_employee_summary",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/summary"
+]
+},
+{
+"name": "list_employee_teams",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/teams/dropdown",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/teams/dropdown"
+]
+},
+{
+"name": "list_employee_statuses",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/status-dropdown",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/status-dropdown"
+]
+},
+{
+"name": "list_reporting_managers",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/reporting-managers/dropdown",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/reporting-managers/dropdown"
+]
+},
+{
+"name": "get_my_profile",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/me"
+]
+},
+{
+"name": "get_employee_login_history",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/login-history",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/login-history"
+]
+},
+{
+"name": "get_employee_audit_logs",
+"file": "partner/employees.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT002",
+"roles": [],
+"method": "GET",
+"path": "/users/audit-logs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/users/audit-logs"
+]
+},
+{
+"name": "list_custom_zones",
+"file": "partner/geography.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/custom-zone/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/custom-zone"
+]
+},
+{
+"name": "get_custom_zone",
+"file": "partner/geography.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/custom-zone/{custom_zone_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/custom-zone/{}"
+]
+},
+{
+"name": "list_divisions",
+"file": "partner/geography.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/division/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/division"
+]
+},
+{
+"name": "get_division",
+"file": "partner/geography.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/division/{division_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/division/{}"
+]
+},
+{
+"name": "list_states",
+"file": "partner/geography.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/state/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/state"
+]
+},
+{
+"name": "list_districts",
+"file": "partner/geography.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/district/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/district"
+]
+},
+{
+"name": "get_indent_summary",
+"file": "partner/indents.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/indents/indent-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/indent-summary"
+]
+},
+{
+"name": "list_indents",
+"file": "partner/indents.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/indents/list-indents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/list-indents"
+]
+},
+{
+"name": "get_indent",
+"file": "partner/indents.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/indents/get-indent/{indent_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/get-indent/{}"
+]
+},
+{
+"name": "get_indent_analytics",
+"file": "partner/indents.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT009",
+"roles": [],
+"method": "GET",
+"path": "/indents/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/analytics"
+]
+},
+{
+"name": "list_indent_audit_logs",
+"file": "partner/indents.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/indents/audit-logs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/audit-logs"
+]
+},
+{
+"name": "get_inventory_dashboard",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/dashboard"
+]
+},
+{
+"name": "get_critical_stock_alerts",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/critical-alerts",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/critical-alerts"
+]
+},
+{
+"name": "get_stock_aging",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-aging",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-aging"
+]
+},
+{
+"name": "list_warehouses",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/warehouses",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/warehouses"
+]
+},
+{
+"name": "get_stock_report",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-report",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-report"
+]
+},
+{
+"name": "get_stock_adjustments",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-adjustments",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-adjustments"
+]
+},
+{
+"name": "get_stock_transfers",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-transfers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-transfers"
+]
+},
+{
+"name": "get_inventory_analytics",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT009",
+"roles": [],
+"method": "GET",
+"path": "/inventories/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/analytics"
+]
+},
+{
+"name": "get_inventory_audit_logs",
+"file": "partner/inventory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/audit-logs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/audit-logs"
+]
+},
+{
+"name": "get_invoice_summary",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/summary"
+]
+},
+{
+"name": "list_invoices",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/list",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/list"
+]
+},
+{
+"name": "get_invoice",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/{invoice_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/{}"
+]
+},
+{
+"name": "get_invoice_by_order",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/by-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/by-order/{}"
+]
+},
+{
+"name": "get_invoice_analytics",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT009",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/analytics"
+]
+},
+{
+"name": "get_credit_note_summary",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/summary"
+]
+},
+{
+"name": "list_credit_notes",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes"
+]
+},
+{
+"name": "get_credit_note",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/{credit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/{}"
+]
+},
+{
+"name": "get_credit_note_by_return",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/by-return/{return_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/by-return/{}"
+]
+},
+{
+"name": "get_debit_note_summary",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/summary"
+]
+},
+{
+"name": "list_debit_notes",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes"
+]
+},
+{
+"name": "get_debit_note",
+"file": "partner/invoices.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT004",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/{debit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/{}"
+]
+},
+{
+"name": "list_dealers",
+"file": "partner/network.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT007",
+"roles": [],
+"method": "GET",
+"path": "/dealers/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers"
+]
+},
+{
+"name": "get_network_summary",
+"file": "partner/network.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT007",
+"roles": [],
+"method": "GET",
+"path": "/dealers/partner/{org_id}/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/partner/{}/summary"
+]
+},
+{
+"name": "get_network_state_distribution",
+"file": "partner/network.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT007",
+"roles": [],
+"method": "GET",
+"path": "/dealers/network-map/state-distribution",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/network-map/state-distribution"
+]
+},
+{
+"name": "list_network_entities_in_state",
+"file": "partner/network.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT007",
+"roles": [],
+"method": "GET",
+"path": "/dealers/network-map/entities",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/network-map/entities"
+]
+},
+{
+"name": "list_network_users",
+"file": "partner/network.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT007",
+"roles": [],
+"method": "GET",
+"path": "/dealers/network-users",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/network-users"
+]
+},
+{
+"name": "list_dealer_audit_logs",
+"file": "partner/network.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT007",
+"roles": [],
+"method": "GET",
+"path": "/dealers/audit-logs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/audit-logs"
+]
+},
+{
+"name": "list_dealer_onboarding_requests",
+"file": "partner/onboarding.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT007",
+"roles": [],
+"method": "GET",
+"path": "/dealer/approvals/list",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealer/approvals/list"
+]
+},
+{
+"name": "get_order_summary",
+"file": "partner/orders.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT011",
+"roles": [],
+"method": "GET",
+"path": "/orders/order-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-summary"
+]
+},
+{
+"name": "list_orders",
+"file": "partner/orders.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT011",
+"roles": [],
+"method": "GET",
+"path": "/orders/list-orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/list-orders"
+]
+},
+{
+"name": "get_order",
+"file": "partner/orders.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT011",
+"roles": [],
+"method": "GET",
+"path": "/orders/get-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/get-order/{}"
+]
+},
+{
+"name": "get_order_tracking",
+"file": "partner/orders.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT011",
+"roles": [],
+"method": "GET",
+"path": "/orders/tracking/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/tracking/{}"
+]
+},
+{
+"name": "get_order_analytics",
+"file": "partner/orders.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT009",
+"roles": [],
+"method": "GET",
+"path": "/orders/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/analytics"
+]
+},
+{
+"name": "list_order_history",
+"file": "partner/orders.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT011",
+"roles": [],
+"method": "GET",
+"path": "/orders/order-history",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-history"
+]
+},
+{
+"name": "list_order_audit_logs",
+"file": "partner/orders.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT011",
+"roles": [],
+"method": "GET",
+"path": "/orders/audit-logs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/audit-logs"
+]
+},
+{
+"name": "get_inventory_report",
+"file": "partner/reports.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT009",
+"roles": [],
+"method": "GET",
+"path": "/reports/partner/inventory",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/reports/partner/inventory"
+]
+},
+{
+"name": "get_rewards_report",
+"file": "partner/reports.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT009",
+"roles": [],
+"method": "GET",
+"path": "/reports/partner/rewards",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/reports/partner/rewards"
+]
+},
+{
+"name": "get_report_filters",
+"file": "partner/reports.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT009",
+"roles": [],
+"method": "GET",
+"path": "/reports/partner/filters",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/reports/partner/filters"
+]
+},
+{
+"name": "list_returns",
+"file": "partner/returns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT008",
+"roles": [],
+"method": "GET",
+"path": "/returns/list-returns",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/list-returns"
+]
+},
+{
+"name": "get_return",
+"file": "partner/returns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT008",
+"roles": [],
+"method": "GET",
+"path": "/returns/get-return/{return_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/get-return/{}"
+]
+},
+{
+"name": "get_return_audit_trail",
+"file": "partner/returns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT008",
+"roles": [],
+"method": "GET",
+"path": "/returns/{return_id}/audit-logs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/{}/audit-logs"
+]
+},
+{
+"name": "list_return_audit_logs",
+"file": "partner/returns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT008",
+"roles": [],
+"method": "GET",
+"path": "/returns/audit-logs",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/audit-logs"
+]
+},
+{
+"name": "get_my_returns_category_coverage",
+"file": "partner/returns.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT008",
+"roles": [],
+"method": "GET",
+"path": "/returns/partner/{org_id}/category-coverage",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/partner/{}/category-coverage"
+]
+},
+{
+"name": "get_notification_preferences",
+"file": "partner/settings.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT010",
+"roles": [],
+"method": "GET",
+"path": "/settings/notifications",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/settings/notifications"
+]
+},
+{
+"name": "get_language_preference",
+"file": "partner/settings.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT010",
+"roles": [],
+"method": "GET",
+"path": "/settings/language",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/settings/language"
+]
+},
+{
+"name": "get_two_factor_settings",
+"file": "partner/settings.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT010",
+"roles": [],
+"method": "GET",
+"path": "/settings/2fa",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/settings/2fa"
+]
+},
+{
+"name": "list_my_login_sessions",
+"file": "partner/settings.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT010",
+"roles": [],
+"method": "GET",
+"path": "/auth/sessions",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/auth/sessions"
+]
+},
+{
+"name": "get_legal_document_info",
+"file": "partner/settings.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT010",
+"roles": [],
+"method": "GET",
+"path": "/legal/{doc_type}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/legal/{}"
+]
+},
+{
+"name": "get_support_dashboard",
+"file": "partner/support.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT015",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/dashboard"
+]
+},
+{
+"name": "get_support_ticket_lookups",
+"file": "partner/support.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT015",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/lookups",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/lookups"
+]
+},
+{
+"name": "list_support_tickets",
+"file": "partner/support.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT015",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets"
+]
+},
+{
+"name": "get_support_ticket",
+"file": "partner/support.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT015",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/{ticket_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/{}"
+]
+},
+{
+"name": "get_support_contact",
+"file": "partner/support.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT015",
+"roles": [],
+"method": "GET",
+"path": "/support/contact",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/contact"
+]
+},
+{
+"name": "get_territory_overview",
+"file": "partner/territory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/territory/overview",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/territory/overview"
+]
+},
+{
+"name": "list_territories",
+"file": "partner/territory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/territory/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/territory"
+]
+},
+{
+"name": "get_top_territories",
+"file": "partner/territory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/territory/top-performing",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/territory/top-performing"
+]
+},
+{
+"name": "get_territory",
+"file": "partner/territory.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT013",
+"roles": [],
+"method": "GET",
+"path": "/admin/territory/{territory_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/admin/territory/{}"
+]
+},
+{
+"name": "list_warehouse_details",
+"file": "partner/warehouse.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/warehouses-management",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/warehouses-management"
+]
+},
+{
+"name": "list_warehouse_managers",
+"file": "partner/warehouse.py",
+"user_type": "PARTNER",
+"decorator": "partner_tool",
+"module": "PRT005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/warehouses-management/managers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/warehouses-management/managers"
+]
+},
+{
+"name": "list_retailer_catalog_categories",
+"file": "retailer/catalog.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET003",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/my-catalog",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/my-catalog"
+]
+},
+{
+"name": "list_retailer_catalog_category_products",
+"file": "retailer/catalog.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET003",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/my-catalog/{category_id}/products",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/my-catalog/{}/products"
+]
+},
+{
+"name": "list_retailer_catalog_products",
+"file": "retailer/catalog.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET003",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/my-catalog-products",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/my-catalog-products"
+]
+},
+{
+"name": "list_retailer_selling_prices",
+"file": "retailer/catalog.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET003",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/end-user-price",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/end-user-price"
+]
+},
+{
+"name": "list_retailer_stock_products",
+"file": "retailer/catalog.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET003",
+"roles": [],
+"method": "GET",
+"path": "/orders/my-products",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/my-products"
+]
+},
+{
+"name": "get_retailer_dashboard",
+"file": "retailer/dashboard.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET001",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/dashboard-overview",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/dashboard-overview"
+]
+},
+{
+"name": "list_retailer_notifications",
+"file": "retailer/dashboard.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": null,
+"roles": [],
+"method": "GET",
+"path": "/notifications/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/notifications"
+]
+},
+{
+"name": "get_retailer_indent_summary",
+"file": "retailer/indents.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET007",
+"roles": [],
+"method": "GET",
+"path": "/indents/indent-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/indent-summary"
+]
+},
+{
+"name": "list_retailer_indents",
+"file": "retailer/indents.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET007",
+"roles": [],
+"method": "GET",
+"path": "/indents/list-indents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/list-indents"
+]
+},
+{
+"name": "get_retailer_indent",
+"file": "retailer/indents.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET007",
+"roles": [],
+"method": "GET",
+"path": "/indents/get-indent/{indent_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/get-indent/{}"
+]
+},
+{
+"name": "list_retailer_indent_approvers",
+"file": "retailer/indents.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET007",
+"roles": [],
+"method": "GET",
+"path": "/indents/my-parents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/my-parents"
+]
+},
+{
+"name": "get_retailer_invoice_summary",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/summary"
+]
+},
+{
+"name": "list_retailer_invoices",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/list",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/list"
+]
+},
+{
+"name": "get_retailer_invoice",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/{invoice_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/{}"
+]
+},
+{
+"name": "get_retailer_invoice_by_order",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/by-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/by-order/{}"
+]
+},
+{
+"name": "get_retailer_credit_note_summary",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/summary"
+]
+},
+{
+"name": "list_retailer_credit_notes",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes"
+]
+},
+{
+"name": "get_retailer_credit_note",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/{credit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/{}"
+]
+},
+{
+"name": "get_retailer_credit_note_by_return",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/by-return/{return_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/by-return/{}"
+]
+},
+{
+"name": "get_retailer_debit_note_summary",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/summary"
+]
+},
+{
+"name": "list_retailer_debit_notes",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes"
+]
+},
+{
+"name": "get_retailer_debit_note",
+"file": "retailer/invoices.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET004",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/{debit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/{}"
+]
+},
+{
+"name": "get_retailer_order_summary",
+"file": "retailer/orders.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET002",
+"roles": [],
+"method": "GET",
+"path": "/orders/order-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-summary"
+]
+},
+{
+"name": "list_retailer_orders",
+"file": "retailer/orders.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET002",
+"roles": [],
+"method": "GET",
+"path": "/orders/list-orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/list-orders"
+]
+},
+{
+"name": "get_retailer_order",
+"file": "retailer/orders.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET002",
+"roles": [],
+"method": "GET",
+"path": "/orders/get-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/get-order/{}"
+]
+},
+{
+"name": "get_retailer_order_tracking",
+"file": "retailer/orders.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET002",
+"roles": [],
+"method": "GET",
+"path": "/orders/tracking/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/tracking/{}"
+]
+},
+{
+"name": "get_retailer_order_analytics",
+"file": "retailer/reports.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET005",
+"roles": [],
+"method": "GET",
+"path": "/orders/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/analytics"
+]
+},
+{
+"name": "get_retailer_invoice_analytics",
+"file": "retailer/reports.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET005",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/analytics"
+]
+},
+{
+"name": "get_retailer_indent_analytics",
+"file": "retailer/reports.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET005",
+"roles": [],
+"method": "GET",
+"path": "/indents/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/analytics"
+]
+},
+{
+"name": "list_retailer_returns",
+"file": "retailer/returns.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET008",
+"roles": [],
+"method": "GET",
+"path": "/returns/list-returns",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/list-returns"
+]
+},
+{
+"name": "get_retailer_return",
+"file": "retailer/returns.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET008",
+"roles": [],
+"method": "GET",
+"path": "/returns/get-return/{return_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/get-return/{}"
+]
+},
+{
+"name": "get_retailer_ticket_dashboard",
+"file": "retailer/support.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET009",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/dashboard"
+]
+},
+{
+"name": "get_retailer_ticket_lookups",
+"file": "retailer/support.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET009",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/lookups",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/lookups"
+]
+},
+{
+"name": "list_retailer_tickets",
+"file": "retailer/support.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET009",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets"
+]
+},
+{
+"name": "get_retailer_ticket",
+"file": "retailer/support.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET009",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/{ticket_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/{}"
+]
+},
+{
+"name": "get_retailer_support_contact",
+"file": "retailer/support.py",
+"user_type": "RETAILER",
+"decorator": "retailer_tool",
+"module": "RET009",
+"roles": [],
+"method": "GET",
+"path": "/support/contact",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/contact"
+]
+},
+{
+"name": "list_sub_dealer_catalog_categories",
+"file": "sub_dealer/catalog.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL010",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/my-catalog",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/my-catalog"
+]
+},
+{
+"name": "list_sub_dealer_catalog_products",
+"file": "sub_dealer/catalog.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL010",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/my-catalog-products",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/my-catalog-products"
+]
+},
+{
+"name": "get_sub_dealer_dashboard",
+"file": "sub_dealer/dashboard.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL001",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/dashboard-overview",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/dashboard-overview"
+]
+},
+{
+"name": "get_sub_dealer_performance",
+"file": "sub_dealer/dashboard.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL001",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/performance",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/performance"
+]
+},
+{
+"name": "list_sub_dealer_notifications",
+"file": "sub_dealer/dashboard.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL001",
+"roles": [],
+"method": "GET",
+"path": "/notifications/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/notifications"
+]
+},
+{
+"name": "get_sub_dealer_indent_summary",
+"file": "sub_dealer/indents.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL009",
+"roles": [],
+"method": "GET",
+"path": "/indents/indent-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/indent-summary"
+]
+},
+{
+"name": "list_sub_dealer_indents",
+"file": "sub_dealer/indents.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL009",
+"roles": [],
+"method": "GET",
+"path": "/indents/list-indents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/list-indents"
+]
+},
+{
+"name": "get_sub_dealer_indent",
+"file": "sub_dealer/indents.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL009",
+"roles": [],
+"method": "GET",
+"path": "/indents/get-indent/{indent_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/get-indent/{}"
+]
+},
+{
+"name": "list_sub_dealer_indent_approvers",
+"file": "sub_dealer/indents.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL009",
+"roles": [],
+"method": "GET",
+"path": "/indents/my-parents",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/my-parents"
+]
+},
+{
+"name": "get_sub_dealer_inventory_dashboard",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/inventories/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/dashboard"
+]
+},
+{
+"name": "get_sub_dealer_critical_stock_alerts",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/critical-alerts",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/critical-alerts"
+]
+},
+{
+"name": "get_sub_dealer_stock_aging",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-aging",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-aging"
+]
+},
+{
+"name": "list_sub_dealer_warehouses",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/inventories/warehouses",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/warehouses"
+]
+},
+{
+"name": "get_sub_dealer_stock_report",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-report",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-report"
+]
+},
+{
+"name": "list_sub_dealer_products_in_stock",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/orders/my-products",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/my-products"
+]
+},
+{
+"name": "get_sub_dealer_stock_adjustments",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-adjustments",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-adjustments"
+]
+},
+{
+"name": "get_sub_dealer_stock_transfers",
+"file": "sub_dealer/inventory.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL002",
+"roles": [],
+"method": "GET",
+"path": "/inventories/entity/{org_id}/stock-transfers",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/entity/{}/stock-transfers"
+]
+},
+{
+"name": "get_sub_dealer_invoice_summary",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/summary"
+]
+},
+{
+"name": "list_sub_dealer_invoices",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/list",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/list"
+]
+},
+{
+"name": "get_sub_dealer_invoice",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/{invoice_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/{}"
+]
+},
+{
+"name": "get_sub_dealer_invoice_by_order",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/by-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/by-order/{}"
+]
+},
+{
+"name": "get_sub_dealer_credit_note_summary",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/summary"
+]
+},
+{
+"name": "list_sub_dealer_credit_notes",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes"
+]
+},
+{
+"name": "get_sub_dealer_credit_note",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/credit-notes/{credit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/credit-notes/{}"
+]
+},
+{
+"name": "get_sub_dealer_debit_note_summary",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/summary"
+]
+},
+{
+"name": "list_sub_dealer_debit_notes",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes"
+]
+},
+{
+"name": "get_sub_dealer_debit_note",
+"file": "sub_dealer/invoices.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL008",
+"roles": [],
+"method": "GET",
+"path": "/debit-notes/{debit_note_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/debit-notes/{}"
+]
+},
+{
+"name": "list_my_retailers",
+"file": "sub_dealer/network.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL004",
+"roles": [],
+"method": "GET",
+"path": "/dealers/sub-dealer-summary",
+"context_query": true,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/sub-dealer-summary"
+]
+},
+{
+"name": "get_sub_dealer_network_summary",
+"file": "sub_dealer/network.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL004",
+"roles": [],
+"method": "GET",
+"path": "/dealers/{org_id}/network-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealers/{}/network-summary"
+]
+},
+{
+"name": "list_sub_dealer_retailer_onboarding_requests",
+"file": "sub_dealer/onboarding.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL007",
+"roles": [],
+"method": "GET",
+"path": "/dealer/approvals/parent-pending",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealer/approvals/parent-pending"
+]
+},
+{
+"name": "get_sub_dealer_onboarding_progress",
+"file": "sub_dealer/onboarding.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL007",
+"roles": [],
+"method": "GET",
+"path": "/dealer/approvals/by-dealer/{org_id}/workflow-detail",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealer/approvals/by-dealer/{}/workflow-detail"
+]
+},
+{
+"name": "list_sub_dealer_parent_mapping_requests",
+"file": "sub_dealer/onboarding.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL007",
+"roles": [],
+"method": "GET",
+"path": "/dealer/parent-mapping-requests/me",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/dealer/parent-mapping-requests/me"
+]
+},
+{
+"name": "get_sub_dealer_order_summary",
+"file": "sub_dealer/orders.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL003",
+"roles": [],
+"method": "GET",
+"path": "/orders/order-summary",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/order-summary"
+]
+},
+{
+"name": "list_sub_dealer_orders",
+"file": "sub_dealer/orders.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL003",
+"roles": [],
+"method": "GET",
+"path": "/orders/list-orders",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/list-orders"
+]
+},
+{
+"name": "get_sub_dealer_order",
+"file": "sub_dealer/orders.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL003",
+"roles": [],
+"method": "GET",
+"path": "/orders/get-order/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/get-order/{}"
+]
+},
+{
+"name": "get_sub_dealer_order_tracking",
+"file": "sub_dealer/orders.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL003",
+"roles": [],
+"method": "GET",
+"path": "/orders/tracking/{order_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/tracking/{}"
+]
+},
+{
+"name": "get_sub_dealer_order_analytics",
+"file": "sub_dealer/reports.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL005",
+"roles": [],
+"method": "GET",
+"path": "/orders/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/analytics"
+]
+},
+{
+"name": "get_sub_dealer_invoice_analytics",
+"file": "sub_dealer/reports.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL005",
+"roles": [],
+"method": "GET",
+"path": "/orders/invoices/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/orders/invoices/analytics"
+]
+},
+{
+"name": "get_sub_dealer_indent_analytics",
+"file": "sub_dealer/reports.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL005",
+"roles": [],
+"method": "GET",
+"path": "/indents/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/indents/analytics"
+]
+},
+{
+"name": "get_sub_dealer_inventory_analytics",
+"file": "sub_dealer/reports.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL005",
+"roles": [],
+"method": "GET",
+"path": "/inventories/analytics",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/inventories/analytics"
+]
+},
+{
+"name": "list_sub_dealer_returns",
+"file": "sub_dealer/returns.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL011",
+"roles": [],
+"method": "GET",
+"path": "/returns/list-returns",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/list-returns"
+]
+},
+{
+"name": "get_sub_dealer_return",
+"file": "sub_dealer/returns.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL011",
+"roles": [],
+"method": "GET",
+"path": "/returns/get-return/{return_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/returns/get-return/{}"
+]
+},
+{
+"name": "get_sub_dealer_notification_preferences",
+"file": "sub_dealer/settings.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL006",
+"roles": [],
+"method": "GET",
+"path": "/settings/notifications",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/settings/notifications"
+]
+},
+{
+"name": "get_sub_dealer_two_factor_settings",
+"file": "sub_dealer/settings.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL006",
+"roles": [],
+"method": "GET",
+"path": "/settings/2fa",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/settings/2fa"
+]
+},
+{
+"name": "get_sub_dealer_ticket_dashboard",
+"file": "sub_dealer/support.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL012",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/dashboard",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/dashboard"
+]
+},
+{
+"name": "get_sub_dealer_ticket_lookups",
+"file": "sub_dealer/support.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL012",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/lookups",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/lookups"
+]
+},
+{
+"name": "list_sub_dealer_tickets",
+"file": "sub_dealer/support.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL012",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets"
+]
+},
+{
+"name": "get_sub_dealer_ticket",
+"file": "sub_dealer/support.py",
+"user_type": "SUB_DEALER",
+"decorator": "sub_dealer_tool",
+"module": "SDL012",
+"roles": [],
+"method": "GET",
+"path": "/support/tickets/{ticket_id}",
+"context_query": false,
+"bound": true,
+"key": [
+"GET",
+"/api/v1/support/tickets/{}"
+]
+}
+],
+"join": {
+"GET /api/v1/activities/dealer/my-activities/summary": [
+"get_my_activity_summary",
+"get_my_farmer_activity_summary",
+"get_my_fpo_activity_summary",
+"get_influencer_activity_summary"
+],
+"GET /api/v1/activities/dealer/my-activities": [
+"list_my_activities",
+"list_my_farmer_activities",
+"list_my_fpo_activities",
+"list_influencer_activities"
+],
+"GET /api/v1/activities/dealer/my-activities/{activity_id}": [
+"get_my_activity",
+"get_my_farmer_activity",
+"get_my_fpo_activity",
+"get_influencer_activity"
+],
+"GET /api/v1/activities/dealer/events": [
+"list_upcoming_events",
+"list_farmer_open_events",
+"list_fpo_open_events",
+"list_influencer_upcoming_events"
+],
+"GET /api/v1/dealers/{dealer_id}/my-catalog": [
+"list_my_catalog_categories",
+"list_retailer_catalog_categories",
+"list_sub_dealer_catalog_categories"
+],
+"GET /api/v1/dealers/{dealer_id}/my-catalog-products": [
+"list_my_catalog_products",
+"list_retailer_catalog_products",
+"list_sub_dealer_catalog_products"
+],
+"GET /api/v1/dealers/{dealer_id}/end-user-price": [
+"list_my_end_user_prices",
+"list_retailer_selling_prices"
+],
+"GET /api/v1/dealers/{dealer_id}/dashboard-overview": [
+"get_my_dashboard",
+"get_retailer_dashboard",
+"get_sub_dealer_dashboard"
+],
+"GET /api/v1/dealers/{dealer_id}/performance": [
+"get_my_performance",
+"get_sub_dealer_performance"
+],
+"GET /api/v1/indents/indent-summary": [
+"get_my_indent_summary",
+"get_my_fpo_indent_summary",
+"get_indent_summary",
+"get_retailer_indent_summary",
+"get_sub_dealer_indent_summary"
+],
+"GET /api/v1/indents/list-indents": [
+"list_my_indents",
+"list_my_fpo_indents",
+"list_indents",
+"list_retailer_indents",
+"list_sub_dealer_indents"
+],
+"GET /api/v1/indents/get-indent/{indent_id}": [
+"get_my_indent",
+"get_my_fpo_indent",
+"get_indent",
+"get_retailer_indent",
+"get_sub_dealer_indent"
+],
+"GET /api/v1/indents/my-parents": [
+"list_my_indent_approvers",
+"list_retailer_indent_approvers",
+"list_sub_dealer_indent_approvers"
+],
+"GET /api/v1/indents/analytics": [
+"get_my_indent_analytics",
+"get_indent_analytics",
+"get_retailer_indent_analytics",
+"get_sub_dealer_indent_analytics"
+],
+"GET /api/v1/inventories/dashboard": [
+"get_my_inventory_dashboard",
+"get_inventory_dashboard",
+"get_sub_dealer_inventory_dashboard"
+],
+"GET /api/v1/inventories/entity/{entity_id}/critical-alerts": [
+"get_my_critical_stock_alerts",
+"get_critical_stock_alerts",
+"get_sub_dealer_critical_stock_alerts"
+],
+"GET /api/v1/inventories/entity/{entity_id}/stock-aging": [
+"get_my_stock_aging",
+"get_stock_aging",
+"get_sub_dealer_stock_aging"
+],
+"GET /api/v1/inventories/warehouses": [
+"list_my_warehouses",
+"list_warehouses",
+"list_sub_dealer_warehouses"
+],
+"GET /api/v1/inventories/entity/{entity_id}/stock-report": [
+"get_my_stock_report",
+"get_stock_report",
+"get_sub_dealer_stock_report"
+],
+"GET /api/v1/inventories/entity/{entity_id}/stock-adjustments": [
+"get_my_stock_adjustments",
+"get_stock_adjustments",
+"get_sub_dealer_stock_adjustments"
+],
+"GET /api/v1/inventories/entity/{entity_id}/stock-transfers": [
+"get_my_stock_transfers",
+"get_stock_transfers",
+"get_sub_dealer_stock_transfers"
+],
+"GET /api/v1/inventories/analytics": [
+"get_my_inventory_analytics",
+"get_inventory_analytics",
+"get_sub_dealer_inventory_analytics"
+],
+"GET /api/v1/orders/invoices/summary": [
+"get_my_invoice_summary",
+"get_invoice_summary",
+"get_retailer_invoice_summary",
+"get_sub_dealer_invoice_summary"
+],
+"GET /api/v1/orders/invoices/list": [
+"list_my_invoices",
+"list_my_farmer_invoices",
+"list_my_fpo_invoices",
+"list_invoices",
+"list_retailer_invoices",
+"list_sub_dealer_invoices"
+],
+"GET /api/v1/orders/invoices/{invoice_id}": [
+"get_my_invoice",
+"get_my_farmer_invoice",
+"get_my_fpo_invoice",
+"get_invoice",
+"get_retailer_invoice",
+"get_sub_dealer_invoice"
+],
+"GET /api/v1/orders/invoices/by-order/{order_id}": [
+"get_my_invoice_by_order",
+"get_invoice_by_order",
+"get_retailer_invoice_by_order",
+"get_sub_dealer_invoice_by_order"
+],
+"GET /api/v1/orders/invoices/analytics": [
+"get_my_invoice_analytics",
+"get_invoice_analytics",
+"get_retailer_invoice_analytics",
+"get_sub_dealer_invoice_analytics"
+],
+"GET /api/v1/credit-notes/summary": [
+"get_my_credit_note_summary",
+"get_credit_note_summary",
+"get_retailer_credit_note_summary",
+"get_sub_dealer_credit_note_summary"
+],
+"GET /api/v1/credit-notes": [
+"list_my_credit_notes",
+"list_credit_notes",
+"list_retailer_credit_notes",
+"list_sub_dealer_credit_notes"
+],
+"GET /api/v1/credit-notes/{credit_note_id}": [
+"get_my_credit_note",
+"get_credit_note",
+"get_retailer_credit_note",
+"get_sub_dealer_credit_note"
+],
+"GET /api/v1/debit-notes/summary": [
+"get_my_debit_note_summary",
+"get_debit_note_summary",
+"get_retailer_debit_note_summary",
+"get_sub_dealer_debit_note_summary"
+],
+"GET /api/v1/debit-notes": [
+"list_my_debit_notes",
+"list_debit_notes",
+"list_retailer_debit_notes",
+"list_sub_dealer_debit_notes"
+],
+"GET /api/v1/debit-notes/{debit_note_id}": [
+"get_my_debit_note",
+"get_debit_note",
+"get_retailer_debit_note",
+"get_sub_dealer_debit_note"
+],
+"GET /api/v1/dealers/sub-dealer-summary": [
+"list_my_sub_dealers",
+"list_my_retailers"
+],
+"GET /api/v1/dealers/{dealer_id}/network-summary": [
+"get_my_network_summary",
+"get_sub_dealer_network_summary"
+],
+"GET /api/v1/dealers/{dealer_id}/sub-dealer-requests": [
+"list_my_sub_dealer_requests"
+],
+"GET /api/v1/orders/order-summary": [
+"get_my_order_summary",
+"get_my_farmer_order_summary",
+"get_my_fpo_order_summary",
+"get_order_summary",
+"get_retailer_order_summary",
+"get_sub_dealer_order_summary"
+],
+"GET /api/v1/orders/list-orders": [
+"list_my_orders",
+"list_my_farmer_orders",
+"list_my_fpo_orders",
+"list_orders",
+"list_retailer_orders",
+"list_sub_dealer_orders"
+],
+"GET /api/v1/orders/get-order/{order_id}": [
+"get_my_order",
+"get_my_farmer_order",
+"get_my_fpo_order",
+"get_order",
+"get_retailer_order",
+"get_sub_dealer_order"
+],
+"GET /api/v1/orders/tracking/{order_id}": [
+"get_my_order_tracking",
+"track_my_farmer_order",
+"get_my_fpo_order_tracking",
+"get_order_tracking",
+"get_retailer_order_tracking",
+"get_sub_dealer_order_tracking"
+],
+"GET /api/v1/orders/analytics": [
+"get_my_order_analytics",
+"get_order_analytics",
+"get_retailer_order_analytics",
+"get_sub_dealer_order_analytics"
+],
+"GET /api/v1/returns/list-returns": [
+"list_my_returns",
+"list_my_farmer_returns",
+"list_returns",
+"list_retailer_returns",
+"list_sub_dealer_returns"
+],
+"GET /api/v1/returns/get-return/{return_id}": [
+"get_my_return",
+"get_my_farmer_return",
+"get_return",
+"get_retailer_return",
+"get_sub_dealer_return"
+],
+"GET /api/v1/support/tickets/dashboard": [
+"get_my_ticket_dashboard",
+"get_my_fpo_ticket_dashboard",
+"get_influencer_ticket_dashboard",
+"get_support_dashboard",
+"get_retailer_ticket_dashboard",
+"get_sub_dealer_ticket_dashboard"
+],
+"GET /api/v1/support/tickets/lookups": [
+"get_my_ticket_lookups",
+"get_farmer_support_lookups",
+"get_influencer_ticket_lookups",
+"get_support_ticket_lookups",
+"get_retailer_ticket_lookups",
+"get_sub_dealer_ticket_lookups"
+],
+"GET /api/v1/support/tickets": [
+"list_my_tickets",
+"list_my_farmer_support_tickets",
+"list_my_fpo_tickets",
+"list_influencer_tickets",
+"list_support_tickets",
+"list_retailer_tickets",
+"list_sub_dealer_tickets"
+],
+"GET /api/v1/support/tickets/{ticket_id}": [
+"get_my_ticket",
+"get_my_farmer_support_ticket",
+"get_my_fpo_ticket",
+"get_influencer_ticket",
+"get_support_ticket",
+"get_retailer_ticket",
+"get_sub_dealer_ticket"
+],
+"GET /api/v1/cart": [
+"get_my_farmer_cart"
+],
+"GET /api/v1/wishlist": [
+"get_my_farmer_wishlist"
+],
+"GET /api/v1/cart/coupons": [
+"list_my_farmer_coupons"
+],
+"GET /api/v1/notifications": [
+"list_my_farmer_notifications",
+"list_my_fpo_notifications",
+"list_influencer_all_notifications",
+"list_retailer_notifications",
+"list_sub_dealer_notifications"
+],
+"GET /api/v1/referral/me": [
+"get_my_farmer_referral_code",
+"get_influencer_my_referral_code"
+],
+"GET /api/v1/referral/summary/me": [
+"get_my_farmer_referral_summary",
+"get_influencer_referral_summary"
+],
+"GET /api/v1/referral/wallet-summary": [
+"get_my_farmer_reward_points"
+],
+"GET /api/v1/support/contact": [
+"get_farmer_support_contact",
+"get_fpo_support_contact",
+"get_support_contact",
+"get_retailer_support_contact"
+],
+"GET /api/v1/products/qr/my-scans": [
+"list_my_farmer_qr_scans"
+],
+"GET /api/v1/products/suggestions": [
+"search_farmer_products"
+],
+"GET /api/v1/products/public/{sku_id}": [
+"get_farmer_product_details"
+],
+"GET /api/v1/cart/retailers/{sku_id}": [
+"list_retailers_selling_product"
+],
+"GET /api/v1/categories/tree": [
+"list_farmer_product_categories"
+],
+"GET /api/v1/crops": [
+"list_farmer_crops",
+"list_fpo_crops"
+],
+"GET /api/v1/reviews/products/{sku_id}": [
+"list_farmer_product_reviews"
+],
+"GET /api/v1/content": [
+"list_farmer_content",
+"list_fpo_content",
+"list_content"
+],
+"GET /api/v1/content/{content_id}": [
+"get_farmer_content",
+"get_fpo_content_item",
+"get_content_item"
+],
+"GET /api/v1/content/faqs": [
+"list_farmer_faqs"
+],
+"GET /api/v1/activities/dealer/events/{activity_id}": [
+"get_farmer_open_event",
+"get_influencer_event"
+],
+"GET /api/v1/users/me/details": [
+"get_my_farmer_profile",
+"get_my_farm_land_and_crops"
+],
+"GET /api/v1/products/dashboard": [
+"get_fpo_catalog_home"
+],
+"GET /api/v1/products/filter-options": [
+"get_fpo_product_filter_options"
+],
+"GET /api/v1/products/mobile/{sku_id}": [
+"get_fpo_product_details"
+],
+"GET /api/v1/users/me/farmer-management/summary": [
+"get_my_fpo_farmer_summary"
+],
+"GET /api/v1/fpo/farmers": [
+"list_my_fpo_farmers"
+],
+"GET /api/v1/fpo/farmers/{farmer_id}": [
+"get_my_fpo_farmer"
+],
+"GET /api/v1/fpo/farmers/join-requests": [
+"list_my_fpo_join_requests"
+],
+"GET /api/v1/fpo/farmer-groups": [
+"list_my_fpo_farmer_groups"
+],
+"GET /api/v1/fpo/farmer-groups/{group_id}": [
+"get_my_fpo_farmer_group"
+],
+"GET /api/v1/fpo/farmer-groups/{group_id}/members": [
+"list_my_fpo_farmer_group_members"
+],
+"GET /api/v1/orders/order-history": [
+"list_my_fpo_order_history",
+"list_order_history"
+],
+"GET /api/v1/fpo/organization/basic-details": [
+"get_my_fpo_basic_details"
+],
+"GET /api/v1/fpo/organization/contacts": [
+"get_my_fpo_contacts"
+],
+"GET /api/v1/fpo/organization/addresses": [
+"get_my_fpo_addresses"
+],
+"GET /api/v1/fpo/organization/operational-details": [
+"get_my_fpo_operational_details"
+],
+"GET /api/v1/fpo/organization/tax-details": [
+"get_my_fpo_tax_details"
+],
+"GET /api/v1/campaigns/my/joined": [
+"list_influencer_my_campaigns"
+],
+"GET /api/v1/campaigns/my/joined-partners": [
+"list_influencer_campaign_partners"
+],
+"GET /api/v1/campaigns/my/new": [
+"list_influencer_new_campaigns"
+],
+"GET /api/v1/campaigns/my/{campaign_id}": [
+"get_influencer_campaign_detail"
+],
+"GET /api/v1/campaigns/my/referral-links": [
+"list_influencer_referral_links"
+],
+"GET /api/v1/campaigns/referral-links/by-product/{sku_id}": [
+"get_influencer_product_referral_links"
+],
+"GET /api/v1/campaigns/my/orders": [
+"list_influencer_campaign_orders"
+],
+"GET /api/v1/influencer/dashboard/kpi-summary": [
+"get_influencer_kpi_summary"
+],
+"GET /api/v1/influencer/dashboard/referral-funnel": [
+"get_influencer_referral_funnel"
+],
+"GET /api/v1/influencer/dashboard/order-campaign-performance": [
+"get_influencer_performance_trend"
+],
+"GET /api/v1/influencer/dashboard/campaign-performance": [
+"get_influencer_top_campaigns"
+],
+"GET /api/v1/influencer/dashboard/top-territories": [
+"get_influencer_top_territories"
+],
+"GET /api/v1/influencer/dashboard/farmer-report": [
+"get_influencer_farmer_report"
+],
+"GET /api/v1/influencer/dashboard/action-log": [
+"list_influencer_action_log"
+],
+"GET /api/v1/influencer/dashboard/action-log/{reference_type}/{reference_id}": [
+"get_influencer_action_detail"
+],
+"GET /api/v1/influencer/farmer-management/summary": [
+"get_influencer_farmer_hub_summary"
+],
+"GET /api/v1/influencer/farmers": [
+"list_influencer_farmers"
+],
+"GET /api/v1/influencer/notifications": [
+"list_influencer_notifications"
+],
+"GET /api/v1/influencer/notifications/unread-count": [
+"get_influencer_unread_notification_count"
+],
+"GET /api/v1/orders/influencer/order-history": [
+"list_influencer_placed_orders"
+],
+"GET /api/v1/orders/influencer/tracking/{order_id}": [
+"get_influencer_placed_order_tracking"
+],
+"GET /api/v1/admin/influencers/{user_id}": [
+"get_influencer_my_profile"
+],
+"GET /api/v1/influencer/onboarding": [
+"get_influencer_my_onboarding"
+],
+"GET /api/v1/referral/members/me": [
+"get_influencer_referral_member_stats"
+],
+"GET /api/v1/referral/history/me": [
+"list_influencer_referral_history"
+],
+"GET /api/v1/wallet/my-wallet-summary": [
+"get_influencer_wallet_summary"
+],
+"GET /api/v1/wallet/my-wallets": [
+"list_influencer_partner_wallets"
+],
+"GET /api/v1/wallet/my-wallets/{partner_id}": [
+"get_influencer_partner_wallet"
+],
+"GET /api/v1/wallet/my-total-amount": [
+"get_influencer_total_paid_out"
+],
+"GET /api/v1/wallet/my-transactions": [
+"list_influencer_wallet_transactions"
+],
+"GET /api/v1/wallet/my-transactions/{ledger_id}": [
+"get_influencer_wallet_transaction"
+],
+"GET /api/v1/wallet/my-payout-requests": [
+"list_influencer_payout_requests"
+],
+"GET /api/v1/activities/summary": [
+"get_activity_summary"
+],
+"GET /api/v1/activities": [
+"list_activities"
+],
+"GET /api/v1/activities/{activity_id}": [
+"get_activity"
+],
+"GET /api/v1/activities/{activity_id}/enrollments": [
+"get_activity_enrollments"
+],
+"GET /api/v1/activities/{activity_id}/history": [
+"get_activity_history"
+],
+"GET /api/v1/activities/types": [
+"list_activity_types"
+],
+"GET /api/v1/activities/statuses": [
+"list_activity_statuses"
+],
+"GET /api/v1/activities/reports/analytics": [
+"get_activity_analytics"
+],
+"POST /api/v1/activities/{activity_id}/approve": [
+"approve_activity"
+],
+"POST /api/v1/activities/{activity_id}/reject": [
+"reject_activity"
+],
+"POST /api/v1/activities/{activity_id}/complete": [
+"complete_activity"
+],
+"POST /api/v1/activities/{activity_id}/reject-completion": [
+"reject_activity_completion"
+],
+"GET /api/v1/audit-logs": [
+"list_audit_logs"
+],
+"GET /api/v1/campaigns/summary": [
+"get_campaign_summary"
+],
+"GET /api/v1/campaigns": [
+"list_campaigns"
+],
+"GET /api/v1/campaigns/{campaign_id}": [
+"get_campaign"
+],
+"GET /api/v1/campaigns/{campaign_id}/analytics/performance": [
+"get_campaign_performance"
+],
+"GET /api/v1/campaigns/{campaign_id}/analytics/performance-trends": [
+"get_campaign_trends"
+],
+"GET /api/v1/campaigns/analytics": [
+"get_campaign_analytics"
+],
+"GET /api/v1/campaigns/orders": [
+"list_campaign_orders"
+],
+"GET /api/v1/campaigns/orders/summary": [
+"get_campaign_commission_summary"
+],
+"GET /api/v1/campaigns/influencers": [
+"list_campaign_influencers"
+],
+"GET /api/v1/partner/commission-tiers": [
+"list_commission_tiers"
+],
+"GET /api/v1/wallet/commission-attributions": [
+"list_commission_attributions"
+],
+"GET /api/v1/wallet/payout-requests/summary": [
+"get_payout_request_summary"
+],
+"GET /api/v1/wallet/payout-requests": [
+"list_payout_requests"
+],
+"GET /api/v1/campaigns/types": [
+"list_campaign_types"
+],
+"GET /api/v1/campaigns/statuses": [
+"list_campaign_statuses"
+],
+"GET /api/v1/campaigns/{campaign_id}/products": [
+"list_campaign_products"
+],
+"GET /api/v1/wallet/commission-attributions/{attribution_id}": [
+"get_commission_attribution"
+],
+"GET /api/v1/wallet/transactions": [
+"list_wallet_transactions"
+],
+"GET /api/v1/partner/influencers/{influencer_id}/tier": [
+"get_influencer_commission_tier"
+],
+"GET /api/v1/partner/products/stats": [
+"get_catalog_stats"
+],
+"GET /api/v1/partner/products": [
+"list_catalog_products"
+],
+"GET /api/v1/partner/products/{sku_id}": [
+"get_catalog_product"
+],
+"GET /api/v1/partner/products/seasonal-offers": [
+"list_seasonal_offers"
+],
+"GET /api/v1/content/categories": [
+"list_content_categories"
+],
+"GET /api/v1/content/languages": [
+"list_content_languages"
+],
+"GET /api/v1/content/segments": [
+"list_content_segments"
+],
+"GET /api/v1/partners/dashboard-overview": [
+"get_dashboard_overview"
+],
+"GET /api/v1/users": [
+"list_employees"
+],
+"GET /api/v1/users/summary": [
+"get_employee_summary"
+],
+"GET /api/v1/users/teams/dropdown": [
+"list_employee_teams"
+],
+"GET /api/v1/users/status-dropdown": [
+"list_employee_statuses"
+],
+"GET /api/v1/users/reporting-managers/dropdown": [
+"list_reporting_managers"
+],
+"GET /api/v1/users/me": [
+"get_my_profile"
+],
+"GET /api/v1/users/login-history": [
+"get_employee_login_history"
+],
+"GET /api/v1/users/audit-logs": [
+"get_employee_audit_logs"
+],
+"GET /api/v1/admin/custom-zone": [
+"list_custom_zones"
+],
+"GET /api/v1/admin/custom-zone/{custom_zone_id}": [
+"get_custom_zone"
+],
+"GET /api/v1/admin/division": [
+"list_divisions"
+],
+"GET /api/v1/admin/division/{division_id}": [
+"get_division"
+],
+"GET /api/v1/admin/state": [
+"list_states"
+],
+"GET /api/v1/admin/district": [
+"list_districts"
+],
+"GET /api/v1/indents/audit-logs": [
+"list_indent_audit_logs"
+],
+"GET /api/v1/inventories/audit-logs": [
+"get_inventory_audit_logs"
+],
+"GET /api/v1/credit-notes/by-return/{return_id}": [
+"get_credit_note_by_return",
+"get_retailer_credit_note_by_return"
+],
+"GET /api/v1/dealers": [
+"list_dealers"
+],
+"GET /api/v1/dealers/partner/{partner_id}/summary": [
+"get_network_summary"
+],
+"GET /api/v1/dealers/network-map/state-distribution": [
+"get_network_state_distribution"
+],
+"GET /api/v1/dealers/network-map/entities": [
+"list_network_entities_in_state"
+],
+"GET /api/v1/dealers/network-users": [
+"list_network_users"
+],
+"GET /api/v1/dealers/audit-logs": [
+"list_dealer_audit_logs"
+],
+"GET /api/v1/dealer/approvals/list": [
+"list_dealer_onboarding_requests"
+],
+"GET /api/v1/orders/audit-logs": [
+"list_order_audit_logs"
+],
+"GET /api/v1/reports/partner/inventory": [
+"get_inventory_report"
+],
+"GET /api/v1/reports/partner/rewards": [
+"get_rewards_report"
+],
+"GET /api/v1/reports/partner/filters": [
+"get_report_filters"
+],
+"GET /api/v1/returns/{return_id}/audit-logs": [
+"get_return_audit_trail"
+],
+"GET /api/v1/returns/audit-logs": [
+"list_return_audit_logs"
+],
+"GET /api/v1/returns/partner/{partner_id}/category-coverage": [
+"get_my_returns_category_coverage"
+],
+"GET /api/v1/settings/notifications": [
+"get_notification_preferences",
+"get_sub_dealer_notification_preferences"
+],
+"GET /api/v1/settings/language": [
+"get_language_preference"
+],
+"GET /api/v1/settings/2fa": [
+"get_two_factor_settings",
+"get_sub_dealer_two_factor_settings"
+],
+"GET /api/v1/auth/sessions": [
+"list_my_login_sessions"
+],
+"GET /api/v1/legal/{doc_type}": [
+"get_legal_document_info"
+],
+"GET /api/v1/admin/territory/overview": [
+"get_territory_overview"
+],
+"GET /api/v1/admin/territory": [
+"list_territories"
+],
+"GET /api/v1/admin/territory/top-performing": [
+"get_top_territories"
+],
+"GET /api/v1/admin/territory/{territory_id}": [
+"get_territory"
+],
+"GET /api/v1/inventories/warehouses-management": [
+"list_warehouse_details"
+],
+"GET /api/v1/inventories/warehouses-management/managers": [
+"list_warehouse_managers"
+],
+"GET /api/v1/dealers/{dealer_id}/my-catalog/{category_id}/products": [
+"list_retailer_catalog_category_products"
+],
+"GET /api/v1/orders/my-products": [
+"list_retailer_stock_products",
+"list_sub_dealer_products_in_stock"
+],
+"GET /api/v1/dealer/approvals/parent-pending": [
+"list_sub_dealer_retailer_onboarding_requests"
+],
+"GET /api/v1/dealer/approvals/by-dealer/{dealer_id}/workflow-detail": [
+"get_sub_dealer_onboarding_progress"
+],
+"GET /api/v1/dealer/parent-mapping-requests/me": [
+"list_sub_dealer_parent_mapping_requests"
+]
+},
+"unmatched": [],
+"mismatch": [
+{
+"tool": "list_my_end_user_prices",
+"user_type": "DEALER",
+"route": "GET /api/v1/dealers/{dealer_id}/end-user-price",
+"why": "route guard names org types RETAILER"
+}
+]
+}
