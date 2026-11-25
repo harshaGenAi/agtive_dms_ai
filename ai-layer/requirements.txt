@@ -12,3 +12,5 @@ opentelemetry-sdk>=1.30     # used by tests/test_observability.py
 PyYAML==6.0.2
 pytest==8.3.4
 pytest-asyncio==0.25.0
+openpyxl==3.1.5
+python-multipart==0.0.20

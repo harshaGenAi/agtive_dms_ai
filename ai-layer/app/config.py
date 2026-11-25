@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     LANGFUSE_ENVIRONMENT: str = "development"
     # Local testing only: used when a request has no Authorization header (see app/main.py).
     DEV_BEARER_TOKEN: str = ""
+    # Chat bulk upload (see app/files.py).
+    FILE_TTL_SECONDS: int = 1800
+    MAX_FILES_PER_USER: int = 5
+    FALLBACK_UPLOAD_LIMIT_MB: int = 10
+    MAX_READ_ROWS: int = 25
+    MAX_EDITS_PER_PROPOSAL: int = 50
+    TEMPLATE_CACHE_SECONDS: int = 3600
 
     @property
     def base_url(self) -> str:
