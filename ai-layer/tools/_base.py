@@ -18,6 +18,7 @@ import json
 import logging
 import re
 from datetime import datetime, timezone
+from email.message import Message
 from typing import Annotated, Any, Callable, Literal, Optional
 from urllib.parse import quote
 
@@ -302,3 +303,75 @@ async def write_call(config: RunnableConfig, path: str, args: dict[str, Any] | N
 
     data, note = trim(payload, None, settings.DEFAULT_MAX_ROWS)
     return _result({"ok": True, "data": data, "note": note, "source": source})
+
+
+# --- file helpers: used by the separate file-tool registry, never by `call` --------------------
+class BackendError(Exception):
+    """A backend call failed. `status` is the HTTP status, or 0 for a timeout. `message` is safe to show."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+def _status_error(status: int) -> BackendError:
+    if status in (401, 403):
+        return BackendError(status, "You don't have access to this.")
+    if status == 404:
+        return BackendError(status, "Nothing found for that request.")
+    return BackendError(status, f"The backend returned an error ({status}).")
+
+
+def _filename(resp: httpx.Response, path: str) -> str:
+    """Name from Content-Disposition (RFC 6266/2231 aware), else the last path segment."""
+    header = resp.headers.get("content-disposition")
+    name = None
+    if header:
+        msg = Message()
+        msg["content-disposition"] = header
+        name = msg.get_filename()
+    name = (name or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
+    return name or path.rstrip("/").rsplit("/", 1)[-1]
+
+
+async def _send(http: httpx.AsyncClient, method: str, path: str, token: str, **kw) -> httpx.Response:
+    try:
+        resp = await http.request(method, f"{settings.base_url}{path}",
+                                  headers={"Authorization": f"Bearer {token}"}, **kw)
+    except httpx.TimeoutException as e:
+        logger.warning("file_backend_timeout", extra={"path": path, "error": type(e).__name__})
+        raise BackendError(0, "The backend did not answer in time.") from None
+    except httpx.HTTPError as e:
+        logger.warning("file_backend_unreachable", extra={"path": path, "error": type(e).__name__})
+        raise BackendError(0, "The backend could not be reached.") from None
+    if resp.status_code >= 400:
+        logger.warning("file_backend_error", extra={"path": path, "status": resp.status_code})
+        raise _status_error(resp.status_code)
+    return resp
+
+
+async def fetch_bytes(ctx: UserContext, http: httpx.AsyncClient, path: str) -> tuple[bytes, str, str]:
+    """GET `path` with the user's token. Returns (content, filename, content_type)."""
+    resp = await _send(http, "GET", path, ctx.token, timeout=settings.REQUEST_TIMEOUT_SECONDS)
+    return resp.content, _filename(resp, path), resp.headers.get("content-type", "application/octet-stream")
+
+
+async def fetch_json(ctx: UserContext, http: httpx.AsyncClient, path: str,
+                     params: dict | None = None) -> Any:
+    """GET `path` with the user's token and return the parsed JSON."""
+    resp = await _send(http, "GET", path, ctx.token, params=params, timeout=settings.REQUEST_TIMEOUT_SECONDS)
+    try:
+        return resp.json()
+    except ValueError:
+        raise BackendError(resp.status_code, "The backend returned a non-JSON response.") from None
+
+
+async def post_multipart(ctx: UserContext, http: httpx.AsyncClient, path: str,
+                         files: dict[str, tuple[str, bytes, str]], timeout: float = 120) -> Any:
+    """POST multipart `files` with the user's token to the fixed `path`. Returns the parsed JSON."""
+    resp = await _send(http, "POST", path, ctx.token, files=files, timeout=timeout)
+    try:
+        return resp.json()
+    except ValueError:
+        raise BackendError(resp.status_code, "The backend returned a non-JSON response.") from None

@@ -26,12 +26,12 @@ Set `DEV_BEARER_TOKEN=<a DMS access token>` in `.env`. Requests that send no `Au
 
 ## How it stays safe
 
-1. **Reviewed tools only.** Tools are the `@partner_tool` and `@dealer_tool` functions in the `tools/` package (`tools/partner/`, `tools/dealer/`). Each makes one GET to one backend path, with only the arguments in its signature.
+1. **Reviewed tools only.** Tools are the `@partner_tool` and `@dealer_tool` functions in the `tools/` package (`tools/partner/`, `tools/dealer/`). Each makes one GET (through `call()`, which is GET-only) to one backend path, with only the arguments in its signature. File tools are a separate registry: they may POST only multipart to the fixed bulk-upload paths, only for a file the user attached and confirmed.
 2. **Portal lock.** A tool lists the portals (PARTNER, DEALER) that may use it, and `tools_for()` returns only those for the user's org type.
 3. **Menu lock.** At the start of each chat request the user's `/auth/menu` is read, and a tool is bound to the model (`llm.bind_tools(...)`) only if the user can view its `module`.
 4. **User's own token.** Every call uses the caller's token, so the backend's own scoping still applies. `org_id` in paths comes from the user's profile, never from the model.
 5. **Trimmed and redacted.** Rows are capped, secrets are dropped, and mobile and email are masked.
-6. **Read-only.** The executor can only build GET requests. A test checks this.
+6. **Read-only chat tools.** `call()` can only build GET requests, and a test checks this. File tools are a separate registry that may POST only multipart to the fixed bulk-upload paths, only for a file the user attached and confirmed.
 
 ## Adding a tool
 
