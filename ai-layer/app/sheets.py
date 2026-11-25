@@ -159,7 +159,8 @@ def _needs_companion(sheet: Sheet, kind: str | None) -> bool:
     return any(r.values.get(c, "") for r in sheet.rows for c in cols)
 
 
-def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: set[str]) -> dict:
+def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: set[str],
+                  unavailable_kinds: Iterable[str] = ()) -> dict:
     m = template_match(sheet.headers, templates) if templates else None
     kind = m["kind"] if m else None
     problem: str | None = None
@@ -169,6 +170,8 @@ def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: 
         problem = "template_unavailable"
     elif not sheet.headers:
         problem = "no_template_match" if sheet.empty_rows else "empty"
+    elif kind is None and not m.get("ambiguous") and unavailable_kinds:
+        problem = "template_unavailable"  # an allowed kind's template could not be loaded
     elif kind is None:
         problem = "ambiguous" if m.get("ambiguous") else "no_template_match"
     elif kind not in allowed_kinds:

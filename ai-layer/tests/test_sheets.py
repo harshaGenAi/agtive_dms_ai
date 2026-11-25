@@ -198,3 +198,16 @@ def test_xlsx_roundtrip_keeps_formula_like_text_literal():
     back = parse_sheet(build_rows_file(s, [2, 3], "xlsx"), "r.xlsx")
     assert [r.values["Name"] for r in back.rows] == ["=1+2", "B"]
     assert back.rows[0].values["Note"] == "+SUM(A1)"
+
+
+def test_inspect_unavailable_kinds_gives_template_unavailable_only_when_no_kind_matched():
+    s = Sheet(headers=DEALER_COLS, rows=[SheetRow(2, {})], fmt="csv", sheet_name=None, empty_rows=0)
+    partial = {"products": PRODUCT_COLS}
+    r = inspect_sheet(s, partial, {"products", "dealers"}, unavailable_kinds={"dealers"})
+    assert r["problem"] == "template_unavailable" and r["allowed"] is False
+    # default keeps the old behaviour
+    assert inspect_sheet(s, partial, {"products", "dealers"})["problem"] == "no_template_match"
+    # a sheet matching an available kind is inspected normally
+    p = Sheet(headers=PRODUCT_COLS, rows=[SheetRow(2, {})], fmt="csv", sheet_name=None, empty_rows=0)
+    r = inspect_sheet(p, partial, {"products", "dealers"}, unavailable_kinds={"dealers"})
+    assert r["kind"] == "products" and r["allowed"] is True

@@ -140,3 +140,15 @@ def test_delete_removes_file(client):
 
 def test_attach_strips_path_from_name(client):
     assert _post(client, "C:" + chr(92) + "x" + chr(92) + "y/z.csv").json()["name"] == "z.csv"
+
+
+def test_attach_partial_template_outage_gives_template_unavailable(client, monkeypatch):
+    async def only_products(ctx, http, kinds, *a, **k):
+        return {"products": PRODUCT_HEADERS}
+
+    monkeypatch.setattr(main, "template_headers", only_products)
+    dealers = b"Dealer Name,PAN Number\nA,B\n"
+    r = _post(client, "d.csv", dealers)
+    assert r.json()["inspection"]["problem"] == "template_unavailable"
+    assert r.json()["inspection"]["allowed"] is False
+    assert _post(client).json()["inspection"]["kind"] == "products"

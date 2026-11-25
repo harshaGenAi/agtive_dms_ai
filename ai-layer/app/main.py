@@ -283,7 +283,7 @@ async def attach_file(request: Request, file: UploadFile = File(...), ctx: UserC
             raise HTTPException(400, str(e)) from None
         kinds = allowed_kinds(ctx)
         templates = await template_headers(ctx, request.app.state.http, kinds) if kinds else {}
-        inspection = inspect_sheet(sheet, templates, kinds)
+        inspection = inspect_sheet(sheet, templates, kinds, unavailable_kinds=kinds - templates.keys())
     try:
         stored = store.put(ctx.user_id, name, content, kind=kind)
     except FileStoreFull:
