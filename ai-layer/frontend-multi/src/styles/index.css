@@ -138,6 +138,17 @@ button.icon:hover { background: var(--stripe); color: var(--ink); }
 
 .composer { display: flex; gap: 8px; align-items: flex-end; }
 .composer textarea { resize: none; max-height: 140px; field-sizing: content; min-height: 42px; }
+.composer button.attach { font-size: 18px; align-self: flex-end; height: 42px; width: 36px; }
+.panel.full .composer button.attach { height: 32px; }
+.bubble .files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.filechip, .filechip-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.filechip { padding: 4px 10px; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); }
+.bubble.user .filechip { display: flex; width: fit-content; margin-top: 4px; }
+button.filechip.download { cursor: pointer; border-left: 3px solid var(--accent); }
+button.filechip.download:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.card { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.card p { margin: 0; }
+.card button.primary.small { background: var(--accent); color: #fff; border: 0; padding: 6px 12px; font-size: 13px; }
 .composer button.primary { background: var(--accent); color: #fff; }
 .composer button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 82%, #000); }
 

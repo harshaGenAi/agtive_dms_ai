@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { Card, FileRef } from "../api/types";
 import type { ChatMessage } from "../hooks/useChat";
 import { MessageBubble } from "./MessageBubble";
 
@@ -6,11 +7,14 @@ interface Props {
   messages: ChatMessage[];
   busy: boolean;
   onRetry: () => void;
+  onConfirm: (card: Card) => Promise<string | null>;
+  onCancel: (card: Card) => Promise<string | null>;
+  onDownload: (file: FileRef) => Promise<string | null>;
 }
 
 const NEAR_BOTTOM_PX = 80;
 
-export function MessageList({ messages, busy, onRetry }: Props) {
+export function MessageList({ messages, busy, onRetry, onConfirm, onCancel, onDownload }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true); // follow new text only while the user is already at the bottom
 
@@ -27,7 +31,7 @@ export function MessageList({ messages, busy, onRetry }: Props) {
   return (
     <div className="log" ref={box} onScroll={onScroll} aria-live="polite">
       {messages.map((m) => (
-        <MessageBubble key={m.id} message={m} onRetry={onRetry} canRetry={!busy} />
+        <MessageBubble key={m.id} message={m} onRetry={onRetry} canRetry={!busy} busy={busy} onConfirm={onConfirm} onCancel={onCancel} onDownload={onDownload} />
       ))}
     </div>
   );
