@@ -19,11 +19,12 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Uplo
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from tools import tools_for
 from tools.files import DEALER_UPLOAD_ROLES
 
+from .attachments import question_for
 from .chat import ChatEngine
 from .config import settings
 from .files import FileNotFound, FileStore, FileStoreFull
@@ -59,8 +60,15 @@ app.add_middleware(
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=2000)
+    message: str = Field("", max_length=2000)
+    file_ids: list[str] = Field(default_factory=list, max_length=3)
     session_id: str | None = None
+
+    @model_validator(mode="after")
+    def message_or_file(self) -> "ChatRequest":
+        if not self.message.strip() and not self.file_ids:
+            raise ValueError("Send a message or attach a file.")
+        return self
 
 
 _LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
@@ -177,16 +185,21 @@ def remember(sess: dict, question: str, answer: str) -> None:
     sess["turns"] = sess["turns"][-2 * MAX_HISTORY_TURNS:]
 
 
+def new_engine() -> ChatEngine:
+    return ChatEngine(create_llm(), app.state.http, app.state.tracing, files=app.state.files)
+
+
 @app.post("/chat")
 async def chat(req: ChatRequest, ctx: UserContext = Depends(current_context)):
+    """The whole answer as JSON: {session_id, answer, followups, sources, tool_calls, files, cards}."""
     sid, sess = open_session(req, ctx)
-    engine = ChatEngine(create_llm(), app.state.http, app.state.tracing)
+    engine = new_engine()
     try:
-        result = await engine.answer(ctx, sess["turns"], req.message, session_id=sid)
+        result = await engine.answer(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids)
     except Exception as e:
         status, message = llm_error(e, ctx)
         raise HTTPException(status, message) from None
-    remember(sess, req.message, result["answer"])
+    remember(sess, question_for(req.message), result["answer"])  # never store an empty user turn
     return {"session_id": sid, **result}
 
 
@@ -199,21 +212,27 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
     """Same as /chat, but sent as Server-Sent Events while the model writes.
 
     Events: `session` (session_id, first), `token` ({text}), `tool` ({name}: drop the text shown so far,
-    the model is calling a tool), `done` (the final {answer, followups, sources, tool_calls}), `followups`
-    ({questions}: up to 3 suggested next questions, right after `done`), or `error`
-    ({status, detail}) if it fails after the stream has started.
+    the model is calling a tool), `done` (the final {answer, followups, sources, tool_calls, files, cards}),
+    `followups` ({questions}: up to 3 suggested next questions, right after `done`), then `files`
+    ({files}: downloadable files from this turn, only when there are any) and one `card` ({card}) per
+    confirm-upload card, or `error` ({status, detail}) if it fails after the stream has started.
     """
     sid, sess = open_session(req, ctx)  # auth / session errors are still plain HTTP errors
-    engine = ChatEngine(create_llm(), app.state.http, app.state.tracing)
+    engine = new_engine()
 
     async def events():
         yield sse("session", {"session_id": sid})
         try:
-            async for ev in engine.stream(ctx, sess["turns"], req.message, session_id=sid):
+            async for ev in engine.stream(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids):
                 if ev["type"] == "done":
-                    remember(sess, req.message, ev["result"]["answer"])
-                    yield sse("done", {"session_id": sid, **ev["result"]})
-                    yield sse("followups", {"questions": ev["result"]["followups"]})
+                    result = ev["result"]
+                    remember(sess, question_for(req.message), result["answer"])
+                    yield sse("done", {"session_id": sid, **result})
+                    yield sse("followups", {"questions": result["followups"]})
+                    if files := result.get("files"):
+                        yield sse("files", {"files": files})
+                    for card in result.get("cards") or []:
+                        yield sse("card", {"card": card})
                 elif ev["type"] == "token":
                     yield sse("token", {"text": ev["text"]})
                 else:
