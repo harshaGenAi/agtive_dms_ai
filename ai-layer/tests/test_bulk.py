@@ -136,9 +136,11 @@ def test_parse_outcome_masks_contacts_in_reasons():
 
 def test_valid_values_one_request_per_path_and_failures_give_empty_list():
     calls = []
+    queries = {}
 
     def handler(req):
         calls.append(req.url.path)
+        queries[req.url.path] = dict(req.url.params)
         if req.url.path.endswith("/brands/"):
             return httpx.Response(500)
         if req.url.path.endswith("/uoms/"):
@@ -147,11 +149,52 @@ def test_valid_values_one_request_per_path_and_failures_give_empty_list():
 
     async def go():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-            return await valid_values(CTX, http, {"category", "subcategory", "brand", "uom"}, limit=15)
+            return await valid_values(CTX, http, {"category", "subcategory", "child_category", "brand", "uom"}, limit=15)
 
     out = run(go())
-    assert out["category"] == ["Seeds", "Tools"] and out["subcategory"] == out["category"]
+    assert out["category"] == ["Seeds", "Tools"]
+    assert out["subcategory"] == [] and out["child_category"] == []
     assert out["brand"] == []
     assert len(out["uom"]) == 15
     assert len(calls) == 3
+    assert next(q for p, q in queries.items() if p.endswith("/categories/"))["only_roots"] == "true"
     assert LOOKUP_PATHS["brand"] == "/brands/"
+
+
+PERSONAL = ["ABCDE1234F", "22ABCDE1234F1Z5", "123412341234", "1234 1234 1234", "+919876543210", "919876543210",
+            "9876543210", "bob@example.com"]
+
+
+@pytest.mark.parametrize("value", PERSONAL)
+@pytest.mark.parametrize("template", [
+    "PAN '{v}' already registered", "GST '{v}' already registered", "Aadhar '{v}' already registered",
+    "Mobile '{v}' already registered", "Email '{v}' already registered",
+    "DB error: duplicate key value ({v}) violates constraint", "something odd {v}"])
+def test_personal_values_never_reach_any_row_error_field(template, value):
+    reason = template.format(v=value)
+    body = {"success": 0, "failed": 1, "errors": [{"row": 2, "organization": "A", "reason": reason}]}
+    e = parse_outcome("dealers", body).errors[0]
+    for text in (e.reason, e.explanation, e.fix_hint, e.name):
+        assert value not in text, (template, text)
+    explanation, hint, _ = explain("dealers", reason)
+    assert value not in explanation and value not in hint
+
+
+def test_already_registered_does_not_quote_the_value():
+    explanation, hint, _ = explain("dealers", "PAN 'ABCDE1234F' already registered")
+    assert "ABCDE" not in explanation + hint and "PAN" in explanation
+
+
+def test_parse_outcome_dict_warning_translates_row_and_scrubs_reason():
+    body = {"success": 1, "failed": 0, "errors": [],
+            "warnings": [{"row": 2, "product": "Urea", "reason": "bad link; mail bob@example.com"}]}
+    out = parse_outcome("products", body, {2: 14})
+    assert len(out.warnings) == 1
+    w = out.warnings[0]
+    assert isinstance(w, str) and "14" in w and "Urea" in w and "bad link" in w
+    assert "bob@example.com" not in w and "{" not in w
+
+
+def test_parse_outcome_string_warning_is_scrubbed():
+    out = parse_outcome("products", {"success": 1, "failed": 0, "warnings": ["call 9876543210 or ABCDE1234F"]})
+    assert "9876543210" not in out.warnings[0] and "ABCDE1234F" not in out.warnings[0]

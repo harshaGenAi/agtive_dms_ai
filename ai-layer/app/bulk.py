@@ -26,7 +26,8 @@ LOOKUP_PATHS = {
     "license_type": "/dealers/license-types",
 }
 
-GENERIC_HINT = "Check this row's values against the template."
+_NO_SUGGESTIONS = {"subcategory", "child_category"}
+GENERIC_HINT ="Check this row's values against the template."
 
 
 @dataclass
@@ -51,12 +52,20 @@ class BulkOutcome:
 
 
 _EMAIL = re.compile(r"[^\s'\"<>@]+@[^\s'\"<>]+")
-_MOBILE = re.compile(r"(?<!\d)\d{10}(?!\d)")
+_MOBILE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?\d{10}(?!\d)")
+_AADHAAR = re.compile(r"(?<!\d)\d{4}\s?\d{4}\s?\d{4}(?!\d)")
+_GST = re.compile(r"\b\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]\b")
+_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 
 
-def _redact_text(text: str) -> str:
-    """Mask emails and 10-digit mobiles in free text (same masking as the trimmer)."""
-    return _MOBILE.sub(lambda m: _mask(m.group(0)), _EMAIL.sub(lambda m: _mask(m.group(0)), text))
+def scrub(text: str) -> str:
+    """The single scrubber for anything that reaches the model or logs: masks GST, PAN, emails,
+    Aadhaar (12 digits) and mobiles (10 digits, +91/91 prefixed forms)."""
+    text = _GST.sub("***", text)
+    text = _PAN.sub("***", text)
+    text = _EMAIL.sub(lambda m: _mask(m.group(0)), text)
+    text = _AADHAAR.sub("***", text)
+    return _MOBILE.sub(lambda m: _mask(m.group(0)), text)
 
 
 # (regex on the reason, explanation, fix hint, lookup key). `{0}` is the first captured group.
@@ -108,7 +117,7 @@ _P = [
      "Enter the dates in a valid date format.", None),
     (r"License (\d+): Expiry Date must be after Issue Date", "The expiry date of license {0} is not after its issue date.",
      "Correct the license dates.", None),
-    (r"(PAN|Aadhar|GST|Email|Mobile) '(.*)' already registered", "The {0} '{1}' is already registered.",
+    (r"(PAN|Aadhar|GST|Email|Mobile) '.*' already registered", "This {0} is already registered.",
      "Use a different {0}, or remove this row if the record already exists.", None),
     (r"This (PAN|Aadhaar|GST) number is already registered to another .*", "That {0} number is already registered to another record.",
      "Use a different {0} number, or remove this row.", None),
@@ -120,7 +129,11 @@ PATTERNS = [(re.compile(rf"^(?:{p})$", re.S), e, f, k) for p, e, f, k in _P]
 
 def explain(kind: str, reason: str) -> tuple[str, str, str | None]:
     """(explanation, fix_hint, lookup_key) for a backend reason string. Deterministic; no invented causes."""
-    reason = _redact_text(str(reason or "").strip())
+    return _explain(scrub(str(reason or "").strip()))
+
+
+def _explain(reason: str) -> tuple[str, str, str | None]:
+    """Table lookup on an already-scrubbed reason."""
     for rx, explanation, hint, lookup in PATTERNS:
         m = rx.match(reason)
         if m:
@@ -137,6 +150,20 @@ def _int(v: Any) -> int:
         return 0
 
 
+def _warning(w: Any, row_map: dict[int, int] | None) -> str:
+    """Warnings arrive as strings or as {row, product, reason}; always return scrubbed text."""
+    if not isinstance(w, dict):
+        return scrub(str(w))
+    row = _int(w.get("row"))
+    if row_map:
+        row = row_map.get(row, row)
+    name = mask_cell("name", str(w.get("product") or w.get("organization") or w.get("name") or ""))
+    where = f"Row {row}" if row else "Row ?"
+    if name:
+        where += f" ({name})"
+    return scrub(f"{where}: {w.get('reason') or ''}".strip())
+
+
 def parse_outcome(kind: str, body: dict, row_map: dict[int, int] | None = None) -> BulkOutcome:
     """Normalise a bulk-upload response (gateway envelope or bare result)."""
     data = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else body
@@ -149,12 +176,12 @@ def parse_outcome(kind: str, body: dict, row_map: dict[int, int] | None = None) 
         if row_map:
             row = row_map.get(row, row)
         name = str(e.get("product") or e.get("organization") or e.get("name") or "")
-        reason = _redact_text(str(e.get("reason") or ""))
-        explanation, hint, lookup = explain(kind, reason)
+        reason = scrub(str(e.get("reason") or "").strip())
+        explanation, hint, lookup = _explain(reason)
         errors.append(RowError(row, mask_cell("name", name), reason, explanation, hint, lookup))
     saved, failed = _int(data.get("success")), _int(data.get("failed"))
     total = _int(data.get("total")) or saved + failed
-    warnings = [w if isinstance(w, str) else _redact_text(str(w)) for w in data.get("warnings") or []]
+    warnings = [_warning(w, row_map) for w in data.get("warnings") or []]
     return BulkOutcome(kind, saved, failed, total, errors, warnings, saved > 0 and failed > 0)
 
 
@@ -170,13 +197,17 @@ def _names(body: Any) -> list[str]:
 async def valid_values(ctx: UserContext, http: httpx.AsyncClient, lookups: set[str],
                        limit: int = 15) -> dict[str, list[str]]:
     """First `limit` valid names per lookup. One request per distinct path; a failure yields []."""
-    paths = {LOOKUP_PATHS[k] for k in lookups if k in LOOKUP_PATHS}
+    # /categories/ is a paginated flat list of every level, so only root names are known to be
+    # category names. Sub-/child-category values cannot be derived from it with certainty: [].
+    fetchable = {k for k in lookups if k in LOOKUP_PATHS and k not in _NO_SUGGESTIONS}
+    paths = {LOOKUP_PATHS[k] for k in fetchable}
 
     async def one(path: str) -> list[str]:
         try:
-            return _names(await fetch_json(ctx, http, path))[:limit]
+            params = {"only_roots": "true", "limit": 200} if path == LOOKUP_PATHS["category"] else None
+            return _names(await fetch_json(ctx, http, path, params))[:limit]
         except Exception:
             return []
 
     found = dict(zip(paths, await asyncio.gather(*(one(p) for p in paths))))
-    return {k: found.get(LOOKUP_PATHS.get(k, ""), []) for k in lookups}
+    return {k: found.get(LOOKUP_PATHS[k], []) if k in fetchable else [] for k in lookups}
