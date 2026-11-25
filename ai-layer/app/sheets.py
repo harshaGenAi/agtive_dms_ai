@@ -1,0 +1,230 @@
+"""CSV/XLSX parsing, template inspection and row-file building for chat bulk upload.
+
+Pure functions over bytes. Never logs cell values or file bytes.
+"""
+from __future__ import annotations
+
+import csv
+import datetime as _dt
+import io
+import re
+from dataclasses import dataclass
+from typing import Any, Iterable, Literal
+
+from app.trimmer import _MASK_KEYS, _SECRET_KEYS, _mask
+
+MATCH_MIN = 0.6
+MATCH_GAP = 0.2
+
+
+class SheetError(Exception):
+    """Message is safe to show to the user."""
+
+
+@dataclass
+class SheetRow:
+    number: int
+    values: dict[str, str]
+
+
+@dataclass
+class Sheet:
+    headers: list[str]
+    rows: list[SheetRow]
+    fmt: Literal["csv", "xlsx"]
+    sheet_name: str | None
+    empty_rows: int
+
+
+def _cell_text(v: Any) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return str(v)
+    if isinstance(v, _dt.datetime):
+        return v.date().isoformat()
+    if isinstance(v, _dt.date):
+        return v.isoformat()
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v).strip()
+
+
+def _build(raw_rows: Iterable[Iterable[Any]], fmt: str, sheet_name: str | None) -> Sheet:
+    headers: list[str] = []
+    rows: list[SheetRow] = []
+    empty = 0
+    blank_header = False
+    saw_content = False
+    for idx, raw in enumerate(raw_rows, start=1):
+        cells = [_cell_text(c) for c in raw]
+        if idx == 1:
+            while cells and not cells[-1]:
+                cells.pop()
+            headers = cells
+            blank_header = not any(cells)
+            if blank_header:
+                empty += 1
+            continue
+        if blank_header:
+            if any(cells):
+                saw_content = True
+            else:
+                empty += 1
+            continue
+        if not any(cells):
+            empty += 1
+            continue
+        cells = (cells + [""] * len(headers))[: len(headers)]
+        rows.append(SheetRow(number=idx, values=dict(zip(headers, cells))))
+    if blank_header:
+        # Header not in row 1 (or no content at all): empty_rows == 0 means nothing at all.
+        headers = []
+        rows = []
+        empty = empty if saw_content else 0
+    return Sheet(headers=headers, rows=rows, fmt=fmt, sheet_name=sheet_name, empty_rows=empty)  # type: ignore[arg-type]
+
+
+def parse_sheet(content: bytes, filename: str) -> Sheet:
+    name = (filename or "").lower()
+    if name.endswith(".csv"):
+        try:
+            text = content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise SheetError("The CSV file must be UTF-8 encoded") from None
+        try:
+            return _build(csv.reader(io.StringIO(text, newline="")), "csv", None)
+        except csv.Error:
+            raise SheetError("The CSV file could not be read") from None
+    if name.endswith(".xlsx"):
+        import openpyxl
+
+        try:
+            wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        except Exception:
+            raise SheetError("The XLSX file could not be read") from None
+        try:
+            ws = wb.worksheets[0] if wb.worksheets else None
+            if ws is None:
+                raise SheetError("The workbook has no sheets")
+            return _build(ws.iter_rows(values_only=True), "xlsx", ws.title)
+        except SheetError:
+            raise
+        except Exception:
+            raise SheetError("The XLSX file could not be read") from None
+        finally:
+            wb.close()
+    raise SheetError("Only .csv and .xlsx files are supported")
+
+
+def _norm(s: str) -> str:
+    return " ".join(str(s).split()).lower()
+
+
+def template_match(headers: list[str], templates: dict[str, list[str]]) -> dict:
+    file_set = {_norm(h) for h in headers if _norm(h)}
+    scored = []
+    for kind, cols in templates.items():
+        tset = {_norm(c) for c in cols}
+        score = len(file_set & tset) / len(tset) if tset else 0.0
+        scored.append((score, kind, cols))
+    scored.sort(key=lambda t: -t[0])
+    result: dict = {"kind": None, "score": 0.0, "missing": [], "extra": []}
+    if not scored:
+        return result
+    top_score, top_kind, top_cols = scored[0]
+    tset = {_norm(c) for c in top_cols}
+    result.update(
+        score=top_score,
+        missing=[c for c in top_cols if _norm(c) not in file_set],
+        extra=[h for h in headers if _norm(h) and _norm(h) not in tset],
+    )
+    runner = scored[1][0] if len(scored) > 1 else None
+    if top_score >= MATCH_MIN:
+        if runner is None or top_score - runner >= MATCH_GAP - 1e-9:
+            result["kind"] = top_kind
+        elif runner >= MATCH_MIN:
+            result["ambiguous"] = True
+    return result
+
+
+def _needs_companion(sheet: Sheet, kind: str | None) -> bool:
+    if kind == "products":
+        pat = re.compile(r"^(image|document)\s+\d+\s+filename$", re.I)
+        cols = [h for h in sheet.headers if pat.match(h.strip())]
+    elif kind == "dealers":
+        cols = [h for h in sheet.headers if _norm(h) == "document folder name"]
+    else:
+        return False
+    return any(r.values.get(c, "") for r in sheet.rows for c in cols)
+
+
+def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: set[str]) -> dict:
+    m = template_match(sheet.headers, templates) if templates else None
+    kind = m["kind"] if m else None
+    problem: str | None = None
+    if not allowed_kinds:
+        problem = "role_not_allowed"
+    elif not templates:
+        problem = "template_unavailable"
+    elif not sheet.headers:
+        problem = "no_template_match" if sheet.empty_rows else "empty"
+    elif kind is None:
+        problem = "ambiguous" if m.get("ambiguous") else "no_template_match"
+    elif kind not in allowed_kinds:
+        problem = "role_not_allowed"
+    elif not sheet.rows:
+        problem = "empty"
+    missing = list(m["missing"]) if m and kind else []
+    extra = list(m["extra"]) if m and kind else []
+    warnings: list[str] = []
+    if missing:
+        warnings.append(f"Missing columns: {', '.join(missing)}")
+    if extra:
+        warnings.append(f"Unrecognised columns: {', '.join(extra)}")
+    if sheet.empty_rows:
+        warnings.append(f"{sheet.empty_rows} blank row(s) were skipped")
+    return {
+        "kind": kind,
+        "rows": len(sheet.rows),
+        "header_match": kind is not None and not missing and not extra,
+        "missing_columns": missing,
+        "extra_columns": extra,
+        "empty_rows": sheet.empty_rows,
+        "allowed": problem is None,
+        "problem": problem,
+        "needs_companion": _needs_companion(sheet, kind),
+        "warnings": warnings,
+    }
+
+
+def build_rows_file(sheet: Sheet, row_numbers: Iterable[int], fmt: Literal["csv", "xlsx"]) -> bytes:
+    wanted = set(row_numbers)
+    table = [sheet.headers] + [
+        [r.values.get(h, "") for h in sheet.headers] for r in sheet.rows if r.number in wanted
+    ]
+    if fmt == "csv":
+        buf = io.StringIO(newline="")
+        csv.writer(buf).writerows(table)
+        return buf.getvalue().encode("utf-8")
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    for r_idx, row in enumerate(table, start=1):
+        for c_idx, val in enumerate(row, start=1):
+            cell = ws.cell(row=r_idx, column=c_idx, value=val)
+            if isinstance(val, str):
+                cell.data_type = "s"  # literal text, never a formula
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def mask_cell(column: str, value: str) -> str:
+    key = re.sub(r"[\s\-/]+", "_", (column or "").strip().lower())
+    if _SECRET_KEYS.search(key):
+        return "***"
+    if _MASK_KEYS.match(key) or any(_MASK_KEYS.match(p) for p in key.split("_")):
+        return _mask(value)
+    return value

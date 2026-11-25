@@ -1,0 +1,200 @@
+import datetime
+import io
+
+import openpyxl
+import pytest
+
+from app.sheets import (
+    Sheet, SheetError, SheetRow, build_rows_file, inspect_sheet, mask_cell,
+    parse_sheet, template_match,
+)
+
+PRODUCT_COLS = ["Product Name", "SKU", "Category", "Image 1 Filename", "Document 1 Filename"]
+DEALER_COLS = ["Dealer Name", "PAN Number", "GST Number", "Contact Mobile", "Contact Email", "Document Folder Name"]
+TEMPLATES = {"products": PRODUCT_COLS, "dealers": DEALER_COLS}
+
+
+def xlsx_bytes(rows, extra_sheet=False):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "First"
+    for r in rows:
+        ws.append(r)
+    if extra_sheet:
+        ws2 = wb.create_sheet("Second")
+        ws2.append(["ignored"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def csv_bytes(text):
+    return text.encode("utf-8")
+
+
+def make_sheet(headers, rows):
+    return Sheet(headers=headers,
+                 rows=[SheetRow(number=i + 2, values=dict(zip(headers, r))) for i, r in enumerate(rows)],
+                 fmt="csv", sheet_name=None, empty_rows=0)
+
+
+def test_parse_csv_with_bom_and_blank_rows():
+    data = ("﻿Name,SKU\r\nA,1\r\n,\r\n\r\nB,2\r\n").encode("utf-8")
+    s = parse_sheet(data, "x.csv")
+    assert s.headers == ["Name", "SKU"]
+    assert s.empty_rows == 2
+    assert s.rows[0].number == 2
+    assert s.rows[1].number == 5
+    assert s.rows[1].values == {"Name": "B", "SKU": "2"}
+    assert s.fmt == "csv"
+
+
+def test_parse_csv_non_utf8_raises_sheet_error():
+    with pytest.raises(SheetError):
+        parse_sheet("Name\nCaf\xe9".encode("latin-1"), "x.csv")
+
+
+def test_parse_unsupported_extension():
+    with pytest.raises(SheetError, match="Only .csv and .xlsx files are supported"):
+        parse_sheet(b"x", "x.pdf")
+
+
+def test_parse_xlsx_first_sheet_dates_become_iso_and_whole_floats_lose_dot_zero():
+    data = xlsx_bytes([
+        ["Name", "Date", "Num", "Frac"],
+        ["  A ", datetime.datetime(2024, 3, 5), 11521998000456.0, 1.5],
+    ], extra_sheet=True)
+    s = parse_sheet(data, "x.XLSX")
+    assert s.fmt == "xlsx"
+    assert s.sheet_name == "First"
+    assert s.rows[0].values == {"Name": "A", "Date": "2024-03-05", "Num": "11521998000456", "Frac": "1.5"}
+
+
+def test_xlsx_with_header_not_in_row_one_is_no_template_match():
+    data = xlsx_bytes([["Product upload 2024"], [], PRODUCT_COLS, ["a", "b", "c", "", ""]])
+    s = parse_sheet(data, "x.xlsx")
+    assert inspect_sheet(s, TEMPLATES, {"products", "dealers"})["problem"] == "no_template_match"
+
+
+def test_inspect_products_full_match():
+    s = make_sheet(PRODUCT_COLS, [["P", "S", "C", "", ""]])
+    r = inspect_sheet(s, TEMPLATES, {"products", "dealers"})
+    assert r["kind"] == "products"
+    assert r["header_match"] is True
+    assert r["allowed"] is True
+    assert r["problem"] is None
+    assert r["rows"] == 1
+    assert r["needs_companion"] is False
+
+
+def test_inspect_missing_column_reports_it_and_header_match_false():
+    cols = [c for c in PRODUCT_COLS if c != "SKU"] + ["Bonus"]
+    s = make_sheet(cols, [["P", "C", "", "", "x"]])
+    r = inspect_sheet(s, TEMPLATES, {"products"})
+    assert r["kind"] == "products"
+    assert r["header_match"] is False
+    assert r["missing_columns"] == ["SKU"]
+    assert r["extra_columns"] == ["Bonus"]
+
+
+def test_inspect_ambiguous_when_both_templates_score_within_point_two():
+    t = {"products": ["a", "b", "c", "d", "e"], "dealers": ["a", "b", "c", "d", "z"]}
+    m = template_match(["a", "b", "c", "d"], t)
+    assert m["kind"] is None and m["ambiguous"] is True
+    s = make_sheet(["a", "b", "c", "d"], [["1", "2", "3", "4"]])
+    r = inspect_sheet(s, t, {"products", "dealers"})
+    assert r["problem"] == "ambiguous"
+    assert r["allowed"] is False
+
+
+def test_template_match_case_insensitive():
+    m = template_match([" product name ", "SKU", "category", "image 1 filename", "document 1 filename"], TEMPLATES)
+    assert m["kind"] == "products" and m["score"] == 1.0 and m["missing"] == []
+
+
+def test_inspect_empty_allowed_kinds_gives_role_not_allowed():
+    s = make_sheet(PRODUCT_COLS, [["P", "S", "C", "", ""]])
+    r = inspect_sheet(s, TEMPLATES, set())
+    assert r["problem"] == "role_not_allowed" and r["allowed"] is False
+
+
+def test_inspect_header_only_sheet_gives_empty():
+    s = parse_sheet(csv_bytes(",".join(PRODUCT_COLS) + "\n"), "x.csv")
+    r = inspect_sheet(s, TEMPLATES, {"products"})
+    assert r["problem"] == "empty" and r["rows"] == 0 and r["allowed"] is False
+
+
+def test_inspect_kind_not_allowed_for_role():
+    s = make_sheet(PRODUCT_COLS, [["P", "S", "C", "", ""]])
+    assert inspect_sheet(s, TEMPLATES, {"dealers"})["problem"] == "role_not_allowed"
+
+
+def test_inspect_template_unavailable_when_no_templates():
+    s = make_sheet(PRODUCT_COLS, [["P", "S", "C", "", ""]])
+    assert inspect_sheet(s, {}, {"products"})["problem"] == "template_unavailable"
+
+
+def test_needs_companion_true_when_image_filename_cells_present():
+    s = make_sheet(PRODUCT_COLS, [["P", "S", "C", "a.jpg", ""]])
+    assert inspect_sheet(s, TEMPLATES, {"products"})["needs_companion"] is True
+    d = make_sheet(DEALER_COLS, [["D", "p", "g", "m", "e", "folder1"]])
+    assert inspect_sheet(d, TEMPLATES, {"dealers"})["needs_companion"] is True
+
+
+@pytest.mark.parametrize("fmt", ["csv", "xlsx"])
+def test_build_rows_file_roundtrip_csv_and_xlsx(fmt):
+    s = make_sheet(["Name", "SKU"], [["A", "1"], ["B", "2"], ["C", "3"]])
+    out = build_rows_file(s, [4, 2], fmt)
+    back = parse_sheet(out, f"r.{fmt}")
+    assert back.headers == ["Name", "SKU"]
+    assert [r.values["Name"] for r in back.rows] == ["A", "C"]
+
+
+def test_mask_cell_masks_pan_mobile_email_and_leaves_category_alone():
+    assert mask_cell("PAN Number", "ABCDE1234F") == "***"
+    assert mask_cell("Contact Mobile", "9876543210") == "******3210"
+    assert mask_cell("Contact Email", "john@x.com") == "j***@x.com"
+    assert mask_cell("Category", "Pumps") == "Pumps"
+
+
+def test_non_zip_and_zero_byte_xlsx_raise_sheet_error():
+    with pytest.raises(SheetError):
+        parse_sheet(b"", "x.xlsx")
+    with pytest.raises(SheetError):
+        parse_sheet(b"this is not a zip", "x.xlsx")
+
+
+def test_zero_byte_csv_and_all_blank_workbook_are_empty():
+    s = parse_sheet(b"", "x.csv")
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "empty"
+    s = parse_sheet(xlsx_bytes([[None, None], [None, None]]), "x.xlsx")
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "empty"
+
+
+def test_blank_row_one_with_headers_in_row_three_is_no_template_match():
+    data = xlsx_bytes([[], [], PRODUCT_COLS, ["a", "b", "c", "", ""]])
+    s = parse_sheet(data, "x.xlsx")
+    assert s.headers == [] and s.rows == []
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "no_template_match"
+    s = parse_sheet(b"\n\n" + ",".join(PRODUCT_COLS).encode() + b"\na,b,c,,\n", "x.csv")
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "no_template_match"
+
+
+def test_blank_or_merged_header_cells_do_not_raise():
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Product Name", None, "Category", None, None])
+    ws.merge_cells("A1:B1")
+    ws.append(["p", "x", "c", "", ""])
+    buf = io.BytesIO()
+    wb.save(buf)
+    s = parse_sheet(buf.getvalue(), "x.xlsx")
+    r = inspect_sheet(s, TEMPLATES, {"products", "dealers"})
+    assert r["problem"] == "no_template_match"
+
+
+def test_xlsx_roundtrip_keeps_formula_like_text_literal():
+    s = make_sheet(["Name", "Note"], [["=1+2", "+SUM(A1)"], ["B", "@x"]])
+    back = parse_sheet(build_rows_file(s, [2, 3], "xlsx"), "r.xlsx")
+    assert [r.values["Name"] for r in back.rows] == ["=1+2", "B"]
+    assert back.rows[0].values["Note"] == "+SUM(A1)"
