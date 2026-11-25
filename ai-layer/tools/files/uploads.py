@@ -52,6 +52,9 @@ def _context(config: RunnableConfig) -> tuple[UserContext | None, httpx.AsyncCli
     return conf.get("user_ctx"), conf.get("http"), conf.get("files")
 
 
+context = _context  # public name for sibling modules (sheet_read)
+
+
 def _mime(name: str) -> str:
     lower = name.lower()
     for ext, mime in _MIME.items():

@@ -17,7 +17,8 @@ CTX = UserContext(token="t", user_id="u1", org_id="PRT00001", org_type="PARTNER"
                   allowed_modules={"PRT003"})
 PRODUCTS_CSV = b"Product Name,UOM\nA,kg\nB,xx\nC,kg\n"
 DEALERS_CSV = b"Organization Name,Network Type\nAcme,Sub-Dealer\n"
-NAMES = {"get_product_template", "get_dealer_template", "bulk_upload_products", "bulk_upload_dealers"}
+READERS = {"sheet_info", "read_rows", "find_rows"}
+NAMES = {"get_product_template", "get_dealer_template", "bulk_upload_products", "bulk_upload_dealers"} | READERS
 
 
 class Backend:
@@ -78,7 +79,7 @@ def test_file_tools_are_not_in_the_get_only_registry_and_are_gated_by_role():
         return {t.name for t in file_tools_for(org, modules, role)}
 
     product = {"get_product_template", "bulk_upload_products"}
-    dealer = {"get_dealer_template", "bulk_upload_dealers"}
+    dealer = {"get_dealer_template", "bulk_upload_dealers"} | READERS
     assert product <= names("PARTNER", {"PRT003"}, "Partner Admin")
     assert product.isdisjoint(names("PARTNER", set(), "Partner Admin"))
     assert dealer <= names("PARTNER", set(), "Partner Admin")

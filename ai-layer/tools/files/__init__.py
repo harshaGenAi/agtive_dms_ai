@@ -40,5 +40,6 @@ def file_tools_for(org_type: str | None, allowed_modules: set[str], role: str | 
 
 
 from . import uploads  # noqa: E402,F401  (imported for its side effect: registering the tools)
+from . import sheet_read  # noqa: E402,F401  (registers the sheet reader tools)
 
 __all__ = ["FILE_REGISTRY", "file_tool", "file_tools_for", "DEALER_UPLOAD_ROLES", "uploads"]
