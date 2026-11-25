@@ -7,10 +7,11 @@ from __future__ import annotations
 import csv
 import io
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from app.config import settings
-from app.sheets import Sheet, set_cell_text
+from app.sheets import Sheet, _cell_text, set_cell_text
 
 LOOKUP_COLUMNS: dict[str, dict[str, str]] = {
     "products": {
@@ -27,15 +28,30 @@ FIXED_CHOICES: dict[str, dict[str, list[str]]] = {
     "products": {},
 }
 
-# Long words match anywhere; short ones (pan, id, ...) only as whole words so that
-# "Company" or "Valid" are not caught but "Parent Dealer ID" / "PAN Number" are.
+# Whitespace/case-only fixes are accepted ONLY on these columns (explicit allow-list).
+FREE_TEXT_COLUMNS: dict[str, frozenset[str]] = {
+    "products": frozenset(
+        {"Product Type", "Item Form", "Marketing Company", "Crops", "Storage Guidelines"}
+    ),
+    "dealers": frozenset(
+        {"Dealer Type", "City", "State", "Country", "Address Line 1", "Address Line 2", "Constitution"}
+    ),
+}
+
+# Extra deny layer, checked first for rule (c). Long words match anywhere; `pan`, `id`
+# and `uid` only as whole words so "Company" or "Guidelines" are not caught while
+# "Parent Dealer ID" / "PAN Number" are. Applied to the normalised header and to the
+# header with all separators removed (so "M.R.P" is caught).
 BLOCKED_COLUMN_PATTERN = re.compile(
-    r"price|mrp|dsp|gst|aadhar|aadhaar|license number|date|mobile|email|name|description"
-    r"|account|ifsc|(?<![a-z])(?:pan|id)(?![a-z])",
+    r"price|mrp|dsp|gst|aadhar|aadhaar|license ?number|date|mobile|email|name|description"
+    r"|account|ifsc|reg(?:istration)? ?number|receipt|credit|deposit|limit|postal|pin ?code"
+    r"|location ?code|value|investment|assets|score|year|period|risk|bank|facility|holder"
+    r"|rate|amount|cost|discount|tax|phone"
+    r"|(?<![a-z])(?:pan|id|uid)(?![a-z])",
     re.IGNORECASE,
 )
 
-_BLOCKED_REASON = "Prices and identity numbers can only be changed by the user"
+_BLOCKED_REASON = "Only the user can change this column (prices and identity numbers are never edited automatically)"
 
 
 @dataclass
@@ -48,7 +64,15 @@ class Edit:
 
 
 def _norm(s: str) -> str:
-    return " ".join(str(s).split()).casefold()
+    """Header normalisation shared by the allow-lists and the deny pattern."""
+    t = unicodedata.normalize("NFKC", str(s))
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Cf")
+    t = re.sub(r"[._]", " ", t)
+    return " ".join(t.split()).casefold()
+
+
+def _squash(s: str) -> str:
+    return _norm(s).replace(" ", "")
 
 
 def _allow_listed(column: str, kind: str) -> bool:
@@ -62,7 +86,13 @@ def is_blocked(column: str, kind: str) -> bool:
     """True if the column may never be auto-edited. The allow-list wins over the pattern."""
     if _allow_listed(column, kind):
         return False
-    return bool(BLOCKED_COLUMN_PATTERN.search(column or ""))
+    col = column or ""
+    return bool(BLOCKED_COLUMN_PATTERN.search(_norm(col)) or BLOCKED_COLUMN_PATTERN.search(_squash(col)))
+
+
+def _is_free_text(column: str, kind: str) -> bool:
+    n = _norm(column)
+    return any(_norm(c) == n for c in FREE_TEXT_COLUMNS.get(kind, ()))
 
 
 def _find(mapping: dict, column: str):
@@ -80,6 +110,7 @@ def validate_edits(
     rejected: list[dict] = []
     rows = {r.number: r for r in sheet.rows}
     headers = {_norm(h): h for h in sheet.headers}
+    dup_norms = {n for n in headers if sum(1 for h in sheet.headers if _norm(h) == n) > 1}
     seen: set[tuple[int, str]] = set()
     cap = settings.MAX_EDITS_PER_PROPOSAL
 
@@ -104,6 +135,9 @@ def validate_edits(
             continue
         if column is None:
             reject("That column does not exist in the file")
+            continue
+        if _norm(col_in) in dup_norms:
+            reject("This column name appears more than once")
             continue
         old = row.values.get(column, "")
         if new == old:
@@ -132,7 +166,7 @@ def validate_edits(
                 reject(f"{column} must be one of the allowed choices")
                 continue
             final, reason = new, "Matched an allowed choice"
-        elif is_blocked(column, kind):
+        elif is_blocked(column, kind) or not _is_free_text(column, kind):
             reject(_BLOCKED_REASON)
             continue
         elif new.strip().casefold() == old.strip().casefold():
@@ -148,20 +182,35 @@ def validate_edits(
     return accepted, rejected
 
 
+def _target(header: list[str], e: Edit) -> int:
+    hits = [i for i, h in enumerate(header) if h == e.column]
+    ref = f"row {e.row}, column '{e.column}'"
+    if not hits:
+        raise ValueError(f"Column not found for edit ({ref})")
+    if len(hits) > 1:
+        raise ValueError(f"Column name appears more than once ({ref})")
+    if e.row < 2:
+        raise ValueError(f"Row not found for edit ({ref})")
+    return hits[0]
+
+
+def _header_cells(raw: list) -> list[str]:
+    header = [_cell_text(c) for c in raw]  # same normalisation as parse_sheet
+    while header and not header[-1]:
+        header.pop()
+    return header
+
+
 def apply_edits(content: bytes, filename: str, edits: list[Edit]) -> bytes:
     name = (filename or "").lower()
     if name.endswith(".csv"):
         text = content.decode("utf-8-sig")
         table = list(csv.reader(io.StringIO(text, newline="")))
-        if not table:
-            return content
-        header = table[0]
-        while header and not header[-1]:
-            header.pop()
+        header = _header_cells(table[0]) if table else []
         for e in edits:
-            if e.column not in header or not (1 <= e.row <= len(table)):
-                continue
-            idx = header.index(e.column)
+            idx = _target(header, e)
+            if e.row > len(table):
+                raise ValueError(f"Row not found for edit (row {e.row}, column '{e.column}')")
             cells = table[e.row - 1]
             cells.extend([""] * (idx + 1 - len(cells)))
             cells[idx] = e.new
@@ -173,11 +222,12 @@ def apply_edits(content: bytes, filename: str, edits: list[Edit]) -> bytes:
 
         wb = openpyxl.load_workbook(io.BytesIO(content))  # normal mode: editable, formulas kept
         ws = wb.worksheets[0]
-        header = [str(c.value).strip() if c.value is not None else "" for c in ws[1]]
+        header = _header_cells([c.value for c in ws[1]])
         for e in edits:
-            if e.column not in header:
-                continue
-            set_cell_text(ws, e.row, header.index(e.column) + 1, e.new)
+            idx = _target(header, e)
+            if e.row > ws.max_row:
+                raise ValueError(f"Row not found for edit (row {e.row}, column '{e.column}')")
+            set_cell_text(ws, e.row, idx + 1, e.new)
         out = io.BytesIO()
         wb.save(out)
         return out.getvalue()
