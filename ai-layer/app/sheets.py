@@ -54,20 +54,34 @@ def _build(raw_rows: Iterable[Iterable[Any]], fmt: str, sheet_name: str | None) 
     headers: list[str] = []
     rows: list[SheetRow] = []
     empty = 0
+    blank_header = False
+    saw_content = False
     for idx, raw in enumerate(raw_rows, start=1):
         cells = [_cell_text(c) for c in raw]
         if idx == 1:
             while cells and not cells[-1]:
                 cells.pop()
             headers = cells
+            blank_header = not any(cells)
+            if blank_header:
+                empty += 1
+            continue
+        if blank_header:
+            if any(cells):
+                saw_content = True
+            else:
+                empty += 1
             continue
         if not any(cells):
             empty += 1
             continue
         cells = (cells + [""] * len(headers))[: len(headers)]
         rows.append(SheetRow(number=idx, values=dict(zip(headers, cells))))
-    if not headers:
-        raise SheetError("The file has no header row")
+    if blank_header:
+        # Header not in row 1 (or no content at all): empty_rows == 0 means nothing at all.
+        headers = []
+        rows = []
+        empty = empty if saw_content else 0
     return Sheet(headers=headers, rows=rows, fmt=fmt, sheet_name=sheet_name, empty_rows=empty)  # type: ignore[arg-type]
 
 
@@ -153,6 +167,8 @@ def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: 
         problem = "role_not_allowed"
     elif not templates:
         problem = "template_unavailable"
+    elif not sheet.headers:
+        problem = "no_template_match" if sheet.empty_rows else "empty"
     elif kind is None:
         problem = "ambiguous" if m.get("ambiguous") else "no_template_match"
     elif kind not in allowed_kinds:
@@ -195,8 +211,11 @@ def build_rows_file(sheet: Sheet, row_numbers: Iterable[int], fmt: Literal["csv"
 
     wb = openpyxl.Workbook()
     ws = wb.active
-    for row in table:
-        ws.append(row)
+    for r_idx, row in enumerate(table, start=1):
+        for c_idx, val in enumerate(row, start=1):
+            cell = ws.cell(row=r_idx, column=c_idx, value=val)
+            if isinstance(val, str):
+                cell.data_type = "s"  # literal text, never a formula
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()

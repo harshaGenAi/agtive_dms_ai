@@ -155,3 +155,46 @@ def test_mask_cell_masks_pan_mobile_email_and_leaves_category_alone():
     assert mask_cell("Contact Mobile", "9876543210") == "******3210"
     assert mask_cell("Contact Email", "john@x.com") == "j***@x.com"
     assert mask_cell("Category", "Pumps") == "Pumps"
+
+
+def test_non_zip_and_zero_byte_xlsx_raise_sheet_error():
+    with pytest.raises(SheetError):
+        parse_sheet(b"", "x.xlsx")
+    with pytest.raises(SheetError):
+        parse_sheet(b"this is not a zip", "x.xlsx")
+
+
+def test_zero_byte_csv_and_all_blank_workbook_are_empty():
+    s = parse_sheet(b"", "x.csv")
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "empty"
+    s = parse_sheet(xlsx_bytes([[None, None], [None, None]]), "x.xlsx")
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "empty"
+
+
+def test_blank_row_one_with_headers_in_row_three_is_no_template_match():
+    data = xlsx_bytes([[], [], PRODUCT_COLS, ["a", "b", "c", "", ""]])
+    s = parse_sheet(data, "x.xlsx")
+    assert s.headers == [] and s.rows == []
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "no_template_match"
+    s = parse_sheet(b"\n\n" + ",".join(PRODUCT_COLS).encode() + b"\na,b,c,,\n", "x.csv")
+    assert inspect_sheet(s, TEMPLATES, {"products"})["problem"] == "no_template_match"
+
+
+def test_blank_or_merged_header_cells_do_not_raise():
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Product Name", None, "Category", None, None])
+    ws.merge_cells("A1:B1")
+    ws.append(["p", "x", "c", "", ""])
+    buf = io.BytesIO()
+    wb.save(buf)
+    s = parse_sheet(buf.getvalue(), "x.xlsx")
+    r = inspect_sheet(s, TEMPLATES, {"products", "dealers"})
+    assert r["problem"] == "no_template_match"
+
+
+def test_xlsx_roundtrip_keeps_formula_like_text_literal():
+    s = make_sheet(["Name", "Note"], [["=1+2", "+SUM(A1)"], ["B", "@x"]])
+    back = parse_sheet(build_rows_file(s, [2, 3], "xlsx"), "r.xlsx")
+    assert [r.values["Name"] for r in back.rows] == ["=1+2", "B"]
+    assert back.rows[0].values["Note"] == "+SUM(A1)"
