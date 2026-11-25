@@ -122,6 +122,33 @@ def _working_copy(store: FileStore, owner: str, f: StoredFile, outcome_rows: lis
     return w
 
 
+_RESULT_KEYS = ("success", "failed", "errors", "created")
+
+
+def _recognised(body: Any) -> bool:
+    """True only for a body that really is a bulk result: an envelope `code`, if present, is 2xx,
+    and the result dict (bare or under `data`) carries at least one of the result keys."""
+    if not isinstance(body, dict):
+        return False
+    code = body.get("code")
+    if code is not None:
+        try:
+            if not 200 <= int(code) < 300:
+                return False
+        except (TypeError, ValueError):
+            return False
+    data = body.get("data") if isinstance(body.get("data"), dict) else body
+    return any(k in data for k in _RESULT_KEYS)
+
+
+def _unknown(f: StoredFile, kind: str, status: int, message: str, source: dict) -> tuple[str, dict]:
+    """The request may have reached the backend and saved rows: keep the file consumed, never retry."""
+    f.consumed, f.outcome_unknown = True, True
+    logger.warning("bulk_upload_outcome_unknown", extra={"kind": kind, "status": status})
+    return _fail(f"{message} The result of the upload is unknown: some or all rows may have been saved. "
+                 "Do not retry; ask the user to check their list first. They may ask to upload anyway.", source)
+
+
 async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str, file_id: str,
                   companion_field: str, companion_id: str | None,
                   override_duplicate: bool = False) -> tuple[str, dict]:
@@ -186,19 +213,20 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
     try:
         body = await post_multipart(ctx, http, path, files)
     except BackendError as e:
-        if e.status == 0 or e.status < 400:
-            # timeout / lost connection / unreadable success: rows may or may not be saved. Never retry.
-            f.outcome_unknown = True
-            logger.warning("bulk_upload_outcome_unknown", extra={"kind": kind, "status": e.status})
-            return _fail(f"{e.message} The result of the upload is unknown: some rows may have been saved. "
-                         "Do not retry blindly; ask the user to check their list first.", source)
-        f.consumed, f.outcome_unknown = prev_consumed, prev_unknown  # the backend refused: nothing saved
-        msg = e.message + (f" The system said: {e.detail}" if e.detail else "")
-        return _fail(msg, source)
+        if 400 <= e.status < 500:
+            # the backend rejected the request outright: nothing was saved, the user may try again
+            f.consumed, f.outcome_unknown = prev_consumed, prev_unknown
+            msg = e.message + (f" The system said: {e.detail}" if e.detail else "")
+            return _fail(msg, source)
+        # timeout / lost connection (0), 5xx after the request reached a server, unreadable 2xx
+        return _unknown(f, kind, e.status, e.message, source)
+
+    if not _recognised(body):
+        return _unknown(f, kind, 200, "The backend's answer could not be understood.", source)
 
     # Rows as the backend numbered them in THIS file (for the working copy) and as the user's original rows.
-    raw = bulk.parse_outcome(kind, body if isinstance(body, dict) else {}, None)
-    outcome = bulk.parse_outcome(kind, body if isinstance(body, dict) else {}, f.row_map)
+    raw = bulk.parse_outcome(kind, body, None)
+    outcome = bulk.parse_outcome(kind, body, f.row_map)
     logger.info("bulk_upload_result", extra={"kind": kind, "saved": outcome.saved, "failed": outcome.failed,
                                              "total": outcome.total})
 

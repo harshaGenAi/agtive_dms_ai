@@ -383,3 +383,75 @@ def test_no_signed_in_user_or_store_is_refused_without_request():
     content, _ = run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store,
                      ctx=UserContext(token="t", org_type="PARTNER"))
     assert content["ok"] is False and backend.requests == []
+
+
+# --- fix round 1: unknown outcomes on gateway errors and unrecognised bodies ----------------------
+import pytest  # noqa: E402
+
+
+def _unknown_then_refused(response):
+    store = new_store()
+    f = stored(store)
+    backend = Backend({"/partner/products/bulk-upload": response})
+    content, artifact = run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store)
+    assert content["ok"] is False and artifact["ok"] is False
+    assert "unknown" in content["error"] and "retry" in content["error"] and "check" in content["error"]
+    assert f.consumed is True and f.outcome_unknown is True
+    again, _ = run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store)
+    assert again["ok"] is False and "result is unknown" in again["error"]
+    assert len(backend.requests) == 1
+
+
+@pytest.mark.parametrize("status", [500, 502, 503, 504])
+def test_gateway_or_server_error_is_outcome_unknown_and_not_resent(status):
+    _unknown_then_refused(httpx.Response(status, json={"message": "upstream"}))
+
+
+@pytest.mark.parametrize("body", [
+    [1, 2],
+    {"message": "accepted"},
+    {"data": {"note": "queued"}},
+    {"code": 500, "status": False, "message": "Internal error", "data": {"success": 0, "failed": 0}},
+], ids=["list", "dict-without-counts", "envelope-without-counts", "envelope-code-500"])
+def test_unrecognised_success_body_is_outcome_unknown(body):
+    _unknown_then_refused(httpx.Response(200, json=body))
+
+
+def test_real_all_zero_result_is_reported_as_zero():
+    store = new_store()
+    f = stored(store)
+    backend = Backend({"/partner/products/bulk-upload": httpx.Response(
+        200, json={"code": 200, "data": {"success": 0, "failed": 0, "errors": []}})})
+    content, _ = run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store)
+    assert content["ok"] is True and (content["saved"], content["failed"], content["total"]) == (0, 0, 0)
+    assert f.consumed is True and f.outcome_unknown is False
+
+
+def test_4xx_restores_state_and_file_can_be_uploaded_again():
+    store = new_store()
+    f = stored(store)
+    answers = iter([httpx.Response(422, json={"detail": "Missing file"}), ok_body(3, 0)])
+    backend = Backend({"/partner/products/bulk-upload": lambda req: next(answers)})
+    content, _ = run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store)
+    assert content["ok"] is False and "Missing file" in content["error"]
+    assert f.consumed is False and f.outcome_unknown is False
+    content, _ = run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store)
+    assert content["ok"] is True and content["saved"] == 3 and len(backend.requests) == 2
+
+
+def test_concurrent_uploads_of_same_file_send_exactly_one_request():
+    store = new_store()
+    f = stored(store)
+    backend = Backend({"/partner/products/bulk-upload": ok_body(3, 0)})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(backend)) as http:
+            cfg = {"configurable": {"user_ctx": CTX, "http": http, "files": store}}
+            calls = [up.bulk_upload_products.ainvoke(
+                {"type": "tool_call", "id": f"c{i}", "name": "bulk_upload_products", "args": {"file_id": f.file_id}},
+                config=cfg) for i in range(2)]
+            return [json.loads(m.content) for m in await asyncio.gather(*calls)]
+
+    results = asyncio.run(go())
+    assert len(backend.requests) == 1
+    assert sorted(r["ok"] for r in results) == [False, True]
