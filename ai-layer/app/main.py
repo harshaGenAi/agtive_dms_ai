@@ -6,26 +6,32 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
 
 import anthropic
 import httpx
 from dotenv import dotenv_values
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from tools import tools_for
+from tools.files import DEALER_UPLOAD_ROLES
 
 from .chat import ChatEngine
 from .config import settings
+from .files import FileNotFound, FileStore, FileStoreFull
 from .llm import create_llm
 from .observability import Tracing
 from .session import UserContext, build_context
+from .sheets import SheetError, inspect_sheet, parse_sheet
+from .templates import template_headers, upload_limit_mb
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -39,6 +45,7 @@ _sessions: dict[str, dict] = {}  # in memory: session_id -> {"user_id", "turns"}
 async def lifespan(app: FastAPI):
     app.state.http = httpx.AsyncClient(timeout=settings.REQUEST_TIMEOUT_SECONDS)
     app.state.tracing = Tracing().start()
+    app.state.files = FileStore(ttl=settings.FILE_TTL_SECONDS, max_per_user=settings.MAX_FILES_PER_USER)
     yield
     app.state.tracing.stop()
     await app.state.http.aclose()
@@ -47,7 +54,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Agtive AI Chat (read-only)", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
-    allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -218,3 +225,101 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
     # no-cache + X-Accel-Buffering keep proxies (nginx) from holding the stream back
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---- chat files: attach, download, confirm, delete ----
+# All handlers are `async def` on purpose: the FileStore has no lock and is only safe because every
+# call to it happens on the one event loop. Never call it from threadpool code.
+SHEET_EXTENSIONS = (".csv", ".xlsx")
+FILE_EXTENSIONS = SHEET_EXTENSIONS + (".zip",)
+DUPLICATE_WARNING = "This file has already been uploaded in this session; uploading it again may create duplicates."
+
+
+def allowed_kinds(ctx: UserContext) -> set[str]:
+    """Bulk-upload kinds this user may use. Super Admin / platform roles get none (deferred)."""
+    kinds: set[str] = set()
+    if ctx.org_type == "PARTNER" and "PRT003" in ctx.allowed_modules:
+        kinds.add("products")
+    roles = {r.lower() for r in DEALER_UPLOAD_ROLES}
+    if (ctx.role or "").lower() in roles and ctx.org_type in {"PARTNER", "DEALER", "SUB_DEALER"}:
+        kinds.add("dealers")
+    return kinds
+
+
+def _clean_name(name: str | None) -> str:
+    base = re.split(r"[\\/]", name or "")[-1]
+    return re.sub(r"[\x00-\x1f\x7f]", "", base).strip()[:200]
+
+
+def _owned_file(request: Request, ctx: UserContext, file_id: str):
+    try:
+        return request.app.state.files.get(ctx.user_id, file_id)
+    except FileNotFound:
+        raise HTTPException(404, "File not found or expired") from None
+
+
+@app.post("/chat/files")
+async def attach_file(request: Request, file: UploadFile = File(...), ctx: UserContext = Depends(current_context)):
+    name = _clean_name(file.filename)
+    if not name.lower().endswith(FILE_EXTENSIONS):
+        raise HTTPException(400, "Only .csv and .xlsx files can be attached (a .zip only with a sheet).")
+    limit = await upload_limit_mb(ctx, request.app.state.http) * 1024 * 1024
+    # starlette has already spooled the body (to disk above 1 MB); read at most limit+1 bytes into memory
+    if (file.size or 0) > limit:
+        raise HTTPException(413, "That file is too large.")
+    content = await file.read(limit + 1)
+    if len(content) > limit:
+        raise HTTPException(413, "That file is too large.")
+    if not content:
+        raise HTTPException(400, "That file is empty.")
+    store: FileStore = request.app.state.files
+    if name.lower().endswith(".zip"):
+        kind, inspection = "companion", None
+    else:
+        kind = "upload"
+        try:
+            sheet = parse_sheet(content, name)
+        except SheetError as e:
+            raise HTTPException(400, str(e)) from None
+        kinds = allowed_kinds(ctx)
+        templates = await template_headers(ctx, request.app.state.http, kinds) if kinds else {}
+        inspection = inspect_sheet(sheet, templates, kinds)
+    try:
+        stored = store.put(ctx.user_id, name, content, kind=kind)
+    except FileStoreFull:
+        raise HTTPException(429, "Too many files attached; wait a few minutes or remove one.") from None
+    if inspection is not None:
+        if store.find_consumed_duplicate(ctx.user_id, stored.sha256):
+            inspection["warnings"] = [*inspection["warnings"], DUPLICATE_WARNING]
+        stored.inspection = inspection
+    logger.info("file_attached", extra={"user_id": ctx.user_id, "file_id": stored.file_id,
+                                        "size": len(content), "kind": (inspection or {}).get("kind") or kind})
+    return {"file_id": stored.file_id, "name": stored.name, "size": len(content), "inspection": inspection}
+
+
+@app.get("/chat/files/{file_id}")
+async def download_file(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
+    f = _owned_file(request, ctx, file_id)
+    ascii_name = re.sub(r'[^A-Za-z0-9._-]', "_", f.name) or "file"
+    disposition = f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(f.name, safe='')}"
+    media = ("text/csv" if f.name.lower().endswith(".csv") else "application/octet-stream")
+    return Response(f.content, media_type=media, headers={"Content-Disposition": disposition})
+
+
+@app.post("/chat/files/{file_id}/confirm")
+async def confirm_file(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
+    """The user's consent for a bulk write: only a clean, unused, inspected sheet can be confirmed."""
+    f = _owned_file(request, ctx, file_id)
+    insp = f.inspection
+    if f.kind not in ("upload", "working") or f.consumed or not insp or not insp.get("allowed") or insp.get("problem"):
+        problem = (insp or {}).get("problem")
+        raise HTTPException(409, f"This file cannot be confirmed ({problem})." if problem else "This file cannot be confirmed.")
+    f.confirmed = True
+    logger.info("file_confirmed", extra={"user_id": ctx.user_id, "file_id": f.file_id})
+    return {"file_id": f.file_id, "confirmed": True}
+
+
+@app.delete("/chat/files/{file_id}")
+async def delete_file(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
+    request.app.state.files.delete(ctx.user_id, file_id)
+    return {"file_id": file_id, "deleted": True}
