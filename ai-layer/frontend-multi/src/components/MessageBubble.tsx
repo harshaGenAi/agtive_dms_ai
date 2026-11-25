@@ -1,5 +1,5 @@
-import type { Card, FileRef } from "../api/types";
-import type { ChatMessage } from "../hooks/useChat";
+import type { ActionResult, Card, FileRef } from "../api/types";
+import { cardKey, type ChatMessage } from "../hooks/useChat";
 import { CardView } from "./ConfirmCard";
 import { FileChip } from "./FileChip";
 import { CopyButton } from "./CopyButton";
@@ -10,8 +10,8 @@ interface Props {
   onRetry: () => void;
   canRetry: boolean;
   busy: boolean;
-  onConfirm: (card: Card) => Promise<string | null>;
-  onCancel: (card: Card) => Promise<string | null>;
+  onConfirm: (card: Card) => Promise<ActionResult>;
+  onCancel: (card: Card) => Promise<ActionResult>;
   onDownload: (file: FileRef) => Promise<string | null>;
 }
 
@@ -60,7 +60,7 @@ export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onC
       )}
       {message.status === "done" &&
         message.cards?.map((c) => (
-          <CardView key={`${c.type}:${c.file_id}`} card={c} busy={busy} onConfirm={onConfirm} onCancel={onCancel} />
+          <CardView key={cardKey(c)} card={c} busy={busy} onConfirm={onConfirm} onCancel={onCancel} />
         ))}
       {message.status === "done" && (
         <div className="actions">

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmFile, deleteFile, downloadFile, streamChat, uploadFile } from "../api/client";
-import { ApiError, type Card, type FileRef } from "../api/types";
+import { ApiError, type ActionResult, type Card, type FileRef } from "../api/types";
 
 export type MessageStatus = "streaming" | "checking" | "done" | "error";
 
 export const ATTACH_EXTENSIONS = [".csv", ".xlsx", ".zip"];
-const MAX_FILE_IDS = 3;
+/** The backend keeps an uploaded file for 30 minutes; stop offering a companion slightly before that. */
+const COMPANION_TTL_MS = 25 * 60 * 1000;
 
 export interface ChatMessage {
   id: number;
@@ -25,7 +26,13 @@ export interface ChatMessage {
 }
 
 const sameFile = (a: FileRef, b: FileRef) => a.file_id === b.file_id;
-const sameCard = (a: Card, b: Card) => a.type === b.type && a.file_id === b.file_id;
+
+/** Identity of a card. Falls back to the whole card for a future type that has no file_id. */
+export function cardKey(card: Card): string {
+  const id = (card as { file_id?: unknown }).file_id;
+  return `${card.type}:${typeof id === "string" ? id : JSON.stringify(card)}`;
+}
+const sameCard = (a: Card, b: Card) => cardKey(a) === cardKey(b);
 
 /** Adds items that are not already present: the events and the final `done` carry the same data. */
 function addNew<T>(have: T[] | undefined, more: T[] | undefined, same: (a: T, b: T) => boolean): T[] {
@@ -40,18 +47,47 @@ const patchLastOf = (all: ChatMessage[], patch: (m: ChatMessage) => Partial<Chat
 /** The conversation: sends questions, fills the answer in as it streams, supports retry and file attachments. */
 export function useChat(token: string, onUnauthorized: () => void) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  const busyRef = useRef(false); // current value, for checks inside async code
   const sessionId = useRef<string | null>(null);
   const nextId = useRef(1);
-  const abort = useRef<AbortController | null>(null);
-  const waitingForCompanion = useRef<string | null>(null); // an uploaded sheet that still needs its .zip
+  const abort = useRef<AbortController | null>(null); // the streaming turn
+  const ops = useRef<AbortController | null>(null); // upload / confirm / cancel requests
+  const mounted = useRef(false);
+  const epoch = useRef(0); // bumped by reset and unmount: results of older requests are dropped
+  const pendingCompanion = useRef<{ sheetId: string; createdAt: number } | null>(null);
+  const companions = useRef(new Map<string, string>()); // sheet file_id -> companion .zip file_id
 
-  useEffect(() => () => abort.current?.abort(), []);
+  const setBusy = (b: boolean) => {
+    busyRef.current = b;
+    setBusyState(b);
+  };
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      epoch.current++;
+      abort.current?.abort();
+      ops.current?.abort();
+    };
+  }, []);
+
+  const opsSignal = () => {
+    if (!ops.current || ops.current.signal.aborted) ops.current = new AbortController();
+    return ops.current.signal;
+  };
+
+  const forgetCompanion = (sheetId: string) => {
+    if (pendingCompanion.current?.sheetId === sheetId) pendingCompanion.current = null;
+    companions.current.delete(sheetId);
+  };
 
   const patchLast = (patch: Partial<ChatMessage>) => setMessages((all) => patchLastOf(all, () => patch));
 
   const ask = useCallback(
     async (question: string, fileIds: string[] = []) => {
+      if (!mounted.current) return;
       setBusy(true);
       const assistant: ChatMessage = { id: nextId.current++, role: "assistant", text: "", status: "streaming" };
       setMessages((all) => [...all, assistant]);
@@ -92,6 +128,10 @@ export function useChat(token: string, onUnauthorized: () => void) {
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
         if (err instanceof ApiError && err.status === 401) return onUnauthorized();
+        // The server no longer knows one of the files (expired or refused): do not keep offering it.
+        if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 429) {
+          for (const id of fileIds) forgetCompanion(id);
+        }
         patchLast({ text: err instanceof Error ? err.message : "Something went wrong.", status: "error" });
       } finally {
         setBusy(false);
@@ -103,85 +143,130 @@ export function useChat(token: string, onUnauthorized: () => void) {
   const send = useCallback(
     (text: string, fileIds: string[] = []) => {
       const question = text.trim();
-      if (!question || busy) return;
+      if (!question || busyRef.current) return;
       setMessages((all) => [...all, { id: nextId.current++, role: "user", text: question, status: "done", fileIds }]);
       void ask(question, fileIds);
     },
-    [ask, busy],
+    [ask],
   );
 
-  /** Re-ask the last question after a failure; the failed bubble is replaced. */
+  /** Re-ask the last question after a failure; the failed bubble is replaced. Sends exactly the same file ids. */
   const retry = useCallback(() => {
-    if (busy) return;
+    if (busyRef.current) return;
     const last = [...messages].reverse().find((m) => m.role === "user");
     if (!last) return;
     setMessages((all) => all.slice(0, -1)); // drop the failed answer
     void ask(last.text, last.fileIds);
-  }, [ask, busy, messages]);
+  }, [ask, messages]);
 
-  const showError = (text: string) =>
-    setMessages((all) => [...all, { id: nextId.current++, role: "assistant", text, status: "error", retryable: false }]);
+  const addNote = (text: string, status: MessageStatus) =>
+    setMessages((all) => [...all, { id: nextId.current++, role: "assistant", text, status, retryable: false }]);
 
-  /** Uploads a file, then starts a turn with no text so the assistant looks at it. */
+  /** Uploads a file; a sheet (or a .zip that belongs to a waiting sheet) then starts a turn with no text. */
   const attach = useCallback(
     async (file: File) => {
-      if (busy) return;
+      if (busyRef.current || !mounted.current) return;
       const lower = file.name.toLowerCase();
       if (!ATTACH_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-        showError("Only .csv, .xlsx and .zip files can be attached.");
+        addNote("Only .csv, .xlsx and .zip files can be attached.", "error");
         return;
       }
+      const startEpoch = epoch.current;
       setBusy(true);
       try {
-        const up = await uploadFile(token, file);
-        const ref: FileRef = { file_id: up.file_id, name: up.name, size: up.size, kind: "upload" };
-        // A companion .zip goes along with the sheet it belongs to (up to 3 ids per turn).
-        const ids = [waitingForCompanion.current, up.file_id].filter((x): x is string => !!x).slice(-MAX_FILE_IDS);
-        waitingForCompanion.current = up.inspection.needs_companion ? up.file_id : null;
+        const up = await uploadFile(token, file, opsSignal());
+        if (epoch.current !== startEpoch) {
+          // The chat was reset or closed while uploading: discard the file, show nothing.
+          void deleteFile(token, up.file_id).catch(() => undefined);
+          return;
+        }
+        const isZip = lower.endsWith(".zip");
+        let ids: string[];
+        let kind: FileRef["kind"];
+        if (isZip) {
+          const pending = pendingCompanion.current;
+          if (!pending || Date.now() - pending.createdAt > COMPANION_TTL_MS) {
+            pendingCompanion.current = null;
+            void deleteFile(token, up.file_id).catch(() => undefined);
+            addNote("Attach the spreadsheet first, then the images/documents ZIP.", "done");
+            setBusy(false);
+            return;
+          }
+          companions.current.set(pending.sheetId, up.file_id);
+          pendingCompanion.current = null;
+          ids = [pending.sheetId, up.file_id];
+          kind = "companion";
+        } else {
+          const insp = up.inspection;
+          pendingCompanion.current =
+            insp?.needs_companion === true && insp.allowed && !insp.problem ? { sheetId: up.file_id, createdAt: Date.now() } : null;
+          ids = [up.file_id];
+          kind = "upload";
+        }
+        const ref: FileRef = { file_id: up.file_id, name: up.name, size: up.size, kind };
         setMessages((all) => [...all, { id: nextId.current++, role: "user", text: "", status: "done", files: [ref], fileIds: ids }]);
-        setBusy(false);
-        await ask("", ids);
+        await ask("", ids); // ask keeps the chat busy until the answer is done
       } catch (err) {
+        if (epoch.current !== startEpoch || (err as Error).name === "AbortError") return;
         setBusy(false);
         if (err instanceof ApiError && err.status === 401) return onUnauthorized();
-        showError(err instanceof Error ? err.message : "The file could not be uploaded.");
+        addNote(err instanceof Error ? err.message : "The file could not be uploaded.", "error");
       }
     },
-    [ask, busy, token, onUnauthorized],
+    [ask, token, onUnauthorized],
   );
 
-  /** Confirms the upload on the server, then tells the assistant to go ahead. Resolves with an error message, if any. */
+  /** Confirms the upload on the server, then tells the assistant to go ahead. */
   const confirm = useCallback(
-    async (card: Card): Promise<string | null> => {
-      if (busy) return null;
+    async (card: Card): Promise<ActionResult> => {
+      if (card.type !== "confirm_upload") return { ok: false, error: "This card cannot be confirmed." };
+      if (busyRef.current || !mounted.current) return { ok: false, error: "Please wait for the current answer to finish." };
+      const startEpoch = epoch.current;
+      setBusy(true); // locks the composer and the card buttons while the request is in flight
+      let started = false;
       try {
-        await confirmFile(token, card.file_id);
+        await confirmFile(token, card.file_id, opsSignal());
+        if (epoch.current !== startEpoch) return { ok: true };
+        const zip = companions.current.get(card.file_id);
+        const ids = zip ? [card.file_id, zip] : [card.file_id];
+        forgetCompanion(card.file_id);
+        setMessages((all) => [...all, { id: nextId.current++, role: "user", text: "Yes, upload it.", status: "done", fileIds: ids }]);
+        started = true;
+        void ask("Yes, upload it.", ids);
+        return { ok: true };
       } catch (err) {
+        if (epoch.current !== startEpoch || (err as Error).name === "AbortError") return { ok: false, error: "Cancelled." };
         if (err instanceof ApiError && err.status === 401) {
           onUnauthorized();
-          return null;
+          return { ok: false, error: "Your session has expired." };
         }
-        return err instanceof Error ? err.message : "Could not confirm the upload.";
+        return { ok: false, error: err instanceof Error ? err.message : "Could not confirm the upload." };
+      } finally {
+        if (!started && epoch.current === startEpoch) setBusy(false);
       }
-      send("Yes, upload it.", [card.file_id]);
-      return null;
     },
-    [busy, token, onUnauthorized, send],
+    [ask, token, onUnauthorized],
   );
 
-  /** Discards the uploaded file. Resolves with an error message, if any. */
+  /** Discards the uploaded file (and its companion .zip, if any). */
   const cancel = useCallback(
-    async (card: Card): Promise<string | null> => {
+    async (card: Card): Promise<ActionResult> => {
+      if (card.type !== "confirm_upload") return { ok: false, error: "This card cannot be cancelled." };
       try {
-        await deleteFile(token, card.file_id);
-        return null;
+        await deleteFile(token, card.file_id, opsSignal());
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           onUnauthorized();
-          return null;
+          return { ok: false, error: "Your session has expired." };
         }
-        return err instanceof Error ? err.message : "Could not cancel the upload.";
+        if (!(err instanceof ApiError && err.status === 404)) {
+          return { ok: false, error: err instanceof Error ? err.message : "Could not cancel the upload." };
+        }
       }
+      const zip = companions.current.get(card.file_id);
+      if (zip) void deleteFile(token, zip).catch(() => undefined);
+      forgetCompanion(card.file_id);
+      return { ok: true };
     },
     [token, onUnauthorized],
   );
@@ -203,11 +288,15 @@ export function useChat(token: string, onUnauthorized: () => void) {
     [token, onUnauthorized],
   );
 
-  /** Start a fresh conversation: stops any answer in progress and forgets the history. */
+  /** Start a fresh conversation: stops any answer or upload in progress and forgets the history. */
   const reset = useCallback(() => {
+    epoch.current++;
     abort.current?.abort();
+    ops.current?.abort();
+    ops.current = null;
     sessionId.current = null;
-    waitingForCompanion.current = null;
+    pendingCompanion.current = null;
+    companions.current.clear();
     setMessages([]);
     setBusy(false);
   }, []);

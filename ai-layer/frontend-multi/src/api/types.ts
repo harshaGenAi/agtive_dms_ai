@@ -39,7 +39,8 @@ export interface UploadedFile {
   file_id: string;
   name: string;
   size: number;
-  inspection: Inspection;
+  /** Absent for a .zip: only spreadsheets are inspected. */
+  inspection?: Inspection;
 }
 
 /** A card shown under an answer. A discriminated union on `type`: add new members here. */
@@ -51,6 +52,9 @@ export interface ConfirmUploadCard {
   label: string;
 }
 export type Card = ConfirmUploadCard;
+
+/** Result of a card action: success, or the message to show on the card. */
+export type ActionResult = { ok: true } | { ok: false; error: string };
 
 export interface ChatResult {
   session_id: string;

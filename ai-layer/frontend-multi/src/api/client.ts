@@ -62,10 +62,10 @@ export async function streamChat(
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** Uploads one file for the assistant to look at. The server's `detail` is the error message. */
-export async function uploadFile(token: string, file: File): Promise<UploadedFile> {
+export async function uploadFile(token: string, file: File, signal?: AbortSignal): Promise<UploadedFile> {
   const form = new FormData();
   form.append("file", file);
-  const r = await fetch("/chat/files", { method: "POST", headers: auth(token), body: form });
+  const r = await fetch("/chat/files", { method: "POST", headers: auth(token), body: form, signal });
   if (!r.ok) throw await errorOf(r);
   return r.json();
 }
@@ -84,12 +84,12 @@ export async function downloadFile(token: string, ref: FileRef): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-export async function confirmFile(token: string, id: string): Promise<void> {
-  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/confirm`, { method: "POST", headers: auth(token) });
+export async function confirmFile(token: string, id: string, signal?: AbortSignal): Promise<void> {
+  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/confirm`, { method: "POST", headers: auth(token), signal });
   if (!r.ok) throw await errorOf(r);
 }
 
-export async function deleteFile(token: string, id: string): Promise<void> {
-  const r = await fetch(`/chat/files/${encodeURIComponent(id)}`, { method: "DELETE", headers: auth(token) });
+export async function deleteFile(token: string, id: string, signal?: AbortSignal): Promise<void> {
+  const r = await fetch(`/chat/files/${encodeURIComponent(id)}`, { method: "DELETE", headers: auth(token), signal });
   if (!r.ok) throw await errorOf(r);
 }

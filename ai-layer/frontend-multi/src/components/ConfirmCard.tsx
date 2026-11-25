@@ -1,12 +1,11 @@
 import { useState } from "react";
-import type { Card } from "../api/types";
+import type { ActionResult, Card } from "../api/types";
 
 interface Props {
   card: Card;
   busy: boolean;
-  /** Resolve with an error message when refused, null when it went through. */
-  onConfirm: (card: Card) => Promise<string | null>;
-  onCancel: (card: Card) => Promise<string | null>;
+  onConfirm: (card: Card) => Promise<ActionResult>;
+  onCancel: (card: Card) => Promise<ActionResult>;
 }
 
 type State = "ready" | "working" | "confirmed" | "cancelled";
@@ -29,16 +28,16 @@ export function ConfirmCard({ card, busy, onConfirm, onCancel }: Props) {
 
   async function confirm() {
     setState("working");
-    const err = await onConfirm(card);
-    setError(err);
-    setState(err ? "ready" : "confirmed");
+    const r = await onConfirm(card);
+    setError(r.ok ? null : r.error);
+    setState(r.ok ? "confirmed" : "ready");
   }
 
   async function cancel() {
     setState("working");
-    const err = await onCancel(card);
-    setError(err);
-    setState(err ? "ready" : "cancelled");
+    const r = await onCancel(card);
+    setError(r.ok ? null : r.error);
+    setState(r.ok ? "cancelled" : "ready");
   }
 
   return (
@@ -46,6 +45,8 @@ export function ConfirmCard({ card, busy, onConfirm, onCancel }: Props) {
       <strong>{card.label}</strong>
       {state === "cancelled" ? (
         <p className="mute">Cancelled. The file was discarded.</p>
+      ) : state === "confirmed" ? (
+        <p className="mute">Confirmed. Uploading...</p>
       ) : (
         <div className="actions">
           <button type="button" className="primary small" onClick={confirm} disabled={busy || settled}>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Card, FileRef } from "../api/types";
+import type { ActionResult, Card, FileRef } from "../api/types";
 import type { ChatMessage } from "../hooks/useChat";
 import { MessageBubble } from "./MessageBubble";
 
@@ -7,8 +7,8 @@ interface Props {
   messages: ChatMessage[];
   busy: boolean;
   onRetry: () => void;
-  onConfirm: (card: Card) => Promise<string | null>;
-  onCancel: (card: Card) => Promise<string | null>;
+  onConfirm: (card: Card) => Promise<ActionResult>;
+  onCancel: (card: Card) => Promise<ActionResult>;
   onDownload: (file: FileRef) => Promise<string | null>;
 }
 
