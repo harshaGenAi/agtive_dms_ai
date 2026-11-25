@@ -1,0 +1,246 @@
+"""Template download and bulk upload tools (products, dealers).
+
+The model only ever passes file ids. Paths are fixed here, the token is the user's own, and
+partner_id / org_id are never sent: the backend scopes the upload to the caller.
+
+An upload is refused, with NO backend request, unless every gate passes, in this order:
+  1. the file (and any companion ZIP) exists and belongs to the caller
+  2. the file was inspected, the inspection allows it, and its kind matches the tool
+  3. the user confirmed this file
+  4. it was not uploaded before (by id or content), unless override_duplicate
+  5. a companion ZIP is attached when the sheet names image/document files
+A bulk upload is never retried. Nothing from file contents, rows or backend reasons is logged.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import logging
+from typing import Any
+
+import httpx
+from langchain_core.runnables import RunnableConfig
+
+import app.bulk as bulk
+import app.templates as templates
+from app.files import FileNotFound, FileStore, FileStoreFull, StoredFile
+from app.session import UserContext
+from app.sheets import SheetError, build_rows_file, parse_sheet
+
+from .._base import BackendError, Flag, Required, Text, _fail, fetch_bytes, post_multipart
+from . import DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, file_tool
+
+logger = logging.getLogger(__name__)
+
+PRODUCTS_UPLOAD_PATH = "/partner/products/bulk-upload"
+DEALERS_UPLOAD_PATH = "/dealers/bulk-upload"
+MAX_ERRORS_SHOWN = 20
+
+_MIME = {
+    ".csv": "text/csv",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".zip": "application/zip",
+}
+
+_FileId = Required("The file_id of the sheet the user attached and confirmed for upload")
+_Override = Flag("Set true ONLY when the user explicitly asked to upload this same file again "
+                 "(for example 'upload it anyway'). Never set it on your own.")
+
+
+def _context(config: RunnableConfig) -> tuple[UserContext | None, httpx.AsyncClient | None, FileStore | None]:
+    conf = (config or {}).get("configurable", {})
+    return conf.get("user_ctx"), conf.get("http"), conf.get("files")
+
+
+def _mime(name: str) -> str:
+    lower = name.lower()
+    for ext, mime in _MIME.items():
+        if lower.endswith(ext):
+            return mime
+    return "application/octet-stream"
+
+
+def _file_ref(f: StoredFile) -> dict[str, Any]:
+    return {"file_id": f.file_id, "name": f.name, "size": len(f.content), "kind": f.kind}
+
+
+# --- templates -------------------------------------------------------------------------------------
+async def _template(config: RunnableConfig, kind: str) -> tuple[str, dict]:
+    path = templates.TEMPLATE_PATHS[kind]
+    source = {"endpoint": f"GET {path}"}
+    ctx, http, store = _context(config)
+    if ctx is None or http is None or store is None or not ctx.user_id:
+        return _fail("This tool was called without a signed-in user.", source)
+    try:
+        content, name, ctype = await fetch_bytes(ctx, http, path)
+    except BackendError as e:
+        return _fail(e.message, source)
+    try:
+        f = store.put(ctx.user_id, templates._with_extension(name, ctype), content, kind="template")
+    except FileStoreFull:
+        return _fail("You already hold the maximum number of chat files; wait for older ones to expire "
+                     "and ask again.", source)
+    ref = _file_ref(f)
+    return json.dumps({"ok": True, "file": ref}), {"ok": True, **source, "files": [ref]}
+
+
+@file_tool(("PARTNER",), "PRT003")
+async def get_product_template(config: RunnableConfig):
+    """Get the product bulk-upload template (a spreadsheet) for the user to fill in. The file is
+    delivered to the user as a download in the chat; do not write a link yourself."""
+    return await _template(config, "products")
+
+
+@file_tool(DEALER_UPLOAD_PORTALS, None, roles=DEALER_UPLOAD_ROLES)
+async def get_dealer_template(config: RunnableConfig):
+    """Get the dealer/network bulk-upload template (a spreadsheet) for the user to fill in. The file
+    is delivered to the user as a download in the chat; do not write a link yourself."""
+    return await _template(config, "dealers")
+
+
+# --- upload ----------------------------------------------------------------------------------------
+def _working_copy(store: FileStore, owner: str, f: StoredFile, outcome_rows: list[int]) -> StoredFile | None:
+    """Header + only the failed rows of `f`, as a new working file. `outcome_rows` are rows of `f` itself."""
+    try:
+        sheet = parse_sheet(f.content, f.name)
+    except SheetError:
+        return None
+    wanted = set(outcome_rows)
+    kept = [r.number for r in sheet.rows if r.number in wanted]
+    if not kept:
+        return None
+    content = build_rows_file(sheet, kept, sheet.fmt)
+    stem = f.name.rsplit(".", 1)[0].removesuffix("-failed-rows")
+    try:
+        w = store.put(owner, f"{stem}-failed-rows.{sheet.fmt}", content, kind="working", source_id=f.file_id)
+    except FileStoreFull:
+        return None
+    # working row i (header is row 1) -> the row in the user's ORIGINAL file
+    w.row_map = {i: f.row_map.get(n, n) for i, n in enumerate(kept, start=2)}
+    w.inspection = copy.deepcopy(f.inspection)
+    w.confirmed = False
+    return w
+
+
+async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str, file_id: str,
+                  companion_field: str, companion_id: str | None,
+                  override_duplicate: bool = False) -> tuple[str, dict]:
+    source = {"endpoint": f"POST {path}"}
+    ctx, http, store = _context(config)
+    if ctx is None or http is None or store is None or not ctx.user_id:
+        return _fail("This tool was called without a signed-in user.", source)
+    owner = ctx.user_id
+
+    # 1. ownership (the store only returns the caller's own live files)
+    try:
+        f = store.get(owner, file_id)
+    except FileNotFound:
+        return _fail("That file was not found. Ask the user to attach the sheet again.", source)
+    companion: StoredFile | None = None
+    if companion_id:
+        try:
+            companion = store.get(owner, companion_id)
+        except FileNotFound:
+            return _fail("The ZIP file was not found. Ask the user to attach it again.", source)
+        if not companion.name.lower().endswith(".zip"):
+            return _fail("The companion file must be a .zip file.", source)
+
+    # 2. inspection: exists, allowed, same kind as this tool
+    insp = f.inspection
+    if not insp:
+        return _fail("This file has not been checked yet, so it cannot be uploaded.", source)
+    if not insp.get("allowed"):
+        return _fail(f"This file cannot be uploaded ({insp.get('problem') or 'not allowed'}).", source)
+    if insp.get("kind") != kind:
+        return _fail(f"This file looks like a {insp.get('kind')} sheet, not a {kind} sheet. "
+                     "Use the matching upload tool.", source)
+
+    # 3. confirmation
+    if f.confirmed is not True:
+        return _fail("This upload needs the user's confirmation first. Show what will be uploaded and "
+                     "wait for the user to confirm.", source)
+
+    # 4. duplicates (by id or by content); override_duplicate skips only this check
+    if not override_duplicate:
+        dup = f if f.consumed else store.find_consumed_duplicate(owner, f.sha256)
+        if dup is not None:
+            if dup.outcome_unknown:
+                return _fail("This file was sent before and the last attempt's result is unknown; check your "
+                             "list first, or ask me to upload anyway.", source)
+            return _fail("This file was already uploaded. Uploading it again would duplicate or fail every "
+                         "row; ask me to upload anyway only if you really mean to.", source)
+
+    # 5. companion ZIP when the sheet names image/document files
+    if insp.get("needs_companion") and companion is None:
+        return _fail("The sheet names image or document files, so the matching ZIP must be attached "
+                     "before uploading.", source)
+
+    files = {file_field: (f.name, f.content, _mime(f.name))}
+    if companion is not None:
+        files[companion_field] = (companion.name, companion.content, _mime(companion.name))
+
+    # Consumed BEFORE the request goes out: a second call cannot slip in while this one is in flight.
+    prev_consumed, prev_unknown = f.consumed, f.outcome_unknown
+    f.consumed, f.outcome_unknown = True, False
+    logger.info("bulk_upload_sent", extra={"kind": kind, "size": len(f.content)})
+    try:
+        body = await post_multipart(ctx, http, path, files)
+    except BackendError as e:
+        if e.status == 0 or e.status < 400:
+            # timeout / lost connection / unreadable success: rows may or may not be saved. Never retry.
+            f.outcome_unknown = True
+            logger.warning("bulk_upload_outcome_unknown", extra={"kind": kind, "status": e.status})
+            return _fail(f"{e.message} The result of the upload is unknown: some rows may have been saved. "
+                         "Do not retry blindly; ask the user to check their list first.", source)
+        f.consumed, f.outcome_unknown = prev_consumed, prev_unknown  # the backend refused: nothing saved
+        msg = e.message + (f" The system said: {e.detail}" if e.detail else "")
+        return _fail(msg, source)
+
+    # Rows as the backend numbered them in THIS file (for the working copy) and as the user's original rows.
+    raw = bulk.parse_outcome(kind, body if isinstance(body, dict) else {}, None)
+    outcome = bulk.parse_outcome(kind, body if isinstance(body, dict) else {}, f.row_map)
+    logger.info("bulk_upload_result", extra={"kind": kind, "saved": outcome.saved, "failed": outcome.failed,
+                                             "total": outcome.total})
+
+    lookups = {e.lookup for e in outcome.errors if e.lookup}
+    values = await bulk.valid_values(ctx, http, lookups) if lookups else {}
+
+    working = None
+    if outcome.failed > 0:
+        working = _working_copy(store, owner, f, [e.row for e in raw.errors if e.row])
+
+    errors = [{"row": e.row, "name": e.name, "reason": e.reason, "explanation": e.explanation,
+               "fix_hint": e.fix_hint, "valid_values_sample": values.get(e.lookup, []) if e.lookup else []}
+              for e in outcome.errors[:MAX_ERRORS_SHOWN]]
+    out = {"ok": True, "saved": outcome.saved, "failed": outcome.failed, "total": outcome.total,
+           "partial": outcome.partial, "errors": errors,
+           "errors_truncated": len(outcome.errors) > MAX_ERRORS_SHOWN, "warnings": outcome.warnings,
+           "working_file_id": working.file_id if working else None}
+    artifact = {"ok": True, **source, "files": [_file_ref(working)] if working else []}
+    return json.dumps(out), artifact
+
+
+@file_tool(("PARTNER",), "PRT003")
+async def bulk_upload_products(config: RunnableConfig, file_id: _FileId,
+                               media_zip_file_id: Text("file_id of the attached images/documents ZIP, "
+                                                       "only if the user attached one") = None,
+                               override_duplicate: _Override = None):
+    """CHANGES DATA. Upload a product sheet the user attached, after the user confirmed this upload.
+    Only upload a file the user attached and confirmed; never upload on your own initiative. Never
+    retry an upload, even after an error or an unknown result. The result lists saved and failed
+    rows; report both exactly as given and never say rows were saved unless the result says so."""
+    return await _upload(config, "products", PRODUCTS_UPLOAD_PATH, "file", file_id, "media_zip",
+                         media_zip_file_id, bool(override_duplicate))
+
+
+@file_tool(DEALER_UPLOAD_PORTALS, None, roles=DEALER_UPLOAD_ROLES)
+async def bulk_upload_dealers(config: RunnableConfig, file_id: _FileId,
+                              documents_zip_file_id: Text("file_id of the attached documents ZIP, "
+                                                          "only if the user attached one") = None,
+                              override_duplicate: _Override = None):
+    """CHANGES DATA. Upload a dealer/network sheet the user attached, after the user confirmed this
+    upload. Only upload a file the user attached and confirmed; never upload on your own initiative.
+    Never retry an upload, even after an error or an unknown result. The result lists saved and
+    failed rows; report both exactly as given and never say rows were saved unless the result says so."""
+    return await _upload(config, "dealers", DEALERS_UPLOAD_PATH, "file", file_id, "documents_zip",
+                         documents_zip_file_id, bool(override_duplicate))

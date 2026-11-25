@@ -15,11 +15,16 @@ Importing this package imports every tool module, which registers the tools. The
 To add a tool: write an async function in the module for its menu module, decorate it with
 @partner_tool(module="PRTxxx") or @dealer_tool(module="DLRxxx"), and end it with
 `return await call(config, "/path", locals())`. Tool names must be unique across both portals.
+
+    tools/files/       template download and confirmed bulk upload (FILE_REGISTRY, file_tools_for).
+                       Kept out of REGISTRY on purpose: tools_for() stays GET-only.
 """
-from . import dealer, farmer, fpo, influencer, partner, retailer, sub_dealer, super_admin  # noqa: F401  (imported for their side effect: registering the tools)
+from . import dealer, farmer, files, fpo, influencer, partner, retailer, sub_dealer, super_admin  # noqa: F401  (imported for their side effect: registering the tools)
 from ._base import (  # noqa: F401
     CONTEXT_KEYS, REGISTRY, call, dealer_tool, farmer_tool, fpo_tool, influencer_tool, partner_tool,
     retailer_tool, sub_dealer_tool, super_admin_tool, tools_for,
 )
 
-__all__ = ["REGISTRY", "tools_for", "partner_tool", "dealer_tool", "call"]
+from .files import FILE_REGISTRY, file_tools_for  # noqa: E402,F401
+
+__all__ = ["REGISTRY", "tools_for", "partner_tool", "dealer_tool", "call", "FILE_REGISTRY", "file_tools_for"]

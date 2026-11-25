@@ -142,6 +142,42 @@ def test_post_multipart_error_status_maps_message():
     with pytest.raises(BackendError) as ei:
         run(go())
     assert ei.value.status == 403
+    assert ei.value.detail is None
+
+
+def _post_error(response):
+    async def go():
+        async with client(lambda r: response) as http:
+            await post_multipart(CTX, http, "/p", {"file": ("a.csv", CSV, "text/csv")})
+
+    with pytest.raises(BackendError) as ei:
+        run(go())
+    return ei.value
+
+
+def test_backend_error_detail_from_message_or_detail_for_400_413_422():
+    e = _post_error(httpx.Response(400, json={"message": "Could not parse file: bad header"}))
+    assert e.status == 400 and e.detail == "Could not parse file: bad header"
+    e = _post_error(httpx.Response(413, json={"detail": "  File too large  "}))
+    assert e.detail == "File too large"
+    e = _post_error(httpx.Response(422, json={"detail": "Missing file"}))
+    assert e.detail == "Missing file"
+
+
+def test_backend_error_detail_is_scrubbed_trimmed_and_string_only():
+    e = _post_error(httpx.Response(400, json={"message": "bad row for a.b@example.com mobile 9876543210"}))
+    assert "a.b@example.com" not in e.detail and "9876543210" not in e.detail
+    e = _post_error(httpx.Response(400, json={"message": "x" * 500}))
+    assert len(e.detail) == 200
+    e = _post_error(httpx.Response(422, json={"detail": [{"loc": ["body", "file"], "msg": "required"}]}))
+    assert e.detail is None
+    e = _post_error(httpx.Response(400, content=b"not json"))
+    assert e.detail is None
+
+
+def test_backend_error_detail_absent_for_other_statuses():
+    assert _post_error(httpx.Response(500, json={"message": "stack trace"})).detail is None
+    assert _post_error(httpx.Response(403, json={"message": "no"})).detail is None
 
 
 class Clock:

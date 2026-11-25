@@ -158,14 +158,16 @@ def super_admin_tool() -> Callable:
     return portal_tool(None, ("PLATFORM",), roles=("Super Admin",))
 
 
-def tools_for(org_type: str | None, allowed_modules: set[str], role: str | None = None) -> list[StructuredTool]:
+def tools_for(org_type: str | None, allowed_modules: set[str], role: str | None = None,
+              registry: list[StructuredTool] | None = None) -> list[StructuredTool]:
     """Portal lock + menu lock + role lock: the tools this user may bind to the model.
 
     Fails closed: a tool that lists roles is offered only when the user's role is known and listed.
+    `registry` defaults to REGISTRY (the GET-only tools); tools.files passes FILE_REGISTRY.
     """
     out = []
     role_key = (role or "").strip().lower()
-    for t in REGISTRY:
+    for t in (REGISTRY if registry is None else registry):
         meta = t.metadata or {}
         if (org_type or "").upper() not in meta.get("portals", []):
             continue
@@ -307,20 +309,47 @@ async def write_call(config: RunnableConfig, path: str, args: dict[str, Any] | N
 
 # --- file helpers: used by the separate file-tool registry, never by `call` --------------------
 class BackendError(Exception):
-    """A backend call failed. `status` is the HTTP status, or 0 for a timeout. `message` is safe to show."""
+    """A backend call failed. `status` is the HTTP status, or 0 for a timeout. `message` is safe to show.
 
-    def __init__(self, status: int, message: str):
+    `detail` is the backend's own explanation for a 400/413/422 (e.g. "Could not parse file: ..."),
+    scrubbed of personal data and trimmed; None when there is none.
+    """
+
+    def __init__(self, status: int, message: str, detail: str | None = None):
         super().__init__(message)
         self.status = status
         self.message = message
+        self.detail = detail
 
 
-def _status_error(status: int) -> BackendError:
+_DETAIL_STATUSES = (400, 413, 422)
+_DETAIL_MAX = 200
+
+
+def _error_detail(resp: httpx.Response) -> str | None:
+    """The backend's string `message` or `detail` for a 400/413/422, scrubbed and trimmed. Never logged."""
+    if resp.status_code not in _DETAIL_STATUSES:
+        return None
+    try:
+        body = resp.json()
+    except ValueError:
+        return None
+    if not isinstance(body, dict):
+        return None
+    for key in ("message", "detail"):
+        value = body.get(key)
+        if isinstance(value, str) and value.strip():
+            from app.bulk import scrub  # local import: app.bulk imports this module
+            return scrub(value.strip())[:_DETAIL_MAX]
+    return None
+
+
+def _status_error(status: int, detail: str | None = None) -> BackendError:
     if status in (401, 403):
         return BackendError(status, "You don't have access to this.")
     if status == 404:
         return BackendError(status, "Nothing found for that request.")
-    return BackendError(status, f"The backend returned an error ({status}).")
+    return BackendError(status, f"The backend returned an error ({status}).", detail)
 
 
 def _filename(resp: httpx.Response, path: str) -> str:
@@ -347,7 +376,7 @@ async def _send(http: httpx.AsyncClient, method: str, path: str, token: str, **k
         raise BackendError(0, "The backend could not be reached.") from None
     if resp.status_code >= 400:
         logger.warning("file_backend_error", extra={"path": path, "status": resp.status_code})
-        raise _status_error(resp.status_code)
+        raise _status_error(resp.status_code, _error_detail(resp))
     return resp
 
 
