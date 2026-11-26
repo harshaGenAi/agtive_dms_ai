@@ -276,15 +276,27 @@ def _clean_name(name: str | None) -> str:
     return re.sub(r"[\x00-\x1f\x7f]", "", base).strip()[:200]
 
 
+NO_USER_ID = "Files need a signed-in user with a user id; this account has none."
+
+
+def _owner(ctx: UserContext) -> str:
+    """The file owner for this caller. Fails closed: without a user id there is no file namespace."""
+    if not ctx.user_id:
+        raise HTTPException(403, NO_USER_ID)
+    return ctx.user_id
+
+
 def _owned_file(request: Request, ctx: UserContext, file_id: str):
+    owner = _owner(ctx)
     try:
-        return request.app.state.files.get(ctx.user_id, file_id)
+        return request.app.state.files.get(owner, file_id)
     except FileNotFound:
         raise HTTPException(404, "File not found or expired") from None
 
 
 @app.post("/chat/files")
 async def attach_file(request: Request, file: UploadFile = File(...), ctx: UserContext = Depends(current_context)):
+    owner = _owner(ctx)
     name = _clean_name(file.filename)
     if not name.lower().endswith(FILE_EXTENSIONS):
         raise HTTPException(400, "Only .csv and .xlsx files can be attached (a .zip only with a sheet).")
@@ -310,11 +322,11 @@ async def attach_file(request: Request, file: UploadFile = File(...), ctx: UserC
         templates = await template_headers(ctx, request.app.state.http, kinds) if kinds else {}
         inspection = inspect_sheet(sheet, templates, kinds, unavailable_kinds=kinds - templates.keys())
     try:
-        stored = store.put(ctx.user_id, name, content, kind=kind)
+        stored = store.put(owner, name, content, kind=kind)
     except FileStoreFull:
         raise HTTPException(429, "Too many files attached; wait a few minutes or remove one.") from None
     if inspection is not None:
-        if store.find_consumed_duplicate(ctx.user_id, stored.sha256):
+        if store.find_consumed_duplicate(owner, stored.sha256):
             inspection["warnings"] = [*inspection["warnings"], DUPLICATE_WARNING]
         stored.inspection = inspection
     logger.info("file_attached", extra={"user_id": ctx.user_id, "file_id": stored.file_id,
@@ -402,5 +414,5 @@ async def reject_edits(file_id: str, ref: ProposalRef, request: Request,
 
 @app.delete("/chat/files/{file_id}")
 async def delete_file(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
-    request.app.state.files.delete(ctx.user_id, file_id)
+    request.app.state.files.delete(_owner(ctx), file_id)
     return {"file_id": file_id, "deleted": True}

@@ -154,3 +154,25 @@ def test_attach_partial_template_outage_gives_template_unavailable(client, monke
     assert r.json()["inspection"]["problem"] == "template_unavailable"
     assert r.json()["inspection"]["allowed"] is False
     assert _post(client).json()["inspection"]["kind"] == "products"
+
+
+def test_every_file_endpoint_refuses_a_user_without_an_id_with_403(client):
+    # a file stored under the None owner must stay unreachable too
+    stray = client.app.state.files.put(None, "p.csv", CSV)
+    stray.inspection = {"kind": "products", "allowed": True, "problem": None}
+    client.state["ctx"] = _ctx(user=None)
+    fid = stray.file_id
+    calls = [
+        lambda: _post(client),
+        lambda: client.get(f"/chat/files/{fid}"),
+        lambda: client.post(f"/chat/files/{fid}/confirm"),
+        lambda: client.delete(f"/chat/files/{fid}"),
+        lambda: client.post(f"/chat/files/{fid}/edits/approve", json={"proposal_id": "p"}),
+        lambda: client.post(f"/chat/files/{fid}/edits/reject", json={"proposal_id": "p"}),
+    ]
+    for call in calls:
+        r = call()
+        assert r.status_code == 403, r.text
+        assert "signed-in user" in r.json()["detail"]
+    assert stray.confirmed is False
+    assert list(client.app.state.files._files) == [fid]  # nothing stored, nothing deleted
