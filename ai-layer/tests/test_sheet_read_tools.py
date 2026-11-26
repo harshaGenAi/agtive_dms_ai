@@ -156,3 +156,44 @@ def test_product_reader_refused_when_user_lacks_prt003():
     d = stored(store, content=b"Name,City\nA,x\n", kind="dealers")
     out, _ = run("sheet_info", {"file_id": d.file_id}, store, ctx=NO_PRT003)
     assert out["ok"] is True
+
+
+SENSITIVE = b"Name,PAN Number,Contact Mobile,Contact Email,Aadhar Number,City\nAlpha,ABCDE1234F,9876543210,a@x.com,123412341234,Pune\n"
+
+
+def test_find_rows_refuses_sensitive_columns_without_counts_or_rows():
+    store = new_store()
+    f = stored(store, content=SENSITIVE, kind="dealers")
+    for col, probe in (("PAN Number", "ABCDE"), ("Contact Mobile", "9876"), ("Contact Email", "a@x"),
+                       ("Aadhar Number", "1234")):
+        out, _ = run("find_rows", {"file_id": f.file_id, "column": col, "contains": probe}, store)
+        text = json.dumps(out)
+        assert out["ok"] is False and "total_matches" not in out and "matches" not in out
+        assert "row" not in out
+        for raw in ("ABCDE1234F", "9876543210", "a@x.com", "123412341234"):
+            assert raw not in text
+    ok, _ = run("find_rows", {"file_id": f.file_id, "column": "City", "contains": "pun"}, store)
+    assert ok["ok"] is True and ok["total_matches"] == 1
+
+
+def test_find_rows_rejects_blank_search_text():
+    store = new_store()
+    f = stored(store, content=SENSITIVE, kind="dealers")
+    out, _ = run("find_rows", {"file_id": f.file_id, "column": "City", "contains": "   "}, store)
+    assert out["ok"] is False and "total_matches" not in out
+
+
+def test_readers_refuse_uninspected_and_non_sheet_kinds_before_parsing():
+    store = new_store()
+    uninspected = store.put("u1", "p.csv", CSV)
+    zipped = store.put("u1", "media.zip", b"PK\x03\x04", kind="companion")
+    zipped.inspection = {"kind": None}
+    template = store.put("u1", "t.csv", CSV, kind="template")
+    unknown = stored(store, kind="other")
+    for f in (uninspected, zipped, template, unknown):
+        for name, args in (("sheet_info", {}), ("read_rows", {"start_row": 2, "end_row": 3}),
+                           ("find_rows", {"column": "Product Name", "contains": "a"})):
+            out, reqs = run(name, {"file_id": f.file_id, **args}, store)
+            assert out["ok"] is False and reqs == []
+            assert out["error"] == "This file has not been inspected as a dealer or product sheet."
+            assert "Alpha" not in json.dumps(out)

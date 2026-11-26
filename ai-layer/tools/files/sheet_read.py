@@ -16,15 +16,16 @@ from app.sheets import Sheet, SheetError, mask_cell, parse_sheet
 
 from .._base import Num, Required, Text, _fail, _result
 from . import DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, file_tool
-from .uploads import context as _context
+from .uploads import file_context
 
 _SOURCE = {"endpoint": "uploaded sheet (no backend request)"}
+_NOT_INSPECTED = "This file has not been inspected as a dealer or product sheet."
 _FileId = Required("The file_id of the attached sheet to read")
 
 
 def _load(config: RunnableConfig, file_id: str):
     """((file, parsed sheet), None) for the caller's own file, or (None, ready-made failure result)."""
-    ctx, _http, store = _context(config)
+    ctx, _http, store = file_context(config)
     if ctx is None or store is None or not ctx.user_id:
         return None, _fail("This tool was called without a signed-in user.", _SOURCE)
     try:
@@ -32,6 +33,8 @@ def _load(config: RunnableConfig, file_id: str):
     except FileNotFound:
         return None, _fail("That file was not found. Ask the user to attach the sheet again.", _SOURCE)
     kind = (f.inspection or {}).get("kind")
+    if kind not in ("products", "dealers"):
+        return None, _fail(_NOT_INSPECTED, _SOURCE)
     if kind == "products" and "PRT003" not in (ctx.allowed_modules or set()):
         return None, _fail("You don't have access to product sheets.", _SOURCE)
     try:
@@ -53,6 +56,15 @@ def _find_column(sheet: Sheet, name: str) -> str | None:
 
 def _unknown_column(sheet: Sheet, name: str):
     return _fail(f"Column '{name}' is not in this sheet. Columns: {', '.join(sheet.headers)}.", _SOURCE)
+
+
+# Longer than any masked form's visible part, with an "@": mask_cell changes it for every masked or
+# secret column, and leaves every other column alone.
+_PROBE = "abcdefgh@ij"
+
+
+def _is_sensitive(column: str) -> bool:
+    return mask_cell(column, _PROBE) != _PROBE
 
 
 def _shape(row, columns: list[str]) -> dict[str, Any]:
@@ -122,7 +134,12 @@ async def find_rows(config: RunnableConfig, file_id: _FileId,
     col = _find_column(sheet, column)
     if col is None:
         return _unknown_column(sheet, column)
-    needle = contains.lower()
+    if _is_sensitive(col):
+        return _fail(f"Column '{col}' holds sensitive data, so it cannot be searched. "
+                     "Read the rows instead; sensitive cells are shown masked.", _SOURCE)
+    needle = contains.strip().lower()
+    if not needle:
+        return _fail("The search text must not be empty.", _SOURCE)
     hits = [r for r in sheet.rows if needle in r.values.get(col, "").lower()]
     shown = hits[: settings.MAX_READ_ROWS]
     out: dict[str, Any] = {"ok": True, "total_matches": len(hits),
