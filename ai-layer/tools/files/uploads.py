@@ -47,7 +47,7 @@ _Override = Flag("Set true ONLY when the user explicitly asked to upload this sa
                  "(for example 'upload it anyway'). Never set it on your own.")
 
 
-def _context(config: RunnableConfig) -> tuple[UserContext | None, httpx.AsyncClient | None, FileStore | None]:
+def file_context(config: RunnableConfig) -> tuple[UserContext | None, httpx.AsyncClient | None, FileStore | None]:
     conf = (config or {}).get("configurable", {})
     return conf.get("user_ctx"), conf.get("http"), conf.get("files")
 
@@ -68,7 +68,7 @@ def _file_ref(f: StoredFile) -> dict[str, Any]:
 async def _template(config: RunnableConfig, kind: str) -> tuple[str, dict]:
     path = templates.TEMPLATE_PATHS[kind]
     source = {"endpoint": f"GET {path}"}
-    ctx, http, store = _context(config)
+    ctx, http, store = file_context(config)
     if ctx is None or http is None or store is None or not ctx.user_id:
         return _fail("This tool was called without a signed-in user.", source)
     try:
@@ -153,7 +153,7 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
                   companion_field: str, companion_id: str | None,
                   override_duplicate: bool = False) -> tuple[str, dict]:
     source = {"endpoint": f"POST {path}"}
-    ctx, http, store = _context(config)
+    ctx, http, store = file_context(config)
     if ctx is None or http is None or store is None or not ctx.user_id:
         return _fail("This tool was called without a signed-in user.", source)
     owner = ctx.user_id
