@@ -28,10 +28,11 @@ export interface ChatMessage {
 /** Sent as the user message after the user approves proposed edits. */
 const APPROVED_MESSAGE = "I approved the changes. Please upload the corrected rows.";
 
-/** A failed edit action: the server text, and whether it says a newer proposal replaced this one. */
+/** A failed card action: the server text. Any 409 is final (finished); other errors can be retried. */
 function failure(err: unknown, fallback: string): ActionResult {
   const error = err instanceof Error ? err.message : fallback;
-  return { ok: false, error, replaced: err instanceof ApiError && err.status === 409 && /replaced/i.test(error) };
+  if (err instanceof ApiError && err.status === 409) return { ok: false, error, finished: true, replaced: error.includes("was replaced") };
+  return { ok: false, error };
 }
 
 const sameFile = (a: FileRef, b: FileRef) => a.file_id === b.file_id;
@@ -251,7 +252,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           onUnauthorized();
           return { ok: false, error: "Your session has expired." };
         }
-        return { ok: false, error: err instanceof Error ? err.message : "Could not confirm the upload." };
+        return failure(err, "Could not confirm the upload.");
       } finally {
         if (!started && epoch.current === startEpoch) setBusy(false);
       }
@@ -271,7 +272,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           return { ok: false, error: "Your session has expired." };
         }
         if (!(err instanceof ApiError && err.status === 404)) {
-          return { ok: false, error: err instanceof Error ? err.message : "Could not cancel the upload." };
+          return failure(err, "Could not cancel the upload.");
         }
       }
       const zip = companions.current.get(card.file_id);

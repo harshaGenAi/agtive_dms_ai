@@ -10,7 +10,7 @@ interface Props {
   onReject: (card: Card) => Promise<ActionResult>;
 }
 
-type State = "ready" | "working" | "approved" | "rejected" | "replaced";
+type State = "ready" | "working" | "approved" | "rejected" | "finished";
 
 const MAX_CELL = 60;
 
@@ -25,6 +25,7 @@ function Cell({ value }: { value: string }) {
 export function EditProposalCard({ card, busy, superseded, onApprove, onReject }: Props) {
   const [state, setState] = useState<State>("ready");
   const [error, setError] = useState<string | null>(null);
+  const [replaced, setReplaced] = useState(false);
   if (card.type !== "edit_proposal") return null;
   const proposal: Proposal = card;
   const n = proposal.edits.length;
@@ -33,15 +34,17 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
   async function approve() {
     setState("working");
     const r = await onApprove(proposal);
-    setError(r.ok || r.replaced ? null : r.error);
-    setState(r.ok ? "approved" : r.replaced ? "replaced" : "ready");
+    setError(r.ok ? null : r.error);
+    setState(r.ok ? "approved" : r.finished ? "finished" : "ready");
+    if (!r.ok && r.replaced) setReplaced(true);
   }
 
   async function reject() {
     setState("working");
     const r = await onReject(proposal);
-    setError(r.ok || r.replaced ? null : r.error);
-    setState(r.ok ? "rejected" : r.replaced ? "replaced" : "ready");
+    setError(r.ok ? null : r.error);
+    setState(r.ok ? "rejected" : r.finished ? "finished" : "ready");
+    if (!r.ok && r.replaced) setReplaced(true);
   }
 
   return (
@@ -79,8 +82,10 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
           </tbody>
         </table>
       </div>
-      {superseded || state === "replaced" ? (
+      {superseded || replaced ? (
         <p className="mute">Replaced by a newer proposal.</p>
+      ) : state === "finished" ? (
+        <p className="mute">No longer available.</p>
       ) : state === "rejected" ? (
         <p className="mute">Rejected. The file was not changed.</p>
       ) : state === "approved" ? (

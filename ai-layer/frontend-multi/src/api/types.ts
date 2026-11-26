@@ -75,7 +75,14 @@ export interface EditProposalCard {
 export type Card = ConfirmUploadCard | EditProposalCard;
 
 /** Result of a card action: success, or the message to show on the card. */
-export type ActionResult = { ok: true } | { ok: false; error: string; /** The server says a newer proposal replaced this one. */ replaced?: boolean };
+export type ActionResult = { ok: true } | {
+      ok: false;
+      error: string;
+      /** The server answered 409: this action can never succeed, so the card stops offering it. */
+      finished?: boolean;
+      /** The 409 detail says the proposal was replaced by a newer one. */
+      replaced?: boolean;
+    };
 
 export interface ChatResult {
   session_id: string;
