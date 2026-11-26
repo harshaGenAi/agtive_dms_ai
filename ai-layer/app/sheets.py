@@ -231,15 +231,28 @@ def build_rows_file(sheet: Sheet, row_numbers: Iterable[int], fmt: Literal["csv"
 
 
 # A GST registration number is personal data, whatever the header calls it ("GSTIN No", "GST IN",
-# "Dealer GST"...). Only a tax rate ("GST %", "GST Rate", "GST Percent", "GST Pct") stays readable.
-_GST_RATE_TOKENS = ("%", "rate", "percent", "pct")
+# "Corporate GSTIN", "DealerGST"...). Only a tax rate ("GST %", "GST Rate", "GST Pct") stays readable.
+_GST_RATE_TOKENS = frozenset({"rate", "percent", "percentage", "pct"})
+
+
+def _header_tokens(column: str) -> list[str]:
+    """Words of a header: NFKC, invisible format characters and dots removed ("G.S.T" -> "GST"), camelCase
+    and letter->digit boundaries split on the original text ("DealerGST" -> "Dealer GST"), lowercased,
+    split on anything that is not a letter or digit."""
+    text = unicodedata.normalize("NFKC", str(column or ""))
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf").replace(".", "")
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z])(?=\d)", " ", text)
+    return [t for t in re.split(r"[^a-z0-9]+", text.lower()) if t]
 
 
 def _is_gst_number(column: str) -> bool:
-    """Normalised (NFKC, invisible format characters and separators removed, so "G.S.T" counts too)."""
-    text = unicodedata.normalize("NFKC", str(column or "")).lower()
-    text = re.sub(r"[\s._\-/]+", "", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
-    return "gst" in text and not any(t in text for t in _GST_RATE_TOKENS)
+    """A word starting with "gst" (gst, gstin, gstno, gstnumber), unless the header is a rate: it has a "%"
+    or a word that is exactly rate / percent / percentage / pct (whole words: "Corporate" is not "rate")."""
+    tokens = _header_tokens(column)
+    if not any(t.startswith("gst") for t in tokens):
+        return False
+    has_percent = "%" in unicodedata.normalize("NFKC", str(column or ""))
+    return not (has_percent or any(t in _GST_RATE_TOKENS for t in tokens))
 
 
 def mask_cell(column: str, value: str) -> str:

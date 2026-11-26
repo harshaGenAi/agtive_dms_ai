@@ -219,8 +219,12 @@ def test_gst_number_is_masked_in_read_rows_and_cannot_be_searched_but_gst_rate_s
     assert ok["ok"] is True and ok["total_matches"] == 1
 
 
-GST_VARIANTS = ("GSTIN Number", "GSTIN No", "GST Registration No", "GST IN", "Dealer GST", "gst-no.")
-GST_RATES = ("GST %", "GST Rate", "GST Percent", "GST Pct", "GST Percentage")
+GST_VARIANTS = ("GSTIN Number", "GSTIN No", "GST Registration No", "GST IN", "Corporate GSTIN", "GSTIN (Corporate)",
+                "Integrated GSTIN", "Generated GSTIN", "GST No (Separate)", "Corporate GST No", "DealerGST",
+                "gst_number", "GSTNumber", "G.S.T. No", "Dealer GST", "gst-no.")
+# readable: tax rates, and ordinary words that only contain the letters g-s-t across a word gap
+GST_RATES = ("GST %", "GST Rate", "GST Percent", "GST Pct", "GST Percentage", "Billing State", "Shipping State",
+             "Opening Stock", "Closing Stock", "Packaging Standard", "Ring Stand", "Mailing Street", "State")
 
 
 def test_every_gst_number_header_variant_is_masked_and_unsearchable_but_rates_stay_readable():

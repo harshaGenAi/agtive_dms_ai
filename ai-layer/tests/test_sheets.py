@@ -221,7 +221,11 @@ def test_mask_cell_masks_gst_numbers_but_not_the_gst_rate():
 
 
 def test_mask_cell_masks_any_gst_header_except_rates_and_percentages():
-    for col in ("GSTIN Number", "GSTIN No", "GST Registration No", "GST IN", "Dealer GST", "gst-no."):
+    for col in ("GSTIN Number", "GSTIN No", "GST Registration No", "GST IN", "Corporate GSTIN", "GSTIN (Corporate)",
+                "Integrated GSTIN", "Generated GSTIN", "GST No (Separate)", "Corporate GST No", "DealerGST",
+                "gst_number", "GSTNumber", "G.S.T. No", "Dealer GST", "gst-no."):
         assert mask_cell(col, "22ABCDE1234F1Z5") == "***", col
-    for col in ("GST %", "GST Rate", "GST Percent", "GST Pct", "gst_percentage"):
+    for col in ("GST %", "GST Rate", "GST Percent", "GST Pct", "gst_percentage", "GST Percentage",
+                "Billing State", "Shipping State", "Opening Stock", "Closing Stock", "Packaging Standard",
+                "Ring Stand", "Mailing Street", "State"):
         assert mask_cell(col, "18") == "18", col

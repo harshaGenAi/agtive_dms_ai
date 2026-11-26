@@ -81,8 +81,9 @@ async def propose_edits(config: RunnableConfig,
         return _fail("This file has not been inspected as a dealer or product sheet.", _SOURCE)
     if kind == "products" and "PRT003" not in (ctx.allowed_modules or set()):
         return _fail("You don't have access to product sheets.", _SOURCE)
+    parsed_content, parsed_sha = f.content, f.sha256
     try:
-        sheet = parse_sheet(f.content, f.name)
+        sheet = parse_sheet(parsed_content, f.name)
     except SheetError as e:
         return _fail(str(e), _SOURCE)
 
@@ -90,7 +91,19 @@ async def propose_edits(config: RunnableConfig,
     lookups = {key for item in items
                if isinstance(item.get("column"), str)
                and (key := policy.match_column(policy.LOOKUP_COLUMNS.get(kind, {}), item["column"])) is not None}
-    valid = await bulk.valid_values(ctx, http, lookups, limit=LOOKUP_LIMIT) if lookups else {}
+    if lookups:
+        valid = await bulk.valid_values(ctx, http, lookups, limit=LOOKUP_LIMIT)
+        # The await lets other requests run: an approve may have replaced the bytes, an upload may have
+        # consumed the file, or it may have expired. Never stage edits against what is no longer there.
+        try:
+            still = store.get(ctx.user_id, file_id)
+        except FileNotFound:
+            still = None
+        if (still is not f or f.consumed or f.sha256 != parsed_sha or f.content is not parsed_content):
+            return _fail("The file changed while the fixes were being checked (it was updated or uploaded). "
+                         "Nothing was proposed; check the latest file and propose again.", _SOURCE)
+    else:
+        valid = {}
     accepted, rejected = policy.validate_edits(kind, sheet, items, valid)
 
     # A new proposal always replaces the previous one, under a NEW id: a card from an earlier proposal can

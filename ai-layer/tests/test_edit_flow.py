@@ -489,3 +489,66 @@ def test_full_loop_partial_upload_then_propose_then_approve_then_reupload_sends_
     assert [e["row"] for e in out["errors"]] == [5]          # ORIGINAL numbering through both copies
     w2 = store.get("u1", out["working_file_id"])
     assert w2.row_map == {2: 5} and w.consumed is True
+
+
+# --- fix round 2: the file must not change while the lookups are fetched, stale cards are dropped -----
+def _lookup_that(monkeypatch, change):
+    """Replace the lookup fetch with one that changes the file while propose_edits is awaiting it."""
+    from tools.files import edits as edits_tool
+
+    async def fake(ctx, http, lookups, limit=15):
+        change()
+        return {k: ["kg", "litre"] for k in lookups}
+    monkeypatch.setattr(edits_tool.bulk, "valid_values", fake)
+
+
+def test_file_consumed_during_the_lookup_is_refused_and_nothing_staged(monkeypatch):
+    store = new_store()
+    w = working(store)
+    _lookup_that(monkeypatch, lambda: setattr(w, "consumed", True))
+    content, artifact = propose(store, w.file_id, [edit(2, "UOM", "kg")])
+    assert content["ok"] is False and "cards" not in artifact
+    assert w.staged == [] and w.proposal_id is None
+
+
+def test_content_replaced_during_the_lookup_is_refused_and_nothing_staged(monkeypatch):
+    import hashlib
+    store = new_store()
+    w = working(store)
+    approved = WORKING_CSV.replace(b"cool", b"Cool")
+
+    def approve_lands():
+        w.content, w.sha256 = approved, hashlib.sha256(approved).hexdigest()
+    _lookup_that(monkeypatch, approve_lands)
+    content, artifact = propose(store, w.file_id, [edit(2, "UOM", "kg")])
+    assert content["ok"] is False and "cards" not in artifact
+    assert w.staged == [] and w.proposal_id is None and w.content == approved
+
+
+def test_collect_cards_drops_a_card_whose_proposal_id_is_stale():
+    from langchain_core.messages import ToolMessage
+    from app.attachments import collect_cards
+    store = new_store()
+    w = working(store)
+    _, first = propose(store, w.file_id, [edit(3, "Storage Guidelines", "Cool")])
+    old_card = first["cards"][0]
+
+    def msg(card):
+        return ToolMessage(content="{}", tool_call_id="c", artifact={"ok": True, "cards": [card]})
+    assert collect_cards([msg(old_card)], store, "u1") == [old_card]
+    _, second = propose(store, w.file_id, [edit(3, "Storage Guidelines", "COOL")])
+    assert collect_cards([msg(old_card)], store, "u1") == []                 # replaced by a newer proposal
+    assert collect_cards([msg(second["cards"][0])], store, "u1") == second["cards"]
+    propose(store, w.file_id, [edit(2, "MRP", "1")])                          # a later proposal staged nothing
+    assert collect_cards([msg(old_card), msg(second["cards"][0])], store, "u1") == []
+    assert collect_cards([msg(old_card)], store, "u2") == []                  # never another owner's file
+
+
+def test_approving_an_earlier_card_after_a_proposal_that_staged_nothing_is_409(client):
+    w = staged_file(client.store)
+    earlier = w.proposal_id
+    content, _ = propose(client.store, w.file_id, [edit(2, "MRP", "1")])
+    assert content["accepted"] == 0 and w.staged == [] and w.proposal_id is None
+    r = act(client, w, "approve", earlier)
+    assert r.status_code == 409 and r.json()["detail"] == "This proposal was replaced. Review the latest one."
+    assert w.content == WORKING_CSV and w.confirmed is False
