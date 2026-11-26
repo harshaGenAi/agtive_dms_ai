@@ -176,3 +176,16 @@ def test_every_file_endpoint_refuses_a_user_without_an_id_with_403(client):
         assert "signed-in user" in r.json()["detail"]
     assert stray.confirmed is False
     assert list(client.app.state.files._files) == [fid]  # nothing stored, nothing deleted
+
+
+def test_download_is_never_sniffed_as_another_content_type(client):
+    fid = _post(client).json()["file_id"]
+    assert client.get(f"/chat/files/{fid}").headers["x-content-type-options"] == "nosniff"
+
+
+def test_readme_describes_delete_and_the_memory_footprint_truthfully():
+    from pathlib import Path
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    assert "discards a file (and its companion `.zip`)" not in readme
+    assert "deletes only that file" in readme
+    assert "no global memory cap" in readme

@@ -334,7 +334,9 @@ async def download_file(file_id: str, request: Request, ctx: UserContext = Depen
     ascii_name = re.sub(r'[^A-Za-z0-9._-]', "_", f.name) or "file"
     disposition = f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(f.name, safe='')}"
     media = ("text/csv" if f.name.lower().endswith(".csv") else "application/octet-stream")
-    return Response(f.content, media_type=media, headers={"Content-Disposition": disposition})
+    # nosniff: the browser must never render a user's file as HTML/script, whatever its bytes look like
+    return Response(f.content, media_type=media,
+                    headers={"Content-Disposition": disposition, "X-Content-Type-Options": "nosniff"})
 
 
 @app.post("/chat/files/{file_id}/confirm")

@@ -55,11 +55,11 @@ All need `Authorization: Bearer <the user's DMS token>`.
 - `POST /chat/files` uploads one file (multipart field `file`). Returns the file id, name, size and, for a sheet, the inspection.
 - `GET /chat/files/{id}` downloads a file the assistant made or the user attached (owner only).
 - `POST /chat/files/{id}/confirm` records the user's consent to upload that file.
-- `DELETE /chat/files/{id}` discards a file (and its companion `.zip`).
+- `DELETE /chat/files/{id}` deletes only that file. The web app's Cancel button deletes the sheet and, with a second call, its companion `.zip`.
 - `POST /chat/files/{id}/edits/approve` applies the proposed edits to the working copy. The JSON body `{"proposal_id": "..."}` is required and must be the `proposal_id` of the `edit_proposal` card the user saw (a new id is generated every time a proposal is staged). Returns `{file_id, applied}`; `409` with `{detail}` when refused or when the proposal was replaced by a newer one; `422` when the id is missing or blank.
 - `POST /chat/files/{id}/edits/reject` discards the proposed edits, with the same required `{"proposal_id": "..."}` body. Returns `{file_id, applied: 0}`.
 
-Limits: a file is kept for 30 minutes; at most 5 files per user at a time; the size limit is read from the backend's upload limit, with a 10 MB fallback; only `.csv`, `.xlsx` and `.zip` are accepted.
+Limits: a file is kept for 30 minutes; at most 5 pending files per user at a time (templates and files already uploaded do not count; templates are capped separately at 3, the oldest replaced first); a sheet may have at most 10,000 data rows and 200 columns; the size limit is read from the backend's upload limit, with a 10 MB fallback; only `.csv`, `.xlsx` and `.zip` are accepted.
 
 ### Streaming events and response fields
 
@@ -75,6 +75,8 @@ Limits: a file is kept for 30 minutes; at most 5 files per user at a time; the s
 ### Deployment note
 
 The web framework spools the whole multipart body before our size check runs, so put a request-size cap in front of the service, for example nginx `client_max_body_size` set to roughly the largest allowed upload. nginx's default is 1 MB, which blocks real uploads, so it must be raised.
+
+The file store keeps every file in memory and has no global memory cap: each user may hold up to 5 pending files of up to the backend's upload limit (25 MB by default), plus templates and already-uploaded files until they expire. Size the process memory for your expected number of concurrent uploaders.
 
 ### Known limits
 
