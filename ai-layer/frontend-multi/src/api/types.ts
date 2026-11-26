@@ -70,6 +70,8 @@ export interface EditProposalCard {
   /** Changes every time a new proposal is staged for the file; approve and reject must send it. */
   proposal_id: string;
   edits: ProposedEdit[];
+  /** Data rows in the working copy: ALL of them are re-uploaded on Approve, edited or not. */
+  rows: number;
   label: string;
 }
 export type Card = ConfirmUploadCard | EditProposalCard;

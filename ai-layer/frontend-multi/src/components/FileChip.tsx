@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FileRef } from "../api/types";
+import type { FileKind, FileRef } from "../api/types";
 
 interface Props {
   file: FileRef;
@@ -13,12 +13,20 @@ export function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** Kinds the user can download: templates and failed-rows sheets ("working" is the backend's failed-rows working copy). */
+const DOWNLOADABLE = new Set<FileKind>(["template", "failed_rows", "working"]);
+
+/** What the chip says: a failed-rows file is named as such, everything else by its file name. */
+export function chipLabel(file: FileRef): string {
+  return file.kind === "working" || file.kind === "failed_rows" ? `Failed rows (${file.name})` : file.name;
+}
+
 /** A file reference: the user's attachment (plain) or a template / failed-rows file the user can download. */
 export function FileChip({ file, onDownload }: Props) {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!onDownload || (file.kind !== "template" && file.kind !== "failed_rows")) {
+  if (!onDownload || !DOWNLOADABLE.has(file.kind)) {
     return (
       <span className="filechip">
         <span aria-hidden>📎</span> {file.name} <span className="mute">{formatSize(file.size)}</span>
@@ -35,8 +43,8 @@ export function FileChip({ file, onDownload }: Props) {
 
   return (
     <span className="filechip-wrap">
-      <button type="button" className="filechip download" onClick={click} disabled={working} aria-label={`Download ${file.name}`}>
-        <span aria-hidden>⬇</span> {file.name} <span className="mute">{formatSize(file.size)}</span>
+      <button type="button" className="filechip download" onClick={click} disabled={working} aria-label={`Download ${chipLabel(file)}`}>
+        <span aria-hidden>⬇</span> {chipLabel(file)} <span className="mute">{formatSize(file.size)}</span>
       </button>
       {error && (
         <span className="error" role="alert">

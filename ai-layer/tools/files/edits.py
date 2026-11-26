@@ -133,8 +133,10 @@ async def propose_edits(config: RunnableConfig,
     }
     cards = []
     if accepted:
+        rows = len(sheet.rows)  # the re-upload sends EVERY working-copy row, edited or not
         cards.append({"type": "edit_proposal", "file_id": f.file_id, "proposal_id": f.proposal_id,
                       "edits": [{"row": original(e.row), "column": e.column, "old": e.old, "new": e.new,
                                  "reason": e.reason} for e in accepted],
-                      "label": f"Apply fixes and re-upload {len(sheet.rows)} rows"})
+                      "rows": rows,
+                      "label": f"Apply fixes and re-upload {rows} {'row' if rows == 1 else 'rows'}"})
     return json.dumps(out, default=str), {"ok": True, **_SOURCE, "cards": cards}

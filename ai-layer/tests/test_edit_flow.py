@@ -107,6 +107,24 @@ def test_propose_edits_stages_accepted_edits_and_returns_proposal_card_with_orig
     assert [(e["row"], e["column"], e["old"], e["new"]) for e in card["edits"]] == [
         (3, "UOM", "xx", "kg"), (5, "Storage Guidelines", "cool", "Cool")]
     assert all(e["reason"] for e in card["edits"])
+    assert card["rows"] == 2
+
+
+def test_card_rows_count_working_copy_rows_not_edits():
+    # two edits on ONE row: the re-upload still sends both working-copy rows, and the card says so
+    store = new_store()
+    w = working(store)
+    backend = Backend({"/uoms/": UOMS, "/brands/": BRANDS})
+    _, artifact = propose(store, w.file_id, [edit(2, "UOM", "KG"), edit(2, "Brand", "acme agro")], backend)
+    [card] = artifact["cards"]
+    assert len(card["edits"]) == 2 and card["rows"] == 2
+    assert card["label"] == "Apply fixes and re-upload 2 rows"
+    one_row = working(store, content=b"Product Name,UOM,Brand,MRP,Storage Guidelines\nB,xx,Nope,10,keep dry\n",
+                      row_map={2: 3})
+    _, artifact = propose(store, one_row.file_id, [edit(2, "UOM", "KG"), edit(2, "Brand", "acme agro")],
+                          Backend({"/uoms/": UOMS, "/brands/": BRANDS}))
+    [card] = artifact["cards"]
+    assert len(card["edits"]) == 2 and card["rows"] == 1 and card["label"] == "Apply fixes and re-upload 1 row"
 
 
 def test_propose_edits_rejects_blocked_columns_and_lists_them_in_needs_user():
@@ -306,7 +324,7 @@ def test_card_carries_a_new_proposal_id_on_every_call_and_a_new_proposal_resets_
     for new in ("Cool", "COOL", "cOOL"):
         _, artifact = propose(store, w.file_id, [edit(3, "Storage Guidelines", new)])
         [card] = artifact["cards"]
-        assert set(card) == {"type", "file_id", "proposal_id", "edits", "label"}
+        assert set(card) == {"type", "file_id", "proposal_id", "edits", "label", "rows"}
         assert card["proposal_id"] == w.proposal_id
         ids.append(card["proposal_id"])
     assert len(set(ids)) == 3

@@ -28,7 +28,8 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
   const [replaced, setReplaced] = useState(false);
   if (card.type !== "edit_proposal") return null;
   const proposal: Proposal = card;
-  const n = proposal.edits.length;
+  const n = proposal.edits.length; // the table caption only
+  const rows = proposal.rows; // what Approve re-uploads: every working-copy row
   const locked = busy || state !== "ready" || superseded;
 
   async function approve() {
@@ -93,7 +94,7 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
       ) : (
         <div className="actions">
           <button type="button" className="primary small" onClick={approve} disabled={locked}>
-            Apply fixes and re-upload {n} {n === 1 ? "row" : "rows"}
+            Apply fixes and re-upload {rows} {rows === 1 ? "row" : "rows"}
           </button>
           <button type="button" className="ghost small" onClick={reject} disabled={locked}>
             Reject
