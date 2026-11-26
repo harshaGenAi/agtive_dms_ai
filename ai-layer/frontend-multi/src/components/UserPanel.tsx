@@ -28,7 +28,10 @@ function firstName(username: string): string {
 
 export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
   const root = useRef<HTMLElement>(null);
-  const { messages, busy, send, retry, reset, attach, confirm, cancel, approveEdits, rejectEdits, download } = useChat(panel.accessToken, onClose);
+  const { messages, busy, send, sendText, retry, reset, staged, trayNotice, stage, unstage, confirm, cancel, approveEdits, rejectEdits, download } = useChat(
+    panel.accessToken,
+    onClose,
+  );
   const [starters, setStarters] = useState<string[]>(FALLBACK_SUGGESTIONS);
   const [tools, setTools] = useState<ToolInfo[] | null>(null);
   const [showTools, setShowTools] = useState(false);
@@ -49,7 +52,7 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
   useEffect(() => {
     if (broadcast && broadcast.id > lastSeen.current) {
       lastSeen.current = broadcast.id;
-      send(broadcast.text);
+      sendText(broadcast.text); // never takes this panel's staged files with it
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [broadcastId]);
@@ -66,7 +69,7 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
   const empty = messages.length === 0;
   const last = messages[messages.length - 1];
   const followups = !busy && last?.role === "assistant" && last.status === "done" ? (last.followups ?? []) : [];
-  const picker = <Suggestions questions={starters} onPick={send} />;
+  const picker = <Suggestions questions={starters} onPick={sendText} />;
 
   return (
     <section ref={root} className={`panel ${view}`} id={`panel-${panel.id}`} style={style} hidden={view === "hidden"} tabIndex={-1} aria-label={`${panel.username}, ${panel.role}`}>
@@ -86,7 +89,7 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
               <button type="button" className="ghost small" onClick={() => setShowTools((s) => !s)} disabled={!tools} aria-pressed={showTools}>
                 {showTools ? "Hide tools" : "Tools"}
               </button>
-              <button type="button" className="ghost small" onClick={reset} disabled={empty && !busy}>
+              <button type="button" className="ghost small" onClick={reset} disabled={empty && !busy && staged.length === 0}>
                 New chat
               </button>
             </>
@@ -117,8 +120,8 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
           ) : (
             <MessageList messages={messages} busy={busy} onRetry={retry} onConfirm={confirm} onCancel={cancel} onApprove={approveEdits} onReject={rejectEdits} onDownload={download} />
           )}
-          <FollowUps questions={followups} onPick={send} />
-          <Composer busy={busy} onSend={send} onAttach={attach} />
+          <FollowUps questions={followups} onPick={sendText} />
+          <Composer busy={busy} staged={staged} trayNotice={trayNotice} onSend={send} onStage={stage} onUnstage={unstage} />
           {full && <p className="keys">Enter to send. Shift+Enter for a new line.</p>}
         </div>
         {full && showTools && tools && <ToolsDrawer tools={tools} onClose={() => setShowTools(false)} />}
