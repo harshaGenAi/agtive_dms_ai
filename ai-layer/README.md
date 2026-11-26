@@ -56,8 +56,8 @@ All need `Authorization: Bearer <the user's DMS token>`.
 - `GET /chat/files/{id}` downloads a file the assistant made or the user attached (owner only).
 - `POST /chat/files/{id}/confirm` records the user's consent to upload that file.
 - `DELETE /chat/files/{id}` discards a file (and its companion `.zip`).
-- `POST /chat/files/{id}/edits/approve` applies the proposed edits to the working copy. Returns `{file_id, applied}`; `409` with `{detail}` when refused.
-- `POST /chat/files/{id}/edits/reject` discards the proposed edits. Returns `{file_id, applied: 0}`.
+- `POST /chat/files/{id}/edits/approve` applies the proposed edits to the working copy. The JSON body `{"proposal_id": "..."}` is required and must be the `proposal_id` of the `edit_proposal` card the user saw (a new id is generated every time a proposal is staged). Returns `{file_id, applied}`; `409` with `{detail}` when refused or when the proposal was replaced by a newer one; `422` when the id is missing or blank.
+- `POST /chat/files/{id}/edits/reject` discards the proposed edits, with the same required `{"proposal_id": "..."}` body. Returns `{file_id, applied: 0}`.
 
 Limits: a file is kept for 30 minutes; at most 5 files per user at a time; the size limit is read from the backend's upload limit, with a 10 MB fallback; only `.csv`, `.xlsx` and `.zip` are accepted.
 

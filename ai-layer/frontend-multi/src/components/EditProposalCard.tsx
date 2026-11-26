@@ -10,7 +10,7 @@ interface Props {
   onReject: (card: Card) => Promise<ActionResult>;
 }
 
-type State = "ready" | "working" | "approved" | "rejected";
+type State = "ready" | "working" | "approved" | "rejected" | "replaced";
 
 const MAX_CELL = 60;
 
@@ -33,15 +33,15 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
   async function approve() {
     setState("working");
     const r = await onApprove(proposal);
-    setError(r.ok ? null : r.error);
-    setState(r.ok ? "approved" : "ready");
+    setError(r.ok || r.replaced ? null : r.error);
+    setState(r.ok ? "approved" : r.replaced ? "replaced" : "ready");
   }
 
   async function reject() {
     setState("working");
     const r = await onReject(proposal);
-    setError(r.ok ? null : r.error);
-    setState(r.ok ? "rejected" : "ready");
+    setError(r.ok || r.replaced ? null : r.error);
+    setState(r.ok ? "rejected" : r.replaced ? "replaced" : "ready");
   }
 
   return (
@@ -79,7 +79,7 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
           </tbody>
         </table>
       </div>
-      {superseded ? (
+      {superseded || state === "replaced" ? (
         <p className="mute">Replaced by a newer proposal.</p>
       ) : state === "rejected" ? (
         <p className="mute">Rejected. The file was not changed.</p>

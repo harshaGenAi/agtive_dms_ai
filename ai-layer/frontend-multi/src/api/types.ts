@@ -67,13 +67,15 @@ export interface EditProposalCard {
   type: "edit_proposal";
   /** Id of the working copy the edits apply to. */
   file_id: string;
+  /** Changes every time a new proposal is staged for the file; approve and reject must send it. */
+  proposal_id: string;
   edits: ProposedEdit[];
   label: string;
 }
 export type Card = ConfirmUploadCard | EditProposalCard;
 
 /** Result of a card action: success, or the message to show on the card. */
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true } | { ok: false; error: string; /** The server says a newer proposal replaced this one. */ replaced?: boolean };
 
 export interface ChatResult {
   session_id: string;
