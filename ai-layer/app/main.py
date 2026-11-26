@@ -27,7 +27,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from tools import tools_for
-from tools.files import DEALER_UPLOAD_ROLES
+from tools.files import upload_kinds
 
 from .attachments import question_for
 from .chat import ChatEngine
@@ -261,14 +261,8 @@ DUPLICATE_WARNING = "This file has already been uploaded in this session; upload
 
 
 def allowed_kinds(ctx: UserContext) -> set[str]:
-    """Bulk-upload kinds this user may use. Super Admin / platform roles get none (deferred)."""
-    kinds: set[str] = set()
-    if ctx.org_type == "PARTNER" and "PRT003" in ctx.allowed_modules:
-        kinds.add("products")
-    roles = {r.lower() for r in DEALER_UPLOAD_ROLES}
-    if (ctx.role or "").lower() in roles and ctx.org_type in {"PARTNER", "DEALER", "SUB_DEALER"}:
-        kinds.add("dealers")
-    return kinds
+    """Bulk-upload kinds this user may use (one definition: tools.files.upload_kinds)."""
+    return upload_kinds(ctx.org_type, ctx.allowed_modules, ctx.role)
 
 
 def _clean_name(name: str | None) -> str:

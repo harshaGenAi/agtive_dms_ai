@@ -532,3 +532,63 @@ def test_working_file_note_absent_when_the_working_copy_was_built():
     store = new_store()
     content, _ = _partial(store, stored(store))
     assert content["working_file_id"] and content["working_file_note"] is None
+
+
+# --- M4: sheet readers and propose_edits follow the gating of the sheet's kind -----------------------
+PRODUCT_ONLY = UserContext(token="t", user_id="u1", org_id="PRT00001", org_type="PARTNER",
+                           role="Catalog Manager", allowed_modules={"PRT003"})  # PRT003, not a dealer-upload role
+DEALER_ONLY = UserContext(token="t", user_id="u1", org_id="PRT00001", org_type="PARTNER",
+                          role="Partner Admin", allowed_modules=set())
+
+
+def test_product_uploader_without_a_dealer_role_gets_the_readers_and_propose_edits():
+    names = {t.name for t in file_tools_for("PARTNER", {"PRT003"}, "Catalog Manager")}
+    assert {"get_product_template", "bulk_upload_products"} | READERS <= names
+    assert names.isdisjoint({"get_dealer_template", "bulk_upload_dealers"})
+    assert READERS <= {t.name for t in file_tools_for("PARTNER", set(), "Partner Admin")}
+    assert {t.name for t in file_tools_for("PARTNER", set(), "Catalog Manager")} == set()
+
+
+def _reader(name, args, store, ctx):
+    tool = next(t for t in FILE_REGISTRY if t.name == name)
+    return run(tool, args, Backend(), store, ctx=ctx)[0]
+
+
+def test_readers_follow_the_gating_of_the_sheet_kind():
+    store = new_store()
+    products = stored(store)
+    dealers = stored(store, kind="dealers", content=DEALERS_CSV, name="dealers.csv")
+    for name, args in (("sheet_info", {}), ("read_rows", {"start_row": 2, "end_row": 2})):
+        assert _reader(name, {"file_id": products.file_id, **args}, store, PRODUCT_ONLY)["ok"] is True
+        assert _reader(name, {"file_id": dealers.file_id, **args}, store, PRODUCT_ONLY)["ok"] is False
+        assert _reader(name, {"file_id": dealers.file_id, **args}, store, DEALER_ONLY)["ok"] is True
+        assert _reader(name, {"file_id": products.file_id, **args}, store, DEALER_ONLY)["ok"] is False
+
+
+def test_propose_edits_follows_the_gating_of_the_sheet_kind():
+    store = new_store()
+    edits = [{"row": 2, "column": "UOM", "new": "kg", "reason": "r"}]
+    for kind, content, allowed, refused in (("products", PRODUCTS_CSV, PRODUCT_ONLY, DEALER_ONLY),
+                                            ("dealers", DEALERS_CSV, DEALER_ONLY, PRODUCT_ONLY)):
+        w = store.put("u1", f"{kind}-failed-rows.csv", content, kind="working")
+        w.inspection = {"kind": kind, "rows": 1, "allowed": True, "problem": None}
+        out = _reader("propose_edits", {"file_id": w.file_id, "edits": edits}, store, refused)
+        assert out["ok"] is False and "access" in out["error"]
+        out = _reader("propose_edits", {"file_id": w.file_id, "edits": [{**edits[0], "column": "Nope"}]},
+                      store, allowed)
+        assert out["ok"] is True  # passes the gate (the edit itself is rejected by the policy)
+
+
+# --- M3: one definition of who may upload what ---------------------------------------------------
+def test_upload_kinds_is_defined_once_and_used_by_the_attach_endpoint():
+    from app import main
+    from tools import files as ft
+    assert ft.PRODUCT_UPLOAD_MODULE == "PRT003" and ft.PRODUCT_UPLOAD_PORTALS == ("PARTNER",)
+    assert main.allowed_kinds(CTX) == ft.upload_kinds("PARTNER", {"PRT003"}, "Partner Admin") == {"products", "dealers"}
+    assert ft.upload_kinds("PARTNER", {"PRT003"}, "Catalog Manager") == {"products"}
+    assert ft.upload_kinds("DEALER", set(), "dealer") == {"dealers"}
+    assert ft.upload_kinds("DEALER", {"PRT003"}, "Farmer") == set()
+    assert ft.upload_kinds("PLATFORM", {"PRT003"}, "Super Admin") == set()
+    for name in ("get_product_template", "bulk_upload_products"):
+        meta = next(t for t in FILE_REGISTRY if t.name == name).metadata
+        assert meta["module"] == ft.PRODUCT_UPLOAD_MODULE and meta["portals"] == list(ft.PRODUCT_UPLOAD_PORTALS)

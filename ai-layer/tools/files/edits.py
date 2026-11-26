@@ -24,7 +24,7 @@ from app.files import FileNotFound
 from app.sheets import SheetError, mask_cell, parse_sheet
 
 from .._base import Required, _fail
-from . import DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, file_tool
+from . import sheet_kind_allowed, sheet_tool
 from .uploads import file_context
 
 logger = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ def _as_dict(e: Any) -> dict:
     return e.model_dump() if isinstance(e, BaseModel) else dict(e) if isinstance(e, dict) else {}
 
 
-@file_tool(DEALER_UPLOAD_PORTALS, None, roles=DEALER_UPLOAD_ROLES)
+@sheet_tool
 async def propose_edits(config: RunnableConfig,
                         file_id: Required("The working_file_id from the upload result (the failed-rows working copy)"),
                         edits: Annotated[list[EditArg], Field(description="The cell changes to propose",
@@ -79,8 +79,8 @@ async def propose_edits(config: RunnableConfig,
     kind = (f.inspection or {}).get("kind")
     if kind not in ("products", "dealers"):
         return _fail("This file has not been inspected as a dealer or product sheet.", _SOURCE)
-    if kind == "products" and "PRT003" not in (ctx.allowed_modules or set()):
-        return _fail("You don't have access to product sheets.", _SOURCE)
+    if not sheet_kind_allowed(ctx, kind):  # products: the product gating, dealers: the dealer gating
+        return _fail(f"You don't have access to {kind} sheets.", _SOURCE)
     parsed_content, parsed_sha = f.content, f.sha256
     try:
         sheet = parse_sheet(parsed_content, f.name)

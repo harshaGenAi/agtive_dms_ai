@@ -28,7 +28,7 @@ from app.session import UserContext
 from app.sheets import SheetError, build_rows_file, parse_sheet
 
 from .._base import BackendError, Flag, Required, Text, _fail, fetch_bytes, post_multipart
-from . import DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, file_tool
+from . import DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, PRODUCT_UPLOAD_MODULE, PRODUCT_UPLOAD_PORTALS, file_tool
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +85,7 @@ async def _template(config: RunnableConfig, kind: str) -> tuple[str, dict]:
     return json.dumps({"ok": True, "file": ref}), {"ok": True, **source, "files": [ref]}
 
 
-@file_tool(("PARTNER",), "PRT003")
+@file_tool(PRODUCT_UPLOAD_PORTALS, PRODUCT_UPLOAD_MODULE)
 async def get_product_template(config: RunnableConfig):
     """Get the product bulk-upload template (a spreadsheet) for the user to fill in. The file is
     delivered to the user as a download in the chat; do not write a link yourself."""
@@ -276,7 +276,7 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
     return json.dumps(out), artifact
 
 
-@file_tool(("PARTNER",), "PRT003")
+@file_tool(PRODUCT_UPLOAD_PORTALS, PRODUCT_UPLOAD_MODULE)
 async def bulk_upload_products(config: RunnableConfig, file_id: _FileId,
                                media_zip_file_id: Text("file_id of the attached images/documents ZIP, "
                                                        "only if the user attached one") = None,
