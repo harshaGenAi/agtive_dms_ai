@@ -28,7 +28,7 @@ function firstName(username: string): string {
 
 export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
   const root = useRef<HTMLElement>(null);
-  const { messages, busy, send, retry, reset } = useChat(panel.accessToken, onClose);
+  const { messages, busy, send, retry, reset, attach, confirm, cancel, download } = useChat(panel.accessToken, onClose);
   const [starters, setStarters] = useState<string[]>(FALLBACK_SUGGESTIONS);
   const [tools, setTools] = useState<ToolInfo[] | null>(null);
   const [showTools, setShowTools] = useState(false);
@@ -115,10 +115,10 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
               picker
             )
           ) : (
-            <MessageList messages={messages} busy={busy} onRetry={retry} />
+            <MessageList messages={messages} busy={busy} onRetry={retry} onConfirm={confirm} onCancel={cancel} onDownload={download} />
           )}
           <FollowUps questions={followups} onPick={send} />
-          <Composer busy={busy} onSend={send} />
+          <Composer busy={busy} onSend={send} onAttach={attach} />
           {full && <p className="keys">Enter to send. Shift+Enter for a new line.</p>}
         </div>
         {full && showTools && tools && <ToolsDrawer tools={tools} onClose={() => setShowTools(false)} />}

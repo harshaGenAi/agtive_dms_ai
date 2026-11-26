@@ -10,10 +10,58 @@ export interface ToolInfo {
   module: string | null;
 }
 
+export type FileKind = "template" | "failed_rows" | "working" | "upload" | "companion";
+
+/** A file the assistant produced or the user attached, downloadable through GET /chat/files/{file_id}. */
+export interface FileRef {
+  file_id: string;
+  name: string;
+  size: number;
+  kind: FileKind;
+}
+
+export type UploadKind = "products" | "dealers";
+
+export interface Inspection {
+  kind: UploadKind | null;
+  rows: number;
+  header_match: boolean;
+  missing_columns: string[];
+  extra_columns: string[];
+  empty_rows: number;
+  allowed: boolean;
+  problem: null | "role_not_allowed" | "empty" | "no_template_match" | "ambiguous" | "template_unavailable";
+  needs_companion: boolean;
+  warnings: string[];
+}
+
+export interface UploadedFile {
+  file_id: string;
+  name: string;
+  size: number;
+  /** Absent for a .zip: only spreadsheets are inspected. */
+  inspection?: Inspection;
+}
+
+/** A card shown under an answer. A discriminated union on `type`: add new members here. */
+export interface ConfirmUploadCard {
+  type: "confirm_upload";
+  file_id: string;
+  kind: UploadKind;
+  rows: number;
+  label: string;
+}
+export type Card = ConfirmUploadCard;
+
+/** Result of a card action: success, or the message to show on the card. */
+export type ActionResult = { ok: true } | { ok: false; error: string };
+
 export interface ChatResult {
   session_id: string;
   answer: string;
   followups?: string[];
+  files?: FileRef[];
+  cards?: Card[];
   sources: unknown[];
   tool_calls: number;
 }
@@ -27,6 +75,10 @@ export interface StreamHandlers {
   onDone?: (result: ChatResult) => void;
   /** Up to 3 suggested next questions, sent right after the answer is complete. */
   onFollowups?: (questions: string[]) => void;
+  /** Files produced by this turn (templates, failed-rows sheets), sent right after the answer. */
+  onFiles?: (files: FileRef[]) => void;
+  /** Cards to show under this answer, sent right after the answer. */
+  onCard?: (card: Card) => void;
 }
 
 export class ApiError extends Error {

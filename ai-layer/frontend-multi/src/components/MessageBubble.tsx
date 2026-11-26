@@ -1,4 +1,7 @@
-import type { ChatMessage } from "../hooks/useChat";
+import type { ActionResult, Card, FileRef } from "../api/types";
+import { cardKey, type ChatMessage } from "../hooks/useChat";
+import { CardView } from "./ConfirmCard";
+import { FileChip } from "./FileChip";
 import { CopyButton } from "./CopyButton";
 import { Markdown } from "./Markdown";
 
@@ -6,20 +9,33 @@ interface Props {
   message: ChatMessage;
   onRetry: () => void;
   canRetry: boolean;
+  busy: boolean;
+  onConfirm: (card: Card) => Promise<ActionResult>;
+  onCancel: (card: Card) => Promise<ActionResult>;
+  onDownload: (file: FileRef) => Promise<string | null>;
 }
 
-export function MessageBubble({ message, onRetry, canRetry }: Props) {
+export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onCancel, onDownload }: Props) {
   if (message.role === "user") {
-    return <div className="bubble user">{message.text}</div>;
+    return (
+      <div className="bubble user">
+        {message.text}
+        {message.files?.map((f) => (
+          <FileChip key={f.file_id} file={f} />
+        ))}
+      </div>
+    );
   }
 
   if (message.status === "error") {
     return (
       <div className="bubble bot error-bubble" role="alert">
         <p>{message.text}</p>
-        <button type="button" className="ghost small" onClick={onRetry} disabled={!canRetry}>
-          Try again
-        </button>
+        {message.retryable !== false && (
+          <button type="button" className="ghost small" onClick={onRetry} disabled={!canRetry}>
+            Try again
+          </button>
+        )}
       </div>
     );
   }
@@ -35,6 +51,17 @@ export function MessageBubble({ message, onRetry, canRetry }: Props) {
           {message.status === "streaming" && <span className="cursor" aria-hidden />}
         </>
       )}
+      {message.files && message.files.length > 0 && (
+        <div className="files">
+          {message.files.map((f) => (
+            <FileChip key={f.file_id} file={f} onDownload={onDownload} />
+          ))}
+        </div>
+      )}
+      {message.status === "done" &&
+        message.cards?.map((c) => (
+          <CardView key={cardKey(c)} card={c} busy={busy} onConfirm={onConfirm} onCancel={onCancel} />
+        ))}
       {message.status === "done" && (
         <div className="actions">
           <CopyButton text={message.text} />

@@ -1,5 +1,5 @@
 import { readSse } from "./sse";
-import { ApiError, type ChatResult, type Session, type StreamHandlers, type ToolInfo } from "./types";
+import { ApiError, type ChatResult, type FileRef, type Session, type StreamHandlers, type ToolInfo, type UploadedFile } from "./types";
 
 async function errorOf(r: Response): Promise<ApiError> {
   const body = await r.json().catch(() => ({}));
@@ -30,11 +30,12 @@ export async function streamChat(
   sessionId: string | null,
   handlers: StreamHandlers,
   signal?: AbortSignal,
+  fileIds: string[] = [],
 ): Promise<ChatResult> {
   const r = await fetch("/chat/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ message, session_id: sessionId }),
+    body: JSON.stringify({ message, session_id: sessionId, file_ids: fileIds }),
     signal,
   });
   if (!r.ok || !r.body) throw await errorOf(r);
@@ -46,11 +47,49 @@ export async function streamChat(
     else if (event === "token") handlers.onToken?.(d.text);
     else if (event === "tool") handlers.onTool?.();
     else if (event === "followups") handlers.onFollowups?.(Array.isArray(d.questions) ? d.questions : []);
-    else if (event === "done") {
+    else if (event === "files") handlers.onFiles?.(Array.isArray(d.files) ? d.files : []);
+    else if (event === "card") {
+      if (d.card) handlers.onCard?.(d.card);
+    } else if (event === "done") {
       result = d;
       handlers.onDone?.(d);
     } else if (event === "error") throw new ApiError(d.detail, d.status);
   }
   if (!result) throw new ApiError("The answer was cut off. Please try again.", 0);
   return result;
+}
+
+const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+/** Uploads one file for the assistant to look at. The server's `detail` is the error message. */
+export async function uploadFile(token: string, file: File, signal?: AbortSignal): Promise<UploadedFile> {
+  const form = new FormData();
+  form.append("file", file);
+  const r = await fetch("/chat/files", { method: "POST", headers: auth(token), body: form, signal });
+  if (!r.ok) throw await errorOf(r);
+  return r.json();
+}
+
+/** Downloads a file the assistant made. The token is a header, so this fetches the bytes and saves them. */
+export async function downloadFile(token: string, ref: FileRef): Promise<void> {
+  const r = await fetch(`/chat/files/${encodeURIComponent(ref.file_id)}`, { headers: auth(token) });
+  if (!r.ok) throw await errorOf(r);
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = ref.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+export async function confirmFile(token: string, id: string, signal?: AbortSignal): Promise<void> {
+  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/confirm`, { method: "POST", headers: auth(token), signal });
+  if (!r.ok) throw await errorOf(r);
+}
+
+export async function deleteFile(token: string, id: string, signal?: AbortSignal): Promise<void> {
+  const r = await fetch(`/chat/files/${encodeURIComponent(id)}`, { method: "DELETE", headers: auth(token), signal });
+  if (!r.ok) throw await errorOf(r);
 }
