@@ -30,7 +30,7 @@ export interface Inspection {
   extra_columns: string[];
   empty_rows: number;
   allowed: boolean;
-  problem: null | "role_not_allowed" | "empty" | "no_template_match" | "ambiguous" | "template_unavailable";
+  problem: null | "role_not_allowed" | "empty" | "no_template_match" | "ambiguous" | "template_unavailable" | "duplicate_headers";
   needs_companion: boolean;
   warnings: string[];
 }

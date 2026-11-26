@@ -229,3 +229,72 @@ def test_mask_cell_masks_any_gst_header_except_rates_and_percentages():
                 "Billing State", "Shipping State", "Opening Stock", "Closing Stock", "Packaging Standard",
                 "Ring Stand", "Mailing Street", "State"):
         assert mask_cell(col, "18") == "18", col
+
+
+# --- parse bounds (I10) -------------------------------------------------------------------------
+def test_xlsx_with_more_than_10000_data_rows_is_refused():
+    content = xlsx_bytes([["Product Name", "SKU"]] + [[f"P{i}", i] for i in range(10_001)])
+    with pytest.raises(SheetError) as e:
+        parse_sheet(content, "big.xlsx")
+    assert "10,000" in str(e.value) and "200" in str(e.value)
+
+
+def test_exactly_10000_data_rows_is_fine():
+    text = "Product Name,SKU\n" + "".join(f"P{i},{i}\n" for i in range(10_000))
+    assert len(parse_sheet(csv_bytes(text), "ok.csv").rows) == 10_000
+
+
+def test_more_than_200_columns_is_refused_for_csv_and_xlsx():
+    headers = [f"C{i}" for i in range(201)]
+    with pytest.raises(SheetError) as e:
+        parse_sheet(csv_bytes(",".join(headers) + "\n" + ",".join("x" * 201) + "\n"), "wide.csv")
+    assert "200" in str(e.value)
+    with pytest.raises(SheetError):
+        parse_sheet(xlsx_bytes([headers, ["x"] * 201]), "wide.xlsx")
+    assert len(parse_sheet(xlsx_bytes([headers[:200], ["x"] * 200]), "ok.xlsx").headers) == 200
+
+
+def test_data_then_5000_styled_blank_rows_parses_fast_and_correctly():
+    import time
+    from openpyxl.styles import Font
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Product Name", "SKU"])
+    ws.append(["A", "1"])
+    ws.append(["B", "2"])
+    for r in range(4, 5004):
+        ws.cell(row=r, column=1).font = Font(bold=True)  # styled but empty
+    buf = io.BytesIO()
+    wb.save(buf)
+    t0 = time.monotonic()
+    sheet = parse_sheet(buf.getvalue(), "styled.xlsx")
+    assert time.monotonic() - t0 < 5
+    assert [r.values for r in sheet.rows] == [{"Product Name": "A", "SKU": "1"}, {"Product Name": "B", "SKU": "2"}]
+
+
+def test_parsing_stops_after_a_long_run_of_blank_rows():
+    from app.sheets import _build
+
+    def endless():
+        yield ["Name", "SKU"]
+        yield ["A", "1"]
+        while True:  # millions of styled blank rows: must not be scanned to the end
+            yield [None, None]
+
+    sheet = _build(endless(), "xlsx", "S")
+    assert [r.values for r in sheet.rows] == [{"Name": "A", "SKU": "1"}]
+
+
+# --- duplicate headers (M2) ---------------------------------------------------------------------
+def test_duplicate_headers_are_refused_with_a_plain_warning_and_no_values():
+    headers = PRODUCT_COLS + ["  category "]
+    sheet = make_sheet(headers, [["A", "S1", "Seeds", "", "", "SECRETVALUE"]])
+    insp = inspect_sheet(sheet, TEMPLATES, {"products"})
+    assert insp["problem"] == "duplicate_headers" and insp["allowed"] is False
+    assert any("Category" in w and "more than once" in w for w in insp["warnings"])
+    assert not any("SECRETVALUE" in w for w in insp["warnings"])
+
+
+def test_role_problem_still_wins_over_duplicate_headers():
+    sheet = make_sheet(PRODUCT_COLS + ["SKU"], [["A", "S1", "Seeds", "", "", "S2"]])
+    assert inspect_sheet(sheet, TEMPLATES, set())["problem"] == "role_not_allowed"

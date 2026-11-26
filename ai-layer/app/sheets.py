@@ -16,6 +16,12 @@ from app.trimmer import _MASK_KEYS, _SECRET_KEYS, _mask
 
 MATCH_MIN = 0.6
 MATCH_GAP = 0.2
+# Parse bounds: a compressed XLSX can expand to millions of rows, and parsing runs on the one event loop.
+MAX_DATA_ROWS = 10_000
+MAX_COLUMNS = 200
+MAX_BLANK_RUN = 1_000  # stop after this many consecutive blank rows (styled empty rows at the end)
+TOO_BIG = (f"The sheet is too large: at most {MAX_DATA_ROWS:,} data rows and {MAX_COLUMNS} columns "
+           "can be checked here. Split it into smaller files.")
 
 
 class SheetError(Exception):
@@ -55,6 +61,7 @@ def _build(raw_rows: Iterable[Iterable[Any]], fmt: str, sheet_name: str | None) 
     headers: list[str] = []
     rows: list[SheetRow] = []
     empty = 0
+    blank_run = 0
     blank_header = False
     saw_content = False
     for idx, raw in enumerate(raw_rows, start=1):
@@ -62,20 +69,25 @@ def _build(raw_rows: Iterable[Iterable[Any]], fmt: str, sheet_name: str | None) 
         if idx == 1:
             while cells and not cells[-1]:
                 cells.pop()
+            if len(cells) > MAX_COLUMNS:
+                raise SheetError(TOO_BIG)
             headers = cells
             blank_header = not any(cells)
             if blank_header:
                 empty += 1
             continue
-        if blank_header:
-            if any(cells):
-                saw_content = True
-            else:
-                empty += 1
-            continue
         if not any(cells):
             empty += 1
+            blank_run += 1
+            if blank_run >= MAX_BLANK_RUN:
+                break  # never scan the rest of a long run of (styled) blank rows
             continue
+        blank_run = 0
+        if blank_header:
+            saw_content = True
+            continue
+        if len(rows) >= MAX_DATA_ROWS:
+            raise SheetError(TOO_BIG)
         cells = (cells + [""] * len(headers))[: len(headers)]
         rows.append(SheetRow(number=idx, values=dict(zip(headers, cells))))
     if blank_header:
@@ -108,7 +120,9 @@ def parse_sheet(content: bytes, filename: str) -> Sheet:
             ws = wb.worksheets[0] if wb.worksheets else None
             if ws is None:
                 raise SheetError("The workbook has no sheets")
-            return _build(ws.iter_rows(values_only=True), "xlsx", ws.title)
+            # max_col bounds every row's width (one past the limit, so a too-wide header is seen);
+            # read-only iter_rows streams the XML, so stopping early stops the parse.
+            return _build(ws.iter_rows(values_only=True, max_col=MAX_COLUMNS + 1), "xlsx", ws.title)
         except SheetError:
             raise
         except Exception:
@@ -160,6 +174,21 @@ def _needs_companion(sheet: Sheet, kind: str | None) -> bool:
     return any(r.values.get(c, "") for r in sheet.rows for c in cols)
 
 
+def _repeated_headers(headers: list[str]) -> list[str]:
+    """Non-blank header names that appear more than once (case/space-insensitive), first spelling kept."""
+    seen: dict[str, str] = {}
+    repeated: dict[str, str] = {}
+    for h in headers:
+        key = _norm(h)
+        if not key:
+            continue
+        if key in seen:
+            repeated.setdefault(key, seen[key])
+        else:
+            seen[key] = h
+    return list(repeated.values())
+
+
 def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: set[str],
                   unavailable_kinds: Iterable[str] = ()) -> dict:
     m = template_match(sheet.headers, templates) if templates else None
@@ -179,6 +208,9 @@ def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: 
         problem = "role_not_allowed"
     elif not sheet.rows:
         problem = "empty"
+    repeated = _repeated_headers(sheet.headers)
+    if problem is None and repeated:
+        problem = "duplicate_headers"  # the working copy would write one column's value into its twin
     missing = list(m["missing"]) if m and kind else []
     extra = list(m["extra"]) if m and kind else []
     warnings: list[str] = []
@@ -188,6 +220,8 @@ def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: 
         warnings.append(f"Unrecognised columns: {', '.join(extra)}")
     if sheet.empty_rows:
         warnings.append(f"{sheet.empty_rows} blank row(s) were skipped")
+    if repeated:
+        warnings.append(f"Columns named more than once: {', '.join(repeated)}. Rename or remove the repeats.")
     return {
         "kind": kind,
         "rows": len(sheet.rows),
