@@ -333,10 +333,12 @@ async def download_file(file_id: str, request: Request, ctx: UserContext = Depen
 
 @app.post("/chat/files/{file_id}/confirm")
 async def confirm_file(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
-    """The user's consent for a bulk write: only a clean, unused, inspected sheet can be confirmed."""
+    """The user's consent for ONE bulk write of a clean, inspected sheet. A file that was already sent can
+    be confirmed again (the duplicate card asks for that); it stays consumed, so the upload tool still
+    needs override_duplicate, and the upload uses this confirmation up."""
     f = _owned_file(request, ctx, file_id)
     insp = f.inspection
-    if f.kind not in ("upload", "working") or f.consumed or not insp or not insp.get("allowed") or insp.get("problem"):
+    if f.kind not in ("upload", "working") or not insp or not insp.get("allowed") or insp.get("problem"):
         problem = (insp or {}).get("problem")
         raise HTTPException(409, f"This file cannot be confirmed ({problem})." if problem else "This file cannot be confirmed.")
     f.confirmed = True

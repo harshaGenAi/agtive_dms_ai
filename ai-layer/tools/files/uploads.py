@@ -6,7 +6,7 @@ partner_id / org_id are never sent: the backend scopes the upload to the caller.
 An upload is refused, with NO backend request, unless every gate passes, in this order:
   1. the file (and any companion ZIP) exists and belongs to the caller
   2. the file was inspected, the inspection allows it, and its kind matches the tool
-  3. the user confirmed this file
+  3. the user confirmed this file (sending it uses the confirmation up: a re-upload needs a new click)
   4. it was not uploaded before (by id or content), unless override_duplicate
   5. a companion ZIP is attached when the sheet names image/document files
 A bulk upload is never retried. Nothing from file contents, rows or backend reasons is logged.
@@ -150,6 +150,14 @@ def _unknown(f: StoredFile, kind: str, status: int, message: str, source: dict) 
                  "Do not retry; ask the user to check their list first. They may ask to upload anyway.", source)
 
 
+def _duplicate_message(dup: StoredFile) -> str:
+    if dup.outcome_unknown:
+        return ("This file was sent before and the last attempt's result is unknown; check your "
+                "list first, or ask me to upload anyway.")
+    return ("This file was already uploaded. Uploading it again would duplicate or fail every "
+            "row; ask me to upload anyway only if you really mean to.")
+
+
 async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str, file_id: str,
                   companion_field: str, companion_id: str | None,
                   override_duplicate: bool = False) -> tuple[str, dict]:
@@ -183,8 +191,11 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
         return _fail(f"This file looks like a {insp.get('kind')} sheet, not a {kind} sheet. "
                      "Use the matching upload tool.", source)
 
-    # 3. confirmation
+    # 3. confirmation (a sent file lost its confirmation: say why, and that only a new click helps)
     if f.confirmed is not True:
+        if f.consumed:
+            return _fail(_duplicate_message(f) + " Uploading it again needs the user's confirmation with the "
+                         "button on the upload-again card.", source)
         return _fail("This upload needs the user's confirmation first. Show what will be uploaded and "
                      "wait for the user to confirm.", source)
 
@@ -192,11 +203,7 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
     if not override_duplicate:
         dup = f if f.consumed else store.find_consumed_duplicate(owner, f.sha256)
         if dup is not None:
-            if dup.outcome_unknown:
-                return _fail("This file was sent before and the last attempt's result is unknown; check your "
-                             "list first, or ask me to upload anyway.", source)
-            return _fail("This file was already uploaded. Uploading it again would duplicate or fail every "
-                         "row; ask me to upload anyway only if you really mean to.", source)
+            return _fail(_duplicate_message(dup), source)
 
     # 5. companion ZIP when the sheet names image/document files
     if insp.get("needs_companion") and companion is None:
@@ -208,15 +215,17 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
         files[companion_field] = (companion.name, companion.content, _mime(companion.name))
 
     # Consumed BEFORE the request goes out: a second call cannot slip in while this one is in flight.
-    prev_consumed, prev_unknown = f.consumed, f.outcome_unknown
-    f.consumed, f.outcome_unknown = True, False
+    # Sending also uses up the user's confirmation: any further upload of this file needs a new click
+    # (the duplicate card), whatever override_duplicate says.
+    prev_consumed, prev_unknown, prev_confirmed = f.consumed, f.outcome_unknown, f.confirmed
+    f.consumed, f.outcome_unknown, f.confirmed = True, False, False
     logger.info("bulk_upload_sent", extra={"kind": kind, "size": len(f.content)})
     try:
         body = await post_multipart(ctx, http, path, files)
     except BackendError as e:
         if 400 <= e.status < 500:
             # the backend rejected the request outright: nothing was saved, the user may try again
-            f.consumed, f.outcome_unknown = prev_consumed, prev_unknown
+            f.consumed, f.outcome_unknown, f.confirmed = prev_consumed, prev_unknown, prev_confirmed
             msg = e.message + (f" The system said: {e.detail}" if e.detail else "")
             return _fail(msg, source)
         # timeout / lost connection (0), 5xx after the request reached a server, unreadable 2xx

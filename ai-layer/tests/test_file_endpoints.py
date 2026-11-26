@@ -110,9 +110,11 @@ def test_confirm_sets_flag_only_for_allowed_inspection_else_409(client):
     r = client.post(f"/chat/files/{ok}/confirm")
     assert r.status_code == 200 and r.json() == {"file_id": ok, "confirmed": True}
     assert client.app.state.files.get("u1", ok).confirmed is True
-    # consumed file
-    client.app.state.files.get("u1", ok).consumed = True
-    assert client.post(f"/chat/files/{ok}/confirm").status_code == 409
+    # a consumed file can be confirmed again (the duplicate card asks for exactly that); it stays consumed
+    used = client.app.state.files.get("u1", ok)
+    used.consumed, used.confirmed = True, False
+    assert client.post(f"/chat/files/{ok}/confirm").status_code == 200
+    assert used.confirmed is True and used.consumed is True
     # not allowed inspection
     bad = _post(client, "b.csv", b"Foo,Bar\n1,2\n").json()["file_id"]
     assert client.post(f"/chat/files/{bad}/confirm").status_code == 409

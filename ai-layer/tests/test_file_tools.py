@@ -302,8 +302,40 @@ def test_second_upload_of_same_file_is_refused_unless_override_duplicate():
     assert content["ok"] is False and "already uploaded" in content["error"]
     assert len(backend.requests) == 1
 
+    # sending the file used up its confirmation: override_duplicate alone never uploads it again
+    assert f.confirmed is False
+    content, _ = run(up.bulk_upload_products, {"file_id": f.file_id, "override_duplicate": True}, backend, store)
+    assert content["ok"] is False and "confirmation" in content["error"] and len(backend.requests) == 1
+
+    # a fresh click on the duplicate card confirms it again: then exactly one more upload
+    f.confirmed = True
     content, _ = run(up.bulk_upload_products, {"file_id": f.file_id, "override_duplicate": True}, backend, store)
     assert content["ok"] is True and len(backend.requests) == 2
+    assert f.confirmed is False and f.consumed is True
+    for override in (False, True):
+        content, _ = run(up.bulk_upload_products, {"file_id": f.file_id, "override_duplicate": override},
+                         backend, store)
+        assert content["ok"] is False and "confirmation" in content["error"]
+    assert len(backend.requests) == 2
+
+
+def test_unknown_outcome_needs_a_fresh_confirmation_before_upload_anyway():
+    store = new_store()
+    f = stored(store)
+    answers = iter([httpx.Response(502, json={"message": "upstream"}), ok_body(3, 0)])
+    backend = Backend({"/partner/products/bulk-upload": lambda req: next(answers)})
+    content, _ = run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store)
+    assert content["ok"] is False and f.outcome_unknown is True and f.confirmed is False
+    for override in (False, True):
+        content, _ = run(up.bulk_upload_products, {"file_id": f.file_id, "override_duplicate": override},
+                         backend, store)
+        assert content["ok"] is False and "confirmation" in content["error"]
+    assert len(backend.requests) == 1
+    f.confirmed = True  # the user pressed the duplicate card's button
+    content, _ = run(up.bulk_upload_products, {"file_id": f.file_id, "override_duplicate": True}, backend, store)
+    assert content["ok"] is True and len(backend.requests) == 2 and f.confirmed is False
+    content, _ = run(up.bulk_upload_products, {"file_id": f.file_id, "override_duplicate": True}, backend, store)
+    assert content["ok"] is False and len(backend.requests) == 2
 
 
 def test_timeout_marks_outcome_unknown_consumed_and_never_retries():
