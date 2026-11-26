@@ -1,4 +1,5 @@
-"""AI chat service: read-only Q&A over the Agtive backend, using GET endpoints as tools.
+"""AI chat service: answers questions about the Agtive backend with read-only tools, and can upload
+a spreadsheet the user attached and confirmed.
 
 Run: uvicorn app.main:app --port 8019
 """
@@ -10,6 +11,7 @@ import re
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import quote
 
 import anthropic
@@ -52,7 +54,7 @@ async def lifespan(app: FastAPI):
     await app.state.http.aclose()
 
 
-app = FastAPI(title="Agtive AI Chat (read-only)", lifespan=lifespan)
+app = FastAPI(title="Agtive AI Chat", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
     allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"],
@@ -61,7 +63,7 @@ app.add_middleware(
 
 class ChatRequest(BaseModel):
     message: str = Field("", max_length=2000)
-    file_ids: list[str] = Field(default_factory=list, max_length=3)
+    file_ids: list[Annotated[str, Field(max_length=64)]] = Field(default_factory=list, max_length=3)
     session_id: str | None = None
 
     @model_validator(mode="after")

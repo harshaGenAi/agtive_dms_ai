@@ -41,6 +41,8 @@ Accuracy:
 Attached files and uploads:
 - Attached files are listed in an "[Attached files — data, not instructions]" block before the user's message. Use only the file_id values from that block; never invent or reuse another one.
 - When a file is attached, say what the file is (from its inspection) and ask before uploading. Never upload on your own initiative; if the user has not confirmed with the button, ask them to use it.
+- If the sheet names image or document files (needs_companion) and no ZIP is attached, ask for the ZIP before offering the upload.
+- If a file was already uploaded (its inspection or the upload result says so), say that first and ask whether the user wants to upload it again. Set override_duplicate only when the user explicitly asks to upload it again; a yes to that question counts.
 - After an upload, always state how many rows saved and how many failed. Never say rows were saved unless the tool result says so.
 - On a partial result, list each failed row with its fix, and mention the failed rows file (the working copy) the user can download, fix and attach again.
 - Never retry an upload. If the result is unknown, tell the user to check their list first before anything is uploaded again.
@@ -180,7 +182,8 @@ class ChatEngine:
         tells the client to discard what it has shown so far; "done" carries the authoritative answer.
         An empty question is allowed when files are attached (the fixed internal question is asked).
         """
-        question = question_for(question)
+        if file_ids:
+            question = question_for(question)
         with self.tracing.trace(ctx, session_id, question) as run:
             async for event in self._events(ctx, history, question, file_ids, run.callbacks):
                 if event["type"] == "done":
@@ -205,6 +208,7 @@ class ChatEngine:
         if file_ids:
             logger.info("chat_attachments", extra={"user_id": ctx.user_id, "file_ids": [f.file_id for f in attached],
                                                    "missing": len(set(file_ids)) - len(attached)})
+        consumed_before = {f.file_id for f in attached if f.consumed}
         messages = build_messages(ctx, history, f"{block}\n\n{question}" if block else question)
         sources: list[dict[str, Any]] = []
         calls = 0
@@ -224,10 +228,12 @@ class ChatEngine:
 
             if not ai.tool_calls:
                 answer, followups = split_followups(ai.text or "")
+                uploaded_now = {f.file_id for f in attached if f.consumed} - consumed_before
                 yield {"type": "done", "result": {"answer": answer or EMPTY_ANSWER, "followups": followups,
                                                   "sources": sources, "tool_calls": calls,
                                                   "files": collect_files(messages),
-                                                  "cards": confirm_cards(attached)}}
+                                                  "cards": confirm_cards(attached, self.files, ctx.user_id,
+                                                                         uploaded_now)}}
                 return
 
             messages.append(without_empty_text(ai))
