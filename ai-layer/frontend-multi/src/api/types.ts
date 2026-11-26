@@ -50,8 +50,27 @@ export interface ConfirmUploadCard {
   kind: UploadKind;
   rows: number;
   label: string;
+  /** True when the same file was already uploaded: show the label as a warning. */
+  duplicate?: boolean;
 }
-export type Card = ConfirmUploadCard;
+
+export interface ProposedEdit {
+  /** The row number in the ORIGINAL sheet. */
+  row: number;
+  column: string;
+  old: string;
+  new: string;
+  reason: string;
+}
+
+export interface EditProposalCard {
+  type: "edit_proposal";
+  /** Id of the working copy the edits apply to. */
+  file_id: string;
+  edits: ProposedEdit[];
+  label: string;
+}
+export type Card = ConfirmUploadCard | EditProposalCard;
 
 /** Result of a card action: success, or the message to show on the card. */
 export type ActionResult = { ok: true } | { ok: false; error: string };

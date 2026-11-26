@@ -1,6 +1,6 @@
-# Agtive AI Chat (read-only)
+# Agtive AI Chat
 
-A separate FastAPI app that answers partner questions in chat by calling the DMS backend's GET endpoints as LangChain tools. It is outside `dms_backend-main` and changes nothing there.
+A separate FastAPI app that answers partner questions in chat. It answers questions with read-only tools (the DMS backend's GET endpoints as LangChain tools), can upload a spreadsheet the user attached and confirmed, and can propose fixes to that spreadsheet which the user approves. It is outside `dms_backend-main` and changes nothing there.
 
 ## Run
 
@@ -31,7 +31,62 @@ Set `DEV_BEARER_TOKEN=<a DMS access token>` in `.env`. Requests that send no `Au
 3. **Menu lock.** At the start of each chat request the user's `/auth/menu` is read, and a tool is bound to the model (`llm.bind_tools(...)`) only if the user can view its `module`.
 4. **User's own token.** Every call uses the caller's token, so the backend's own scoping still applies. `org_id` in paths comes from the user's profile, never from the model.
 5. **Trimmed and redacted.** Rows are capped, secrets are dropped, and mobile and email are masked.
-6. **Read-only chat tools.** `call()` can only build GET requests, and a test checks this. File tools are a separate registry that may POST only multipart to the fixed bulk-upload paths, only for a file the user attached and confirmed.
+6. **GET-only question tools.** `call()` can only build GET requests, and a test checks this. File tools are a separate registry (see "Uploading files from chat").
+
+## Uploading files from chat
+
+A user can attach a spreadsheet to the chat and have the assistant upload it as a bulk product or dealer upload.
+
+### The flow
+
+1. The assistant offers the template (a downloadable file) for the kind of upload.
+2. The user attaches a `.csv` or `.xlsx` (and, where needed, a `.zip` of images or documents) with the attach button. No message is needed.
+3. The service inspects the sheet (kind, row count, missing or extra columns, empty rows) and the assistant summarises it.
+4. A confirm card appears ("Upload N rows now"). Only the user's click on that button confirms the upload.
+5. The assistant uploads with the user's own token and reports the counts.
+6. If rows fail, the errors are explained in plain words (with the allowed values for lookup columns) and the failed rows are offered as a downloadable sheet in their original numbering.
+7. If the fixes are safe, the assistant proposes them as an edit card (row, column, old value, new value, reason). The user clicks "Apply fixes and re-upload N rows" or "Reject".
+8. After approval the assistant re-uploads only the corrected rows and reports the counts.
+
+### Endpoints
+
+All need `Authorization: Bearer <the user's DMS token>`.
+
+- `POST /chat/files` uploads one file (multipart field `file`). Returns the file id, name, size and, for a sheet, the inspection.
+- `GET /chat/files/{id}` downloads a file the assistant made or the user attached (owner only).
+- `POST /chat/files/{id}/confirm` records the user's consent to upload that file.
+- `DELETE /chat/files/{id}` discards a file (and its companion `.zip`).
+- `POST /chat/files/{id}/edits/approve` applies the proposed edits to the working copy. Returns `{file_id, applied}`; `409` with `{detail}` when refused.
+- `POST /chat/files/{id}/edits/reject` discards the proposed edits. Returns `{file_id, applied: 0}`.
+
+Limits: a file is kept for 30 minutes; at most 5 files per user at a time; the size limit is read from the backend's upload limit, with a 10 MB fallback; only `.csv`, `.xlsx` and `.zip` are accepted.
+
+### Streaming events and response fields
+
+`POST /chat/stream` and `POST /chat` take `file_ids` (the files this turn may use). Besides `session`, `token`, `tool`, `followups` and `done`, the stream sends `files` (files made by this turn, such as templates and failed-rows sheets) and `card` (a confirm card or an edit proposal). The same data is in the `done` payload as `files` and `cards`. After `done`, the order is followups, then files, then cards. A `confirm_upload` card may carry `duplicate: true` when the same file was already uploaded; the UI shows its label as a warning.
+
+### Safety rules
+
+- Only the user's button confirms an upload or applies edits. The model cannot do either.
+- File bytes never enter the model context. The model sees a summary; sensitive columns are masked and cannot be searched.
+- Edits go to a working copy, never to the original, and only for lookup, fixed-choice or plain-text columns.
+- There is no automatic retry of an upload. If a result is unknown (timeout, dropped connection), the assistant tells the user to check their list first before uploading again.
+
+### Deployment note
+
+The web framework spools the whole multipart body before our size check runs, so put a request-size cap in front of the service, for example nginx `client_max_body_size` set to roughly the largest allowed upload. nginx's default is 1 MB, which blocks real uploads, so it must be raised.
+
+### Known limits
+
+- The file store is in memory: a restart loses pending files. It is also per process, so run a single process.
+- Super Admin and other platform roles cannot upload yet.
+- Partners and non-partner bulk uploads are not covered.
+
+### Tests and manual smoke test
+
+- Backend: `pytest`. Web app: `cd frontend-multi && npm run typecheck` (there is no JS test runner).
+- Manual smoke test (run by the controller, not in CI): set `BACKEND_BASE_URL` and `ANTHROPIC_API_KEY` in `.env`, start the service, and sign in as a fresh partner (log in again; old tokens expire). Attach a sheet with one bad category, confirm, check the counts, approve the proposed fix, and check that only the corrected rows re-upload. Also attach a PDF (refused), the same file twice (warning, no second upload), and a dealer sheet as a Super Admin (role message).
+
 
 ## Adding a tool
 
@@ -54,7 +109,7 @@ Optional. Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env` (and `LA
 - 115 tools: 68 Partner and 47 Dealer. Loyalty is left out on purpose: the loyalty service has no authentication.
 - Dealer menu module ids (`DLRxxx`) come from the code seed. The live partner menu differed from its seed (doc 4), so check a real dealer's `GET /auth/menu`. A wrong id hides a tool, it never exposes one.
 - Dealer tools never use `GET /dealers/` or `GET /dealers/{id}`: for non-partner callers they are unscoped and return PAN and bank data (doc 12).
-- Super Admin (`tools/super_admin/`, org type `PLATFORM`, role "Super Admin"): 55 read-only `admin_*` tools, gated by role only because no Super Admin menu has been captured. Not yet run against a real Super Admin login.
+- Super Admin (`tools/super_admin/`, org type `PLATFORM`, role "Super Admin"): 55 GET-only `admin_*` tools, gated by role only because no Super Admin menu has been captured. Not yet run against a real Super Admin login.
 - Responses are capped at `DEFAULT_MAX_ROWS` and redacted, but not field-trimmed per tool, because response shapes haven't been reviewed against live data yet.
 - The answer is returned in one piece, not streamed.
 - Not yet run against a live backend or the real model.

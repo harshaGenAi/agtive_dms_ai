@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EditProposalCard } from "./EditProposalCard";
 import type { ActionResult, Card } from "../api/types";
 
 interface Props {
@@ -6,6 +7,10 @@ interface Props {
   busy: boolean;
   onConfirm: (card: Card) => Promise<ActionResult>;
   onCancel: (card: Card) => Promise<ActionResult>;
+  onApprove: (card: Card) => Promise<ActionResult>;
+  onReject: (card: Card) => Promise<ActionResult>;
+  /** A newer edit proposal for the same file exists, so this one must not be clicked. */
+  superseded?: boolean;
 }
 
 type State = "ready" | "working" | "confirmed" | "cancelled";
@@ -15,12 +20,16 @@ export function CardView(props: Props) {
   switch (props.card.type) {
     case "confirm_upload":
       return <ConfirmCard {...props} />;
+    case "edit_proposal":
+      return (
+        <EditProposalCard card={props.card} busy={props.busy} superseded={props.superseded === true} onApprove={props.onApprove} onReject={props.onReject} />
+      );
     default:
       return null;
   }
 }
 
-export function ConfirmCard({ card, busy, onConfirm, onCancel }: Props) {
+export function ConfirmCard({ card, busy, onConfirm, onCancel }: Pick<Props, "card" | "busy" | "onConfirm" | "onCancel">) {
   const [state, setState] = useState<State>("ready");
   const [error, setError] = useState<string | null>(null);
   if (card.type !== "confirm_upload") return null;
@@ -41,8 +50,8 @@ export function ConfirmCard({ card, busy, onConfirm, onCancel }: Props) {
   }
 
   return (
-    <div className="card" role="group" aria-label={card.label}>
-      <strong>{card.label}</strong>
+    <div className={card.duplicate ? "card warn" : "card"} role="group" aria-label={card.label}>
+      <strong>{card.duplicate ? `Warning: ${card.label}` : card.label}</strong>
       {state === "cancelled" ? (
         <p className="mute">Cancelled. The file was discarded.</p>
       ) : state === "confirmed" ? (

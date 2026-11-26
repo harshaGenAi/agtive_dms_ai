@@ -93,3 +93,14 @@ export async function deleteFile(token: string, id: string, signal?: AbortSignal
   const r = await fetch(`/chat/files/${encodeURIComponent(id)}`, { method: "DELETE", headers: auth(token), signal });
   if (!r.ok) throw await errorOf(r);
 }
+
+/** Applies the proposed edits to the working copy. A 409 `detail` says why it was refused. */
+export async function approveEdits(token: string, id: string, signal?: AbortSignal): Promise<void> {
+  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/edits/approve`, { method: "POST", headers: auth(token), signal });
+  if (!r.ok) throw await errorOf(r);
+}
+
+export async function rejectEdits(token: string, id: string, signal?: AbortSignal): Promise<void> {
+  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/edits/reject`, { method: "POST", headers: auth(token), signal });
+  if (!r.ok) throw await errorOf(r);
+}
