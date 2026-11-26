@@ -100,27 +100,40 @@ async def get_dealer_template(config: RunnableConfig):
 
 
 # --- upload ----------------------------------------------------------------------------------------
-def _working_copy(store: FileStore, owner: str, f: StoredFile, outcome_rows: list[int]) -> StoredFile | None:
-    """Header + only the failed rows of `f`, as a new working file. `outcome_rows` are rows of `f` itself."""
+_NO_WORKING = "could not build the failed-rows file: "
+
+
+def _working_copy(store: FileStore, owner: str, f: StoredFile,
+                  outcome_rows: list[int]) -> tuple[StoredFile | None, str | None]:
+    """(header + only the failed rows of `f` as a new working file, None) or (None, a short note for the
+    model saying why there is none). `outcome_rows` are rows of `f` itself. Never raises: the rows were
+    already sent, so a failure here must not turn the upload result into a tool failure."""
     try:
-        sheet = parse_sheet(f.content, f.name)
+        return _build_working_copy(store, owner, f, outcome_rows)
+    except FileStoreFull:
+        return None, _NO_WORKING + "the chat file limit is reached; older files expire after a while."
     except SheetError:
-        return None
+        return None, _NO_WORKING + "the sheet could not be read again."
+    except Exception as e:  # e.g. openpyxl IllegalCharacterError: its message holds cell text, never log it
+        logger.warning("working_copy_failed", extra={"error": type(e).__name__})
+        return None, _NO_WORKING + "an unexpected error occurred."
+
+
+def _build_working_copy(store: FileStore, owner: str, f: StoredFile,
+                        outcome_rows: list[int]) -> tuple[StoredFile | None, str | None]:
+    sheet = parse_sheet(f.content, f.name)
     wanted = set(outcome_rows)
     kept = [r.number for r in sheet.rows if r.number in wanted]
     if not kept:
-        return None
+        return None, _NO_WORKING + "the result did not name any failed row of this sheet."
     content = build_rows_file(sheet, kept, sheet.fmt)
     stem = f.name.rsplit(".", 1)[0].removesuffix("-failed-rows")
-    try:
-        w = store.put(owner, f"{stem}-failed-rows.{sheet.fmt}", content, kind="working", source_id=f.file_id)
-    except FileStoreFull:
-        return None
+    w = store.put(owner, f"{stem}-failed-rows.{sheet.fmt}", content, kind="working", source_id=f.file_id)
     # working row i (header is row 1) -> the row in the user's ORIGINAL file
     w.row_map = {i: f.row_map.get(n, n) for i, n in enumerate(kept, start=2)}
     w.inspection = copy.deepcopy(f.inspection)
     w.confirmed = False
-    return w
+    return w, None
 
 
 _RESULT_KEYS = ("success", "failed", "errors", "created")
@@ -243,9 +256,9 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
     lookups = {e.lookup for e in outcome.errors if e.lookup}
     values = await bulk.valid_values(ctx, http, lookups) if lookups else {}
 
-    working = None
+    working, working_note = None, None
     if outcome.failed > 0:
-        working = _working_copy(store, owner, f, [e.row for e in raw.errors if e.row])
+        working, working_note = _working_copy(store, owner, f, [e.row for e in raw.errors if e.row])
 
     errors = [{"row": e.row, "name": e.name, "reason": e.reason, "explanation": e.explanation,
                "fix_hint": e.fix_hint, "valid_values_sample": values.get(e.lookup, []) if e.lookup else []}
@@ -254,6 +267,7 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
            "partial": outcome.partial, "errors": errors,
            "errors_truncated": len(outcome.errors) > MAX_ERRORS_SHOWN, "warnings": outcome.warnings,
            "working_file_id": working.file_id if working else None,
+           "working_file_note": working_note,  # why working_file_id is null although rows failed
            # working-copy row -> the user's original row, for propose_edits (which takes working-copy rows)
            "working_row_map": ({str(k): v for k, v in list(working.row_map.items())[:MAX_ROW_MAP_SHOWN]}
                                if working else {}),

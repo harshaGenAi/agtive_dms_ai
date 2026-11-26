@@ -488,3 +488,47 @@ def test_concurrent_uploads_of_same_file_send_exactly_one_request():
     results = asyncio.run(go())
     assert len(backend.requests) == 1
     assert sorted(r["ok"] for r in results) == [False, True]
+
+
+# --- the failed-rows working copy cannot always be built: say why (I9, M1) -------------------------
+def _partial(store, f):
+    backend = Backend({"/partner/products/bulk-upload": ok_body(1, 2, errors=[
+        {"row": 3, "product": "B", "reason": "Ceiling Price is required"},
+        {"row": 4, "product": "C", "reason": "Ceiling Price is required"}])})
+    return run(up.bulk_upload_products, {"file_id": f.file_id}, backend, store)
+
+
+def test_store_full_gives_working_file_note_and_still_reports_the_counts():
+    store = FileStore(ttl=1800, max_per_user=1)
+    f = stored(store)
+    f.consumed = True                             # (only to make room for the next put)
+    store.put("u1", "other.csv", b"a,b\n1,2\n")  # a pending file: the cap of 1 stays reached after f is sent
+    f.consumed = False
+    content, artifact = _partial(store, f)
+    assert content["ok"] is True and (content["saved"], content["failed"]) == (1, 2)
+    assert content["working_file_id"] is None and artifact["files"] == []
+    assert content["working_file_note"].startswith("could not build the failed-rows file: ")
+
+
+def test_unexpected_error_building_working_copy_is_not_a_tool_failure_and_logs_only_its_type(monkeypatch, caplog):
+    from openpyxl.utils.exceptions import IllegalCharacterError
+
+    def boom(*a, **k):
+        raise IllegalCharacterError("secret-cell-value \x01")
+    monkeypatch.setattr(up, "build_rows_file", boom)
+    store = new_store()
+    f = stored(store)
+    with caplog.at_level("INFO"):
+        content, _ = _partial(store, f)
+    assert content["ok"] is True and content["saved"] == 1 and content["failed"] == 2
+    assert content["working_file_id"] is None
+    assert content["working_file_note"].startswith("could not build the failed-rows file: ")
+    assert "secret-cell-value" not in content["working_file_note"]
+    logged = " ".join(f"{r.getMessage()} {r.__dict__}" for r in caplog.records)
+    assert "secret-cell-value" not in logged and "IllegalCharacterError" in logged
+
+
+def test_working_file_note_absent_when_the_working_copy_was_built():
+    store = new_store()
+    content, _ = _partial(store, stored(store))
+    assert content["working_file_id"] and content["working_file_note"] is None

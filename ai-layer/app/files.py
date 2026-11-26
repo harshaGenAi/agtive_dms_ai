@@ -1,7 +1,10 @@
 """Per-user in-memory file store for chat uploads and generated files.
 
-Files expire after a TTL (checked lazily on every call) and each owner may hold
-a limited number. Owners are isolated: a file is only visible to its owner.
+Files expire after a TTL (checked lazily on every call). Each owner may hold a limited number of
+PENDING files (anything that is neither a template nor consumed); templates are capped separately
+(MAX_TEMPLATES_PER_USER, the oldest evicted first) and consumed files only expire by TTL, so a normal
+multi-round session (template, sheet, working copies, re-attach) never fills up. Owners are isolated:
+a file is only visible to its owner.
 File bytes are never logged. No module-level singleton lives here.
 """
 import hashlib
@@ -16,7 +19,10 @@ class FileNotFound(Exception):
 
 
 class FileStoreFull(Exception):
-    """The owner already holds the maximum number of live files."""
+    """The owner already holds the maximum number of pending files."""
+
+
+MAX_TEMPLATES_PER_USER = 3
 
 
 @dataclass
@@ -65,8 +71,13 @@ class FileStore:
         source_id: str | None = None,
     ) -> StoredFile:
         self._purge()
-        if sum(1 for f in self._files.values() if f.owner == owner) >= self._max:
-            raise FileStoreFull(f"at most {self._max} files per user")
+        if kind == "template":
+            templates = [f for f in self._files.values() if f.owner == owner and f.kind == "template"]
+            templates.sort(key=lambda f: f.created)  # stable: insertion order breaks ties
+            for old in templates[: max(0, len(templates) - MAX_TEMPLATES_PER_USER + 1)]:
+                del self._files[old.file_id]
+        elif sum(1 for f in self._files.values() if f.owner == owner and self._counts(f)) >= self._max:
+            raise FileStoreFull(f"at most {self._max} pending files per user")
         stored = StoredFile(
             file_id=uuid.uuid4().hex,
             owner=owner,
@@ -79,6 +90,11 @@ class FileStore:
         )
         self._files[stored.file_id] = stored
         return stored
+
+    @staticmethod
+    def _counts(f: StoredFile) -> bool:
+        """Pending files count towards the per-user cap; templates and consumed files do not."""
+        return f.kind != "template" and not f.consumed
 
     def get(self, owner: str, file_id: str) -> StoredFile:
         self._purge()
