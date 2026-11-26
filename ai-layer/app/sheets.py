@@ -201,6 +201,13 @@ def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: 
     }
 
 
+def set_cell_text(ws: Any, row: int, col: int, val: Any) -> None:
+    """Write a value; strings are stored as literal text, never as formulas."""
+    cell = ws.cell(row=row, column=col, value=val)
+    if isinstance(val, str):
+        cell.data_type = "s"
+
+
 def build_rows_file(sheet: Sheet, row_numbers: Iterable[int], fmt: Literal["csv", "xlsx"]) -> bytes:
     wanted = set(row_numbers)
     table = [sheet.headers] + [
@@ -216,9 +223,7 @@ def build_rows_file(sheet: Sheet, row_numbers: Iterable[int], fmt: Literal["csv"
     ws = wb.active
     for r_idx, row in enumerate(table, start=1):
         for c_idx, val in enumerate(row, start=1):
-            cell = ws.cell(row=r_idx, column=c_idx, value=val)
-            if isinstance(val, str):
-                cell.data_type = "s"  # literal text, never a formula
+            set_cell_text(ws, r_idx, c_idx, val)
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()
