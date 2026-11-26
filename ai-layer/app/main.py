@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import uuid
+import zipfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -22,7 +23,8 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Uplo
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, model_validator
+from openpyxl.utils.exceptions import InvalidFileException
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from tools import tools_for
 from tools.files import DEALER_UPLOAD_ROLES
@@ -342,33 +344,56 @@ async def confirm_file(file_id: str, request: Request, ctx: UserContext = Depend
     return {"file_id": f.file_id, "confirmed": True}
 
 
+class ProposalRef(BaseModel):
+    """Names the proposal the user's card showed; a button can only act on that exact proposal."""
+    proposal_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
+STALE_PROPOSAL = "This proposal was replaced. Review the latest one."
+# What apply_edits / openpyxl raise for a bad edit or an unreadable workbook. Anything else is a bug: 500.
+APPLY_ERRORS = (ValueError, KeyError, zipfile.BadZipFile, InvalidFileException)
+
+
+def _current_proposal(f, ref: ProposalRef) -> None:
+    if f.proposal_id is None or ref.proposal_id != f.proposal_id:
+        raise HTTPException(409, STALE_PROPOSAL)
+
+
 @app.post("/chat/files/{file_id}/edits/approve")
-async def approve_edits(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
-    """The user's Approve button: the ONLY place staged edits are applied. Applies them to the working
-    copy, and confirms it for the re-upload (one click for fixes + upload). All-or-nothing."""
+async def approve_edits(file_id: str, ref: ProposalRef, request: Request,
+                        ctx: UserContext = Depends(current_context)):
+    """The user's Approve button: the ONLY place staged edits are applied, and only the proposal whose
+    id the button carries. Applies them to the working copy and confirms it for the re-upload (one click
+    for fixes + upload). All-or-nothing."""
     f = _owned_file(request, ctx, file_id)
     if f.kind != "working":
         raise HTTPException(409, "Only a failed-rows working copy can be edited.")
     if f.consumed:
         raise HTTPException(409, "This working copy was already uploaded, so it can no longer be changed.")
+    _current_proposal(f, ref)
     if not f.staged:
         raise HTTPException(409, "There are no proposed changes to apply.")
     staged = list(f.staged)
     try:
         content = apply_edits(f.content, f.name, [Edit(**e) for e in staged])
-    except Exception:  # ValueError from apply_edits, or an unreadable workbook: nothing has been changed
+    except APPLY_ERRORS as e:  # nothing has been changed; the message may hold cell or column text: never logged
+        logger.warning("edits_apply_failed", extra={"error": type(e).__name__, "file_id": f.file_id,
+                                                    "user_id": ctx.user_id})
         raise HTTPException(409, "The proposed changes could not be applied to this file; nothing was changed.") from None
     f.content, f.sha256 = content, hashlib.sha256(content).hexdigest()
-    f.staged, f.confirmed = [], True
+    f.staged, f.proposal_id, f.confirmed = [], None, True
     logger.info("edits_approved", extra={"user_id": ctx.user_id, "file_id": f.file_id, "applied": len(staged)})
     return {"file_id": f.file_id, "applied": len(staged)}
 
 
 @app.post("/chat/files/{file_id}/edits/reject")
-async def reject_edits(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
-    """The user's Reject button: drop the staged edits; the file itself is untouched."""
+async def reject_edits(file_id: str, ref: ProposalRef, request: Request,
+                       ctx: UserContext = Depends(current_context)):
+    """The user's Reject button: drop the named proposal; the file itself is untouched. A stale card
+    (a newer proposal replaced it) gets 409 and cannot clear the newer one."""
     f = _owned_file(request, ctx, file_id)
-    f.staged = []
+    _current_proposal(f, ref)
+    f.staged, f.proposal_id = [], None
     logger.info("edits_rejected", extra={"user_id": ctx.user_id, "file_id": f.file_id})
     return {"file_id": f.file_id, "applied": 0}
 

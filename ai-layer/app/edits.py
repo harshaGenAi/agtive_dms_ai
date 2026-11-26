@@ -51,7 +51,10 @@ BLOCKED_COLUMN_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-_BLOCKED_REASON = "Only the user can change this column (prices and identity numbers are never edited automatically)"
+BLOCKED_REASON = "Only the user can change this column (prices and identity numbers are never edited automatically)"
+WHITESPACE_ONLY_REASON = "Only whitespace or case fixes are allowed on this column"
+# Rejections the model cannot fix by proposing something else: the user must change these cells.
+USER_ONLY_REASONS = frozenset({BLOCKED_REASON, WHITESPACE_ONLY_REASON})
 
 
 @dataclass
@@ -95,7 +98,8 @@ def _is_free_text(column: str, kind: str) -> bool:
     return any(_norm(c) == n for c in FREE_TEXT_COLUMNS.get(kind, ()))
 
 
-def _find(mapping: dict, column: str):
+def match_column(mapping: dict, column: str):
+    """The value for `column` in a header-keyed mapping, matched on the normalised header; None if absent."""
     n = _norm(column)
     for k, v in mapping.items():
         if _norm(k) == n:
@@ -150,8 +154,8 @@ def validate_edits(
             reject(f"Too many edits in one proposal (maximum {cap})")
             continue
 
-        lookup_key = _find(LOOKUP_COLUMNS.get(kind, {}), column)
-        choices = _find(FIXED_CHOICES.get(kind, {}), column)
+        lookup_key = match_column(LOOKUP_COLUMNS.get(kind, {}), column)
+        choices = match_column(FIXED_CHOICES.get(kind, {}), column)
         final: str | None = None
         reason = ""
         if lookup_key is not None:
@@ -167,12 +171,12 @@ def validate_edits(
                 continue
             final, reason = new, "Matched an allowed choice"
         elif is_blocked(column, kind) or not _is_free_text(column, kind):
-            reject(_BLOCKED_REASON)
+            reject(BLOCKED_REASON)
             continue
         elif new.strip().casefold() == old.strip().casefold():
             final, reason = new, "Whitespace or case fix"
         else:
-            reject("Only whitespace or case fixes are allowed on this column")
+            reject(WHITESPACE_ONLY_REASON)
             continue
         if final == old:
             reject("The new value is the same as the current value")

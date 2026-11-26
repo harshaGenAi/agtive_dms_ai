@@ -217,3 +217,26 @@ def test_gst_number_is_masked_in_read_rows_and_cannot_be_searched_but_gst_rate_s
         assert out["ok"] is False and "matches" not in out
     ok, _ = run("find_rows", {"file_id": f.file_id, "column": "GST %", "contains": "18"}, store)
     assert ok["ok"] is True and ok["total_matches"] == 1
+
+
+GST_VARIANTS = ("GSTIN Number", "GSTIN No", "GST Registration No", "GST IN", "Dealer GST", "gst-no.")
+GST_RATES = ("GST %", "GST Rate", "GST Percent", "GST Pct", "GST Percentage")
+
+
+def test_every_gst_number_header_variant_is_masked_and_unsearchable_but_rates_stay_readable():
+    store = new_store()
+    headers = list(GST_VARIANTS) + list(GST_RATES)
+    content = (",".join(headers) + "\n" + ",".join(["22ABCDE1234F1Z5"] * len(GST_VARIANTS) + ["18"] * len(GST_RATES))
+               + "\n").encode()
+    f = stored(store, content=content, kind="dealers")
+    out, _ = run("read_rows", {"file_id": f.file_id, "start_row": 2, "end_row": 2}, store)
+    values = out["rows"][0]["values"]
+    assert "22ABCDE1234F1Z5" not in json.dumps(out)
+    for col in GST_VARIANTS:
+        assert values[col] == "***", col
+        bad, _ = run("find_rows", {"file_id": f.file_id, "column": col, "contains": "22AB"}, store)
+        assert bad["ok"] is False and "matches" not in bad, col
+    for col in GST_RATES:
+        assert values[col] == "18", col
+        ok, _ = run("find_rows", {"file_id": f.file_id, "column": col, "contains": "18"}, store)
+        assert ok["ok"] is True and ok["total_matches"] == 1, col

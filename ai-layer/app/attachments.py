@@ -142,7 +142,7 @@ def collect_cards(messages: Iterable[BaseMessage], store: FileStore | None = Non
                   owner: str | None = None) -> list[dict[str, Any]]:
     """Cards a tool produced (artifact["cards"]), one per (type, file_id), the LATEST one winning (a
     second proposal replaces the first), in order of first appearance. An edit-proposal card is kept
-    only while its file still has staged edits, so a later proposal that staged nothing withdraws it."""
+    only while it names its file's current staged proposal, so a later proposal withdraws it."""
     seen: dict[tuple[str, str], dict[str, Any]] = {}
     for m in messages:
         if not isinstance(m, ToolMessage) or not isinstance(m.artifact, dict):
@@ -154,7 +154,8 @@ def collect_cards(messages: Iterable[BaseMessage], store: FileStore | None = Non
     for (kind, file_id), card in seen.items():
         if kind == "edit_proposal":
             try:
-                if store is None or not owner or not store.get(owner, file_id).staged:
+                f = store.get(owner, file_id) if store is not None and owner else None
+                if f is None or not f.staged or not f.proposal_id or card.get("proposal_id") != f.proposal_id:
                     continue
             except FileNotFound:
                 continue

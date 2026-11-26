@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
 from dataclasses import asdict
 from typing import Annotated, Any
 
@@ -31,8 +32,6 @@ logger = logging.getLogger(__name__)
 _SOURCE = {"endpoint": "local"}
 LOOKUP_LIMIT = 200  # validating a proposal needs the full list of names, not the short sample
 _MAX_ARGS = 200      # input bound; past settings.MAX_EDITS_PER_PROPOSAL the policy rejects each extra edit
-_USER_ONLY = {"Only the user can change this column (prices and identity numbers are never edited automatically)",
-              "Only whitespace or case fixes are allowed on this column"}
 
 
 class EditArg(BaseModel):
@@ -40,7 +39,8 @@ class EditArg(BaseModel):
                                  "not the original row number from the upload errors")
     column: str = Field(description="Column header exactly as in the sheet")
     new: str = Field(description="The new cell value")
-    reason: str = Field(description="Short reason for the change, for the user")
+    reason: str = Field(description="Short reason for the change. It is not shown to the user: the proposal "
+                                    "card shows the reason checked in code (for example 'Matched an existing UOM')")
 
 
 def _masked(column: str, value: str) -> str:
@@ -89,11 +89,16 @@ async def propose_edits(config: RunnableConfig,
     items = [_as_dict(e) for e in edits]
     lookups = {key for item in items
                if isinstance(item.get("column"), str)
-               and (key := policy._find(policy.LOOKUP_COLUMNS.get(kind, {}), item["column"])) is not None}
+               and (key := policy.match_column(policy.LOOKUP_COLUMNS.get(kind, {}), item["column"])) is not None}
     valid = await bulk.valid_values(ctx, http, lookups, limit=LOOKUP_LIMIT) if lookups else {}
     accepted, rejected = policy.validate_edits(kind, sheet, items, valid)
 
-    f.staged = [asdict(e) for e in accepted]  # a new proposal always replaces the previous one
+    # A new proposal always replaces the previous one, under a NEW id: a card from an earlier proposal can
+    # no longer approve or reject it. A pending proposal also withdraws any earlier approval for upload.
+    f.staged = [asdict(e) for e in accepted]
+    f.proposal_id = uuid.uuid4().hex if accepted else None
+    if accepted:
+        f.confirmed = False
     logger.info("edits_proposed", extra={"user_id": ctx.user_id, "file_id": f.file_id,
                                          "accepted": len(accepted), "rejected": len(rejected)})
 
@@ -101,7 +106,8 @@ async def propose_edits(config: RunnableConfig,
         return f.row_map.get(row, row) if isinstance(row, int) else row
 
     needs_user = list(dict.fromkeys(r["column"] for r in rejected
-                                    if r.get("reason") in _USER_ONLY and isinstance(r.get("column"), str)))
+                                    if r.get("reason") in policy.USER_ONLY_REASONS
+                                    and isinstance(r.get("column"), str)))
     out = {
         "ok": True,
         "accepted": len(accepted),
@@ -114,7 +120,7 @@ async def propose_edits(config: RunnableConfig,
     }
     cards = []
     if accepted:
-        cards.append({"type": "edit_proposal", "file_id": f.file_id,
+        cards.append({"type": "edit_proposal", "file_id": f.file_id, "proposal_id": f.proposal_id,
                       "edits": [{"row": original(e.row), "column": e.column, "old": e.old, "new": e.new,
                                  "reason": e.reason} for e in accepted],
                       "label": f"Apply fixes and re-upload {len(sheet.rows)} rows"})

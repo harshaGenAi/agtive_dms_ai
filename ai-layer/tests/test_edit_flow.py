@@ -195,48 +195,63 @@ def staged_file(store):
     w = working(store)
     propose(store, w.file_id, [edit(2, "UOM", "kg"), edit(3, "Storage Guidelines", "Cool")],
             Backend({"/uoms/": UOMS}))
-    assert len(w.staged) == 2
+    assert len(w.staged) == 2 and w.proposal_id
     return w
+
+
+def act(client, f, action, proposal_id=...):
+    """POST approve/reject with the proposal id the user's card carries (default: the file's current one)."""
+    pid = f.proposal_id if proposal_id is ... else proposal_id
+    body = None if pid is None else {"proposal_id": pid}
+    return client.post(f"/chat/files/{f.file_id}/edits/{action}", json=body)
+
+
+def unchanged(f, staged=2, confirmed=False):
+    return f.content == WORKING_CSV and len(f.staged) == staged and f.confirmed is confirmed
 
 
 def test_approve_applies_edits_confirms_the_file_and_clears_staged(client):
     w = staged_file(client.store)
-    old_sha = w.sha256
-    r = client.post(f"/chat/files/{w.file_id}/edits/approve")
+    old_sha, pid = w.sha256, w.proposal_id
+    r = act(client, w, "approve")
     assert r.status_code == 200, r.text
     assert r.json() == {"file_id": w.file_id, "applied": 2}
     rows = parse_sheet(w.content, w.name).rows
     assert [(x.values["UOM"], x.values["Storage Guidelines"]) for x in rows] == [("kg", "keep dry"), ("kg", "Cool")]
     assert w.sha256 != old_sha and w.staged == [] and w.confirmed is True and w.consumed is False
+    assert w.proposal_id is None
     assert w.row_map == {2: 3, 3: 5}
-    # approving again: nothing staged any more
-    assert client.post(f"/chat/files/{w.file_id}/edits/approve").status_code == 409
+    # approving the same card again: nothing staged any more
+    assert act(client, w, "approve", pid).status_code == 409
 
 
 def test_approve_with_nothing_staged_is_409_and_reject_clears(client):
     store = client.store
     w = working(store)
-    r = client.post(f"/chat/files/{w.file_id}/edits/approve")
+    r = act(client, w, "approve", "anything")
     assert r.status_code == 409 and r.json()["detail"]
     w = staged_file(store)
-    r = client.post(f"/chat/files/{w.file_id}/edits/reject")
+    pid = w.proposal_id
+    r = act(client, w, "reject")
     assert r.status_code == 200 and r.json() == {"file_id": w.file_id, "applied": 0}
-    assert w.staged == [] and w.content == WORKING_CSV and w.confirmed is False
-    assert client.post(f"/chat/files/{w.file_id}/edits/approve").status_code == 409
+    assert unchanged(w, staged=0) and w.proposal_id is None
+    assert act(client, w, "approve", pid).status_code == 409
     # not a working copy, or already uploaded: 409, nothing changes
     up_file = working(store, kind="upload")
     up_file.staged = [{"row": 2, "column": "UOM", "old": "xx", "new": "kg", "reason": "r"}]
-    assert client.post(f"/chat/files/{up_file.file_id}/edits/approve").status_code == 409
+    up_file.proposal_id = "p1"
+    assert act(client, up_file, "approve").status_code == 409
     used = staged_file(store)
     used.consumed = True
-    assert client.post(f"/chat/files/{used.file_id}/edits/approve").status_code == 409
-    assert len(used.staged) == 2 and used.content == WORKING_CSV and used.confirmed is False
+    assert act(client, used, "approve").status_code == 409
+    assert unchanged(used)
     # apply_edits fails (ValueError): 409, content unchanged, staged kept
     bad = working(store)
     bad.staged = [{"row": 2, "column": "Ghost", "old": "", "new": "x", "reason": "r"}]
-    r = client.post(f"/chat/files/{bad.file_id}/edits/approve")
+    bad.proposal_id = "p2"
+    r = act(client, bad, "approve")
     assert r.status_code == 409 and r.json()["detail"]
-    assert bad.content == WORKING_CSV and len(bad.staged) == 1 and bad.confirmed is False
+    assert unchanged(bad, staged=1) and bad.proposal_id == "p2"
 
 
 def test_approve_only_by_owner(client):
@@ -244,9 +259,87 @@ def test_approve_only_by_owner(client):
     client.state["ctx"] = UserContext(token="t2", user_id="u2", org_id="PRT00002", org_type="PARTNER",
                                       role="Partner Admin", allowed_modules={"PRT003"})
     for action in ("approve", "reject"):
-        r = client.post(f"/chat/files/{w.file_id}/edits/{action}")
+        r = act(client, w, action)
         assert r.status_code == 404
-    assert len(w.staged) == 2 and w.content == WORKING_CSV and w.confirmed is False
+    assert unchanged(w) and w.proposal_id
+
+
+# --- the approval is tied to the proposal the user saw ------------------------------------------------
+def test_approve_with_missing_or_mismatching_proposal_id_changes_nothing(client):
+    w = staged_file(client.store)
+    pid = w.proposal_id
+    for action in ("approve", "reject"):
+        for body in (None, {}, {"proposal_id": ""}, {"proposal_id": "   "}):
+            r = client.post(f"/chat/files/{w.file_id}/edits/{action}", json=body)
+            assert r.status_code == 422, (action, body)
+        r = act(client, w, action, "not-the-one")
+        assert r.status_code == 409 and r.json()["detail"] == "This proposal was replaced. Review the latest one."
+        assert unchanged(w) and w.proposal_id == pid
+
+
+def test_stale_approve_after_a_replacement_is_refused_and_the_newest_works(client):
+    w = staged_file(client.store)
+    first = w.proposal_id
+    _, artifact = propose(client.store, w.file_id, [edit(3, "Storage Guidelines", "COOL")])
+    second = artifact["cards"][0]["proposal_id"]
+    assert second == w.proposal_id and second != first
+    r = act(client, w, "approve", first)          # the old card's button
+    assert r.status_code == 409 and unchanged(w, staged=1)
+    r = act(client, w, "approve", second)
+    assert r.status_code == 200 and r.json()["applied"] == 1
+    assert [x.values["Storage Guidelines"] for x in parse_sheet(w.content, w.name).rows] == ["keep dry", "COOL"]
+    assert w.proposal_id is None and w.confirmed is True
+
+
+def test_stale_reject_does_not_clear_a_newer_proposal(client):
+    w = staged_file(client.store)
+    first = w.proposal_id
+    propose(client.store, w.file_id, [edit(3, "Storage Guidelines", "COOL")])
+    assert act(client, w, "reject", first).status_code == 409
+    assert len(w.staged) == 1 and w.proposal_id and w.proposal_id != first
+
+
+def test_card_carries_a_new_proposal_id_on_every_call_and_a_new_proposal_resets_confirmed(client):
+    store = client.store
+    w = working(store)
+    ids = []
+    for new in ("Cool", "COOL", "cOOL"):
+        _, artifact = propose(store, w.file_id, [edit(3, "Storage Guidelines", new)])
+        [card] = artifact["cards"]
+        assert set(card) == {"type", "file_id", "proposal_id", "edits", "label"}
+        assert card["proposal_id"] == w.proposal_id
+        ids.append(card["proposal_id"])
+    assert len(set(ids)) == 3
+    assert act(client, w, "approve").status_code == 200 and w.confirmed is True
+    propose(store, w.file_id, [edit(2, "Storage Guidelines", "Keep Dry")])
+    assert w.confirmed is False and w.proposal_id  # an earlier approval cannot upload past a pending proposal
+    # nothing acceptable: nothing staged, no id
+    propose(store, w.file_id, [edit(2, "MRP", "1")])
+    assert w.staged == [] and w.proposal_id is None
+
+
+def test_apply_failure_is_409_and_logged_by_type_only(client, caplog):
+    bad = working(client.store)
+    bad.staged = [{"row": 2, "column": "Ghost Column", "old": "", "new": "x", "reason": "r"}]
+    bad.proposal_id = "p1"
+    with caplog.at_level("INFO"):
+        r = act(client, bad, "approve")
+    assert r.status_code == 409
+    [rec] = [x for x in caplog.records if x.getMessage() == "edits_apply_failed"]
+    assert rec.error == "ValueError" and rec.file_id == bad.file_id and rec.user_id == "u1"
+    assert "Ghost" not in json.dumps({k: str(v) for k, v in vars(rec).items()})
+    assert unchanged(bad, staged=1)
+
+
+def test_unexpected_error_while_applying_is_not_turned_into_409(client, monkeypatch):
+    w = staged_file(client.store)
+
+    def boom(*a, **k):
+        raise TypeError("programming error")
+    monkeypatch.setattr(main, "apply_edits", boom)
+    with pytest.raises(TypeError):
+        act(client, w, "approve")
+    assert unchanged(w) and w.proposal_id
 
 
 # --- the model has no way to apply ------------------------------------------------------------------
@@ -379,7 +472,9 @@ def test_full_loop_partial_upload_then_propose_then_approve_then_reupload_sends_
     assert refused["ok"] is False and "confirmation" in refused["error"]
 
     # 3. the user presses Approve
-    assert client.post(f"/chat/files/{wid}/edits/approve").json() == {"file_id": wid, "applied": 1}
+    pid = artifact["cards"][0]["proposal_id"]
+    assert client.post(f"/chat/files/{wid}/edits/approve", json={"proposal_id": pid}).json() == {
+        "file_id": wid, "applied": 1}
 
     # 4. re-upload the same working copy: only B (corrected) and D go out
     second = Backend({"/partner/products/bulk-upload": upload_body(1, 1, [

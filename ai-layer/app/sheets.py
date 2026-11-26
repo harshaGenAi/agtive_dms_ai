@@ -8,6 +8,7 @@ import csv
 import datetime as _dt
 import io
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Any, Iterable, Literal
 
@@ -229,14 +230,21 @@ def build_rows_file(sheet: Sheet, row_numbers: Iterable[int], fmt: Literal["csv"
     return out.getvalue()
 
 
-# A GST registration number is personal data; "GST %" / "GST Rate" is a tax rate and stays readable.
-_GST_NUMBER_KEYS = re.compile(r"^(gst|gstin|gst_?(number|no|num|registration_?number|reg_?no))$")
+# A GST registration number is personal data, whatever the header calls it ("GSTIN No", "GST IN",
+# "Dealer GST"...). Only a tax rate ("GST %", "GST Rate", "GST Percent", "GST Pct") stays readable.
+_GST_RATE_TOKENS = ("%", "rate", "percent", "pct")
+
+
+def _is_gst_number(column: str) -> bool:
+    """Normalised (NFKC, invisible format characters and separators removed, so "G.S.T" counts too)."""
+    text = unicodedata.normalize("NFKC", str(column or "")).lower()
+    text = re.sub(r"[\s._\-/]+", "", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
+    return "gst" in text and not any(t in text for t in _GST_RATE_TOKENS)
 
 
 def mask_cell(column: str, value: str) -> str:
     key = re.sub(r"[\s\-/]+", "_", (column or "").strip().lower())
-    gst_key = re.sub(r"[\s\-/.]+", "_", (column or "").strip().lower()).strip("_")
-    if _SECRET_KEYS.search(key) or _GST_NUMBER_KEYS.match(gst_key):
+    if _SECRET_KEYS.search(key) or _is_gst_number(column):
         return "***"
     if _MASK_KEYS.match(key) or any(_MASK_KEYS.match(p) for p in key.split("_")):
         return _mask(value)

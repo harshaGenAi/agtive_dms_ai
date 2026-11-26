@@ -35,6 +35,7 @@ class StoredFile:
     source_id: str | None = None
     row_map: dict[int, int] = field(default_factory=dict)
     staged: list[dict] = field(default_factory=list)
+    proposal_id: str | None = None  # id of the staged proposal; approve/reject must name it
 
 
 class FileStore:
