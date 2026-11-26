@@ -211,3 +211,21 @@ def test_inspect_unavailable_kinds_gives_template_unavailable_only_when_no_kind_
     p = Sheet(headers=PRODUCT_COLS, rows=[SheetRow(2, {})], fmt="csv", sheet_name=None, empty_rows=0)
     r = inspect_sheet(p, partial, {"products", "dealers"}, unavailable_kinds={"dealers"})
     assert r["kind"] == "products" and r["allowed"] is True
+
+
+def test_mask_cell_masks_gst_numbers_but_not_the_gst_rate():
+    for col in ("GST Number", "gst_number", "GSTIN", "GST", "GST No"):
+        assert mask_cell(col, "22ABCDE1234F1Z5") == "***", col
+    assert mask_cell("GST %", "18") == "18"
+    assert mask_cell("GST Rate", "18") == "18"
+
+
+def test_mask_cell_masks_any_gst_header_except_rates_and_percentages():
+    for col in ("GSTIN Number", "GSTIN No", "GST Registration No", "GST IN", "Corporate GSTIN", "GSTIN (Corporate)",
+                "Integrated GSTIN", "Generated GSTIN", "GST No (Separate)", "Corporate GST No", "DealerGST",
+                "gst_number", "GSTNumber", "G.S.T. No", "Dealer GST", "gst-no."):
+        assert mask_cell(col, "22ABCDE1234F1Z5") == "***", col
+    for col in ("GST %", "GST Rate", "GST Percent", "GST Pct", "gst_percentage", "GST Percentage",
+                "Billing State", "Shipping State", "Opening Stock", "Closing Stock", "Packaging Standard",
+                "Ring Stand", "Mailing Street", "State"):
+        assert mask_cell(col, "18") == "18", col

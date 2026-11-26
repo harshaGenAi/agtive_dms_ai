@@ -1,4 +1,5 @@
-"""File tools: bulk-upload template download and the confirmed bulk upload.
+"""File tools: bulk-upload template download, the confirmed bulk upload, sheet readers, and
+propose_edits (stages edits on a working copy; only the user's Approve endpoint applies them).
 
 These tools are kept in their own FILE_REGISTRY, never in REGISTRY, so the GET-only guarantee
 of `tools_for()` / `call()` is untouched. The chat engine binds `file_tools_for(...)` next to
@@ -41,5 +42,6 @@ def file_tools_for(org_type: str | None, allowed_modules: set[str], role: str | 
 
 from . import uploads  # noqa: E402,F401  (imported for its side effect: registering the tools)
 from . import sheet_read  # noqa: E402,F401  (registers the sheet reader tools)
+from . import edits  # noqa: E402,F401  (registers propose_edits; staging only, nothing applies edits)
 
 __all__ = ["FILE_REGISTRY", "file_tool", "file_tools_for", "DEALER_UPLOAD_ROLES", "uploads"]
