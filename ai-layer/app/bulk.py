@@ -164,6 +164,46 @@ def _warning(w: Any, row_map: dict[int, int] | None) -> str:
     return scrub(f"{where}: {w.get('reason') or ''}".strip())
 
 
+MAX_EXTRA_WARNINGS, MAX_EXTRA_CHARS = 10, 200
+
+
+def _not_saved_entry(item: Any, row_map: dict[int, int] | None) -> str:
+    """One submission/document error (a string or a dict such as {folder, file, reason} or
+    {row, organization, dealer_code, reason}) as "reason (row N / folder F)". Never echoes the
+    organization or file name (cell values)."""
+    if not isinstance(item, dict):
+        return str(item)
+    where = []
+    row = _int(item.get("row"))
+    if row:
+        where.append(f"row {row_map.get(row, row) if row_map else row}")
+    if item.get("folder"):
+        where.append(f"folder {item['folder']}")
+    reason = str(item.get("reason") or "unknown reason")
+    return f"{reason} ({' / '.join(where)})" if where else reason
+
+
+def _dealer_extras(data: dict, row_map: dict[int, int] | None) -> list[str]:
+    """What the dealer result says did NOT happen although rows saved: licences not created, approval
+    submissions and document attachments that failed. Scrubbed, each cut, at most MAX_EXTRA_WARNINGS
+    entries plus a count of the rest."""
+    items: list[str] = []
+    if data.get("license_warning"):
+        items.append(str(data["license_warning"]))
+    for e in data.get("submission_errors") or []:
+        items.append("Not submitted for approval: " + _not_saved_entry(e, row_map))
+    docs = data.get("documents")
+    if isinstance(docs, dict):
+        if docs.get("error"):
+            items.append("Documents not attached: " + str(docs["error"]))
+        for e in docs.get("errors") or []:
+            items.append("Document not attached: " + _not_saved_entry(e, row_map))
+    out = [scrub(i)[:MAX_EXTRA_CHARS] for i in items[:MAX_EXTRA_WARNINGS]]
+    if len(items) > MAX_EXTRA_WARNINGS:
+        out.append(f"{len(items) - MAX_EXTRA_WARNINGS} more problems like these were omitted.")
+    return out
+
+
 def parse_outcome(kind: str, body: dict, row_map: dict[int, int] | None = None) -> BulkOutcome:
     """Normalise a bulk-upload response (gateway envelope or bare result)."""
     data = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else body
@@ -180,8 +220,12 @@ def parse_outcome(kind: str, body: dict, row_map: dict[int, int] | None = None) 
         explanation, hint, lookup = _explain(reason)
         errors.append(RowError(row, mask_cell("name", name), reason, explanation, hint, lookup))
     saved, failed = _int(data.get("success")), _int(data.get("failed"))
+    if "success" not in data and isinstance(data.get("created"), list):
+        saved = len(data["created"])  # a dealer body may carry only the list of created dealers
     total = _int(data.get("total")) or saved + failed
     warnings = [_warning(w, row_map) for w in data.get("warnings") or []]
+    if kind == "dealers":
+        warnings += _dealer_extras(data, row_map)
     return BulkOutcome(kind, saved, failed, total, errors, warnings, saved > 0 and failed > 0)
 
 

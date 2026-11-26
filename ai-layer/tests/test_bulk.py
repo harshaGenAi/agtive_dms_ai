@@ -198,3 +198,61 @@ def test_parse_outcome_dict_warning_translates_row_and_scrubs_reason():
 def test_parse_outcome_string_warning_is_scrubbed():
     out = parse_outcome("products", {"success": 1, "failed": 0, "warnings": ["call 9876543210 or ABCDE1234F"]})
     assert "9876543210" not in out.warnings[0] and "ABCDE1234F" not in out.warnings[0]
+
+
+# --- I5: dealer result fields that say what did NOT save ----------------------------------------------
+LICENSE_WARNING = ("License details were provided in the sheet but no documents ZIP was uploaded — "
+                   "license records were not created. Re-upload with the documents ZIP to attach them.")
+
+
+def test_dealer_license_warning_submission_and_document_errors_become_warnings():
+    # shapes from dealer_service/service.py bulk_upload_dealers / _bulk_upload_documents_zip
+    body = {"code": 200, "data": {
+        "total": 2, "success": 2, "failed": 0, "errors": [],
+        "created": [{"dealer_id": "1", "dealer_code": "D1", "name": "Acme Agro", "network_type": "Dealer"}],
+        "license_warning": LICENSE_WARNING,
+        "submission_errors": [{"organization": "Acme Agro", "dealer_code": "D1",
+                               "reason": "workflow down, contact ops@example.com"}],
+        "documents": {"folders_matched": 1, "folders_unmatched": [], "errors": [
+            {"folder": "acme", "file": "acme/PAN ABCDE1234F.pdf", "reason": "storage unavailable"},
+            "plain string error"]},
+    }}
+    out = parse_outcome("dealers", body)
+    text = " | ".join(out.warnings)
+    assert LICENSE_WARNING in out.warnings
+    assert "workflow down" in text and "ops@example.com" not in text
+    assert "Acme Agro" not in text                     # organization is a cell value: never echoed
+    assert "storage unavailable (folder acme)" in text
+    assert "ABCDE1234F" not in text and "PAN ABCDE" not in text  # file names are not echoed
+    assert "plain string error" in text
+    assert out.saved == 2
+
+
+def test_documents_zip_error_string_is_a_warning():
+    out = parse_outcome("dealers", {"success": 1, "failed": 0,
+                                    "documents": {"error": "The documents file isn't a valid ZIP archive."}})
+    assert any("valid ZIP archive" in w for w in out.warnings)
+
+
+def test_extra_dealer_warnings_are_cut_bounded_and_counted():
+    sub = [{"organization": "O", "dealer_code": f"D{i}", "reason": "r" * 500} for i in range(15)]
+    out = parse_outcome("dealers", {"success": 15, "failed": 0, "submission_errors": sub,
+                                    "errors": [], "warnings": ["backend warning"]})
+    assert out.warnings[0] == "backend warning"
+    extra = out.warnings[1:]
+    assert len(extra) == 11 and all(len(w) <= 200 for w in extra[:10])
+    assert "5 more" in extra[10]
+
+
+def test_row_numbers_in_dict_errors_go_through_the_row_map():
+    out = parse_outcome("dealers", {"success": 1, "failed": 0, "submission_errors": [
+        {"row": 3, "organization": "O", "reason": "could not submit"}]}, row_map={3: 7})
+    assert any("could not submit (row 7)" in w for w in out.warnings)
+
+
+# --- M8 -------------------------------------------------------------------------------------------
+def test_saved_is_derived_from_created_when_success_count_is_missing():
+    out = parse_outcome("dealers", {"failed": 0, "errors": [], "created": [{"dealer_id": "1"}, {"dealer_id": "2"}]})
+    assert out.saved == 2 and out.total == 2
+    # an explicit success count always wins
+    assert parse_outcome("dealers", {"success": 1, "failed": 0, "created": [{}, {}]}).saved == 1

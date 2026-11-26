@@ -16,7 +16,7 @@ from langchain_core.runnables import RunnableConfig
 import re
 
 from app.attachments import safe_name
-from app.bulk import scrub
+import app.bulk as bulk  # module import: app.bulk imports tools._base, which loads this package
 from app.config import settings
 from app.files import FileNotFound
 from app.sheets import Sheet, SheetError, mask_cell, parse_sheet
@@ -93,7 +93,7 @@ def _is_sensitive(column: str) -> bool:
 
 def _safe_value(column: str, value: str) -> str:
     """What the model may see of a cell, uncut: masked by header, then scrubbed by value."""
-    return scrub(mask_cell(column, value))
+    return bulk.scrub(mask_cell(column, value))
 
 
 def _cut(text: str) -> str:
