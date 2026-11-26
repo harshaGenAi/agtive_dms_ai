@@ -13,6 +13,9 @@ def _client(monkeypatch, env_token):
 
     monkeypatch.setattr(main, "build_context", fake_build)
     monkeypatch.setattr(main, "dotenv_values", lambda path: {"DEV_BEARER_TOKEN": env_token})
+    # _dev_token falls back to settings.DEV_BEARER_TOKEN (read from .env at import): pin it too, so the
+    # tests behave the same with or without a local .env token
+    monkeypatch.setattr(main.settings, "DEV_BEARER_TOKEN", env_token)
     return TestClient(main.app), seen
 
 

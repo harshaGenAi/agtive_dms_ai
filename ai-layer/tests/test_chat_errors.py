@@ -62,13 +62,18 @@ def _stream_client(monkeypatch, events):
 
 
 def test_chat_stream_sends_sse_events_and_remembers_turn(monkeypatch):
-    done = {"answer": "hi there", "sources": [], "tool_calls": 0}
+    # the engine's done result as it is today: followups always, files and cards when there are any
+    done = {"answer": "hi there", "sources": [], "tool_calls": 0, "followups": ["And last month?"],
+            "files": [{"file_id": "f1", "name": "t.csv", "size": 3, "kind": "template"}],
+            "cards": [{"type": "confirm_upload", "file_id": "f2", "kind": "products", "rows": 2, "label": "Upload"}]}
     c = _stream_client(monkeypatch, [{"type": "token", "text": "hi "}, {"type": "token", "text": "there"},
                                      {"type": "done", "result": done}])
-    r = c.post("/chat/stream", json={"message": "q", "session_id": "s1"}, headers={"Authorization": "Bearer t"})
+    with c:  # runs the lifespan (app.state.http etc.) like the other tests in this file
+        r = c.post("/chat/stream", json={"message": "q", "session_id": "s1"}, headers={"Authorization": "Bearer t"})
     assert r.headers["content-type"].startswith("text/event-stream")
     kinds = [l[7:] for l in r.text.splitlines() if l.startswith("event: ")]
-    assert kinds == ["session", "token", "token", "done"]
+    assert kinds == ["session", "token", "token", "done", "followups", "files", "card"]
+    assert '"questions": ["And last month?"]' in r.text
     assert main._sessions["s1"]["turns"][-1] == {"role": "assistant", "content": "hi there"}
 
 
