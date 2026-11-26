@@ -28,15 +28,19 @@ export interface ChatMessage {
 /** Sent as the user message after the user approves proposed edits. */
 const APPROVED_MESSAGE = "I approved the changes. Please upload the corrected rows.";
 
+/** A failed card action: the server text. Any 409 is final (finished); other errors can be retried. */
+function failure(err: unknown, fallback: string): ActionResult {
+  const error = err instanceof Error ? err.message : fallback;
+  if (err instanceof ApiError && err.status === 409) return { ok: false, error, finished: true, replaced: error.includes("was replaced") };
+  return { ok: false, error };
+}
+
 const sameFile = (a: FileRef, b: FileRef) => a.file_id === b.file_id;
 
 /** Identity of a card. Falls back to the whole card for a future type that has no file_id. */
 export function cardKey(card: Card): string {
-  // A replaced proposal for the same file has different edits, so it must get a different key.
-  if (card.type === "edit_proposal") {
-    const edits = card.edits.map((e) => [e.row, e.column, e.old, e.new, e.reason].join("\u001f")).join("\u001e");
-    return `${card.type}:${card.file_id}:${card.edits.length}:${edits}`;
-  }
+  // A replaced proposal for the same file has a new proposal_id, so it must get a different key.
+  if (card.type === "edit_proposal") return `${card.type}:${card.file_id}:${card.proposal_id}`;
   const id = (card as { file_id?: unknown }).file_id;
   return `${card.type}:${typeof id === "string" ? id : JSON.stringify(card)}`;
 }
@@ -248,7 +252,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           onUnauthorized();
           return { ok: false, error: "Your session has expired." };
         }
-        return { ok: false, error: err instanceof Error ? err.message : "Could not confirm the upload." };
+        return failure(err, "Could not confirm the upload.");
       } finally {
         if (!started && epoch.current === startEpoch) setBusy(false);
       }
@@ -268,7 +272,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           return { ok: false, error: "Your session has expired." };
         }
         if (!(err instanceof ApiError && err.status === 404)) {
-          return { ok: false, error: err instanceof Error ? err.message : "Could not cancel the upload." };
+          return failure(err, "Could not cancel the upload.");
         }
       }
       const zip = companions.current.get(card.file_id);
@@ -288,7 +292,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
       setBusy(true); // locks the composer and the card buttons while the request is in flight
       let started = false;
       try {
-        await approveEditsCall(token, card.file_id, opsSignal());
+        await approveEditsCall(token, card.file_id, card.proposal_id, opsSignal());
         if (epoch.current !== startEpoch) return { ok: true };
         const ids = [card.file_id];
         setMessages((all) => [...all, { id: nextId.current++, role: "user", text: APPROVED_MESSAGE, status: "done", fileIds: ids }]);
@@ -301,7 +305,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           onUnauthorized();
           return { ok: false, error: "Your session has expired." };
         }
-        return { ok: false, error: err instanceof Error ? err.message : "Could not apply the changes." };
+        return failure(err, "Could not apply the changes.");
       } finally {
         if (!started && epoch.current === startEpoch) setBusy(false);
       }
@@ -314,7 +318,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
     async (card: Card): Promise<ActionResult> => {
       if (card.type !== "edit_proposal") return { ok: false, error: "This card cannot be rejected." };
       try {
-        await rejectEditsCall(token, card.file_id, opsSignal());
+        await rejectEditsCall(token, card.file_id, card.proposal_id, opsSignal());
         return { ok: true };
       } catch (err) {
         if ((err as Error).name === "AbortError") return { ok: false, error: "Cancelled." };
@@ -322,7 +326,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           onUnauthorized();
           return { ok: false, error: "Your session has expired." };
         }
-        return { ok: false, error: err instanceof Error ? err.message : "Could not reject the changes." };
+        return failure(err, "Could not reject the changes.");
       }
     },
     [token, onUnauthorized],

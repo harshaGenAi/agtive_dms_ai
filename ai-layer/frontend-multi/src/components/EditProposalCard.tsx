@@ -10,7 +10,7 @@ interface Props {
   onReject: (card: Card) => Promise<ActionResult>;
 }
 
-type State = "ready" | "working" | "approved" | "rejected";
+type State = "ready" | "working" | "approved" | "rejected" | "finished";
 
 const MAX_CELL = 60;
 
@@ -25,6 +25,7 @@ function Cell({ value }: { value: string }) {
 export function EditProposalCard({ card, busy, superseded, onApprove, onReject }: Props) {
   const [state, setState] = useState<State>("ready");
   const [error, setError] = useState<string | null>(null);
+  const [replaced, setReplaced] = useState(false);
   if (card.type !== "edit_proposal") return null;
   const proposal: Proposal = card;
   const n = proposal.edits.length;
@@ -34,14 +35,16 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
     setState("working");
     const r = await onApprove(proposal);
     setError(r.ok ? null : r.error);
-    setState(r.ok ? "approved" : "ready");
+    setState(r.ok ? "approved" : r.finished ? "finished" : "ready");
+    if (!r.ok && r.replaced) setReplaced(true);
   }
 
   async function reject() {
     setState("working");
     const r = await onReject(proposal);
     setError(r.ok ? null : r.error);
-    setState(r.ok ? "rejected" : "ready");
+    setState(r.ok ? "rejected" : r.finished ? "finished" : "ready");
+    if (!r.ok && r.replaced) setReplaced(true);
   }
 
   return (
@@ -79,8 +82,10 @@ export function EditProposalCard({ card, busy, superseded, onApprove, onReject }
           </tbody>
         </table>
       </div>
-      {superseded ? (
+      {superseded || replaced ? (
         <p className="mute">Replaced by a newer proposal.</p>
+      ) : state === "finished" ? (
+        <p className="mute">No longer available.</p>
       ) : state === "rejected" ? (
         <p className="mute">Rejected. The file was not changed.</p>
       ) : state === "approved" ? (

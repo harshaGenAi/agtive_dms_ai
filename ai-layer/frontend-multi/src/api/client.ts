@@ -3,7 +3,8 @@ import { ApiError, type ChatResult, type FileRef, type Session, type StreamHandl
 
 async function errorOf(r: Response): Promise<ApiError> {
   const body = await r.json().catch(() => ({}));
-  return new ApiError(body.detail || `Request failed (${r.status})`, r.status);
+  // `detail` is a string, except for validation errors (a list or object): never show that raw.
+  return new ApiError(typeof body.detail === "string" && body.detail ? body.detail : `Request failed (${r.status})`, r.status);
 }
 
 export async function login(email: string, password: string): Promise<Session> {
@@ -95,12 +96,24 @@ export async function deleteFile(token: string, id: string, signal?: AbortSignal
 }
 
 /** Applies the proposed edits to the working copy. A 409 `detail` says why it was refused. */
-export async function approveEdits(token: string, id: string, signal?: AbortSignal): Promise<void> {
-  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/edits/approve`, { method: "POST", headers: auth(token), signal });
-  if (!r.ok) throw await errorOf(r);
+export async function approveEdits(token: string, id: string, proposalId: string, signal?: AbortSignal): Promise<void> {
+  await postProposal(token, id, "approve", proposalId, "Could not apply: please try again", signal);
 }
 
-export async function rejectEdits(token: string, id: string, signal?: AbortSignal): Promise<void> {
-  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/edits/reject`, { method: "POST", headers: auth(token), signal });
-  if (!r.ok) throw await errorOf(r);
+export async function rejectEdits(token: string, id: string, proposalId: string, signal?: AbortSignal): Promise<void> {
+  await postProposal(token, id, "reject", proposalId, "Could not reject: please try again", signal);
+}
+
+/** Approve and reject name the proposal the user saw, so a replaced one is refused (409). */
+async function postProposal(token: string, id: string, action: "approve" | "reject", proposalId: string, fallback: string, signal?: AbortSignal) {
+  const r = await fetch(`/chat/files/${encodeURIComponent(id)}/edits/${action}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...auth(token) },
+    body: JSON.stringify({ proposal_id: proposalId }),
+    signal,
+  });
+  if (!r.ok) {
+    const err = await errorOf(r);
+    throw r.status === 422 ? new ApiError(fallback, 422) : err;
+  }
 }

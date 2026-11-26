@@ -13,7 +13,7 @@ interface Props {
   superseded?: boolean;
 }
 
-type State = "ready" | "working" | "confirmed" | "cancelled";
+type State = "ready" | "working" | "confirmed" | "cancelled" | "finished";
 
 /** Shows a card under an answer. Unknown card types render nothing. */
 export function CardView(props: Props) {
@@ -39,14 +39,14 @@ export function ConfirmCard({ card, busy, onConfirm, onCancel }: Pick<Props, "ca
     setState("working");
     const r = await onConfirm(card);
     setError(r.ok ? null : r.error);
-    setState(r.ok ? "confirmed" : "ready");
+    setState(r.ok ? "confirmed" : r.finished ? "finished" : "ready");
   }
 
   async function cancel() {
     setState("working");
     const r = await onCancel(card);
     setError(r.ok ? null : r.error);
-    setState(r.ok ? "cancelled" : "ready");
+    setState(r.ok ? "cancelled" : r.finished ? "finished" : "ready");
   }
 
   return (
@@ -54,6 +54,8 @@ export function ConfirmCard({ card, busy, onConfirm, onCancel }: Pick<Props, "ca
       <strong>{card.duplicate ? `Warning: ${card.label}` : card.label}</strong>
       {state === "cancelled" ? (
         <p className="mute">Cancelled. The file was discarded.</p>
+      ) : state === "finished" ? (
+        <p className="mute">No longer available.</p>
       ) : state === "confirmed" ? (
         <p className="mute">Confirmed. Uploading...</p>
       ) : (
