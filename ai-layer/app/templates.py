@@ -20,9 +20,17 @@ TEMPLATE_PATHS = {
 }
 UPLOAD_LIMIT_PATH = "/admin/settings/upload-limit"
 
-# kind -> (expires_at, headers). Templates are the same for every user, so the cache is process-wide;
-# the fetch itself still uses the asking user's token.
-_CACHE: dict[str, tuple[float, list[str]]] = {}
+# cache key -> (expires_at, headers). The product template is the same for every user, so it is keyed by
+# kind alone. The backend serves a different DEALER template per caller (a Dealer gets the sub-dealer
+# template, a Sub-Dealer Admin the retailer one, PARTNER-org callers no Partner ID column...), so dealer
+# templates are keyed by (kind, org_type, role). The fetch itself always uses the asking user's token.
+_CACHE: dict[tuple, tuple[float, list[str]]] = {}
+
+
+def _cache_key(ctx: UserContext, kind: str) -> tuple:
+    if kind == "dealers":
+        return (kind, ctx.org_type or "", (ctx.role or "").lower())
+    return (kind,)
 
 
 def _with_extension(name: str, content_type: str) -> str:
@@ -40,7 +48,8 @@ async def template_headers(ctx: UserContext, http: httpx.AsyncClient, kinds: set
         path = TEMPLATE_PATHS.get(kind)
         if path is None:
             continue
-        hit = store.get(kind)
+        key = _cache_key(ctx, kind)
+        hit = store.get(key)
         if hit and hit[0] > clock():
             out[kind] = list(hit[1])
             continue
@@ -52,7 +61,7 @@ async def template_headers(ctx: UserContext, http: httpx.AsyncClient, kinds: set
             continue
         if not headers:
             continue
-        store[kind] = (clock() + settings.TEMPLATE_CACHE_SECONDS, headers)
+        store[key] = (clock() + settings.TEMPLATE_CACHE_SECONDS, headers)
         out[kind] = list(headers)
     return out
 

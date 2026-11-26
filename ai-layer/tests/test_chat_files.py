@@ -198,6 +198,13 @@ def test_system_prompt_covers_duplicates_and_companion_zip():
     p = SYSTEM_PROMPT.lower()
     assert "already uploaded" in p and "override_duplicate" in p
     assert "zip" in p
+    # a re-upload needs the card's button; a typed yes is not consent (Amendment 2, section 5)
+    assert "a yes to that question counts" not in p and "typed yes alone is not enough" in p
+
+
+def test_system_prompt_says_no_button_when_headers_do_not_match():
+    p = SYSTEM_PROMPT.lower()
+    assert "header_match is false" in p and "offer the right template instead of an upload" in p
 
 
 # --- bounded, sanitised inspection for the model --------------------------------------------------

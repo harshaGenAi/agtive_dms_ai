@@ -252,3 +252,37 @@ def test_upload_limit_falls_back_on_unexpected_shape():
             return await upload_limit_mb(CTX, http)
 
     assert run(go()) == settings.FALLBACK_UPLOAD_LIMIT_MB
+
+
+def test_dealer_template_cache_is_per_org_type_and_role_but_products_cache_is_shared():
+    # The backend serves a different dealer template per caller (Dealer -> sub-dealer template,
+    # Sub-Dealer Admin -> retailer template, ...); product templates are the same for everyone.
+    by_token = {"dealer-tok": b"Organization Name,PAN\nA,B\n",
+                "partner-tok": b"Organization Name,Network Type,Parent Dealer ID,PAN\nA,B,C,D\n"}
+    calls = []
+
+    def handler(req):
+        token = req.headers["authorization"].removeprefix("Bearer ")
+        calls.append((token, req.url.path.rsplit("/bulk-upload", 1)[0].rsplit("/", 1)[-1]))
+        body = by_token[token] if req.url.path.endswith(TEMPLATE_PATHS["dealers"]) else CSV
+        return httpx.Response(200, content=body, headers={"content-disposition": 'attachment; filename="t.csv"'})
+
+    dealer = UserContext(token="dealer-tok", user_id="d1", org_type="DEALER", role="Dealer")
+    partner = UserContext(token="partner-tok", user_id="p1", org_type="PARTNER", role="Partner Admin")
+    clock, cache = Clock(), {}
+
+    async def go():
+        async with client(handler) as http:
+            a = await template_headers(dealer, http, {"dealers"}, cache=cache, clock=clock)
+            b = await template_headers(partner, http, {"dealers", "products"}, cache=cache, clock=clock)
+            c = await template_headers(dealer, http, {"dealers", "products"}, cache=cache, clock=clock)
+            return a, b, c
+
+    a, b, c = run(go())
+    assert a["dealers"] == ["Organization Name", "PAN"]
+    assert b["dealers"] == ["Organization Name", "Network Type", "Parent Dealer ID", "PAN"]
+    assert c["dealers"] == a["dealers"]          # the dealer's own cached template, not the partner's
+    assert b["products"] == c["products"] == ["Name", "Price"]
+    # dealers fetched once per (org type, role); products once for everyone
+    assert [t for t, kind in calls if kind == "dealers"] == ["dealer-tok", "partner-tok"]
+    assert [t for t, kind in calls if kind == "products"] == ["partner-tok"]
