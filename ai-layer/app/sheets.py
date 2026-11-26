@@ -229,9 +229,14 @@ def build_rows_file(sheet: Sheet, row_numbers: Iterable[int], fmt: Literal["csv"
     return out.getvalue()
 
 
+# A GST registration number is personal data; "GST %" / "GST Rate" is a tax rate and stays readable.
+_GST_NUMBER_KEYS = re.compile(r"^(gst|gstin|gst_?(number|no|num|registration_?number|reg_?no))$")
+
+
 def mask_cell(column: str, value: str) -> str:
     key = re.sub(r"[\s\-/]+", "_", (column or "").strip().lower())
-    if _SECRET_KEYS.search(key):
+    gst_key = re.sub(r"[\s\-/.]+", "_", (column or "").strip().lower()).strip("_")
+    if _SECRET_KEYS.search(key) or _GST_NUMBER_KEYS.match(gst_key):
         return "***"
     if _MASK_KEYS.match(key) or any(_MASK_KEYS.match(p) for p in key.split("_")):
         return _mask(value)

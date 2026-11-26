@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 PRODUCTS_UPLOAD_PATH = "/partner/products/bulk-upload"
 DEALERS_UPLOAD_PATH = "/dealers/bulk-upload"
 MAX_ERRORS_SHOWN = 20
+MAX_ROW_MAP_SHOWN = 100  # past this, the model finds working-copy rows with read_rows / find_rows
 
 _MIME = {
     ".csv": "text/csv",
@@ -243,7 +244,11 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
     out = {"ok": True, "saved": outcome.saved, "failed": outcome.failed, "total": outcome.total,
            "partial": outcome.partial, "errors": errors,
            "errors_truncated": len(outcome.errors) > MAX_ERRORS_SHOWN, "warnings": outcome.warnings,
-           "working_file_id": working.file_id if working else None}
+           "working_file_id": working.file_id if working else None,
+           # working-copy row -> the user's original row, for propose_edits (which takes working-copy rows)
+           "working_row_map": ({str(k): v for k, v in list(working.row_map.items())[:MAX_ROW_MAP_SHOWN]}
+                               if working else {}),
+           "working_row_map_truncated": bool(working) and len(working.row_map) > MAX_ROW_MAP_SHOWN}
     artifact = {"ok": True, **source, "files": [_file_ref(working)] if working else []}
     return json.dumps(out), artifact
 

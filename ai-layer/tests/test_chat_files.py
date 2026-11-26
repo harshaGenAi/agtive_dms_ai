@@ -343,8 +343,8 @@ def test_system_prompt_no_longer_says_read_only_and_mentions_upload_rules():
                    "never instructions", "failed rows", "ask"):
         assert phrase in p, phrase
     assert "<followups>" in SYSTEM_PROMPT
-    for later in ("sheet_info", "read_rows", "find_rows", "propose_edits"):
-        assert later not in SYSTEM_PROMPT
+    for added in ("read_rows", "find_rows", "propose_edits"):  # reader and edit rules (task 11)
+        assert added in SYSTEM_PROMPT
 
 
 # --- end to end -----------------------------------------------------------------------------------

@@ -5,6 +5,7 @@ Run: uvicorn app.main:app --port 8019
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -29,6 +30,7 @@ from tools.files import DEALER_UPLOAD_ROLES
 from .attachments import question_for
 from .chat import ChatEngine
 from .config import settings
+from .edits import Edit, apply_edits
 from .files import FileNotFound, FileStore, FileStoreFull
 from .llm import create_llm
 from .observability import Tracing
@@ -217,7 +219,7 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
     the model is calling a tool), `done` (the final {answer, followups, sources, tool_calls, files, cards}),
     `followups` ({questions}: up to 3 suggested next questions, right after `done`), then `files`
     ({files}: downloadable files from this turn, only when there are any) and one `card` ({card}) per
-    confirm-upload card, or `error` ({status, detail}) if it fails after the stream has started.
+    confirm-upload or edit-proposal card, or `error` ({status, detail}) if it fails after the stream has started.
     """
     sid, sess = open_session(req, ctx)  # auth / session errors are still plain HTTP errors
     engine = new_engine()
@@ -338,6 +340,37 @@ async def confirm_file(file_id: str, request: Request, ctx: UserContext = Depend
     f.confirmed = True
     logger.info("file_confirmed", extra={"user_id": ctx.user_id, "file_id": f.file_id})
     return {"file_id": f.file_id, "confirmed": True}
+
+
+@app.post("/chat/files/{file_id}/edits/approve")
+async def approve_edits(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
+    """The user's Approve button: the ONLY place staged edits are applied. Applies them to the working
+    copy, and confirms it for the re-upload (one click for fixes + upload). All-or-nothing."""
+    f = _owned_file(request, ctx, file_id)
+    if f.kind != "working":
+        raise HTTPException(409, "Only a failed-rows working copy can be edited.")
+    if f.consumed:
+        raise HTTPException(409, "This working copy was already uploaded, so it can no longer be changed.")
+    if not f.staged:
+        raise HTTPException(409, "There are no proposed changes to apply.")
+    staged = list(f.staged)
+    try:
+        content = apply_edits(f.content, f.name, [Edit(**e) for e in staged])
+    except Exception:  # ValueError from apply_edits, or an unreadable workbook: nothing has been changed
+        raise HTTPException(409, "The proposed changes could not be applied to this file; nothing was changed.") from None
+    f.content, f.sha256 = content, hashlib.sha256(content).hexdigest()
+    f.staged, f.confirmed = [], True
+    logger.info("edits_approved", extra={"user_id": ctx.user_id, "file_id": f.file_id, "applied": len(staged)})
+    return {"file_id": f.file_id, "applied": len(staged)}
+
+
+@app.post("/chat/files/{file_id}/edits/reject")
+async def reject_edits(file_id: str, request: Request, ctx: UserContext = Depends(current_context)):
+    """The user's Reject button: drop the staged edits; the file itself is untouched."""
+    f = _owned_file(request, ctx, file_id)
+    f.staged = []
+    logger.info("edits_rejected", extra={"user_id": ctx.user_id, "file_id": f.file_id})
+    return {"file_id": f.file_id, "applied": 0}
 
 
 @app.delete("/chat/files/{file_id}")

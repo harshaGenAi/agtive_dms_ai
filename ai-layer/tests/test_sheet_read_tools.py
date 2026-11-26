@@ -197,3 +197,23 @@ def test_readers_refuse_uninspected_and_non_sheet_kinds_before_parsing():
             assert out["ok"] is False and reqs == []
             assert out["error"] == "This file has not been inspected as a dealer or product sheet."
             assert "Alpha" not in json.dumps(out)
+
+
+GST_CSV = b"Name,GST Number,GSTIN,GST %,City\nAlpha,22ABCDE1234F1Z5,27PQRST5678K1Z9,18,Pune\n"
+
+
+def test_gst_number_is_masked_in_read_rows_and_cannot_be_searched_but_gst_rate_stays_readable():
+    store = new_store()
+    f = stored(store, content=GST_CSV, kind="dealers")
+    out, _ = run("read_rows", {"file_id": f.file_id, "start_row": 2, "end_row": 2}, store)
+    values = out["rows"][0]["values"]
+    assert values["GST Number"] == "***" and values["GSTIN"] == "***" and values["GST %"] == "18"
+    text = json.dumps(out)
+    assert "22ABCDE1234F1Z5" not in text and "27PQRST5678K1Z9" not in text
+    fr, _ = run("find_rows", {"file_id": f.file_id, "column": "City", "contains": "pune"}, store)
+    assert fr["ok"] is True and "22ABCDE1234F1Z5" not in json.dumps(fr)
+    for col in ("GST Number", "gstin"):
+        out, _ = run("find_rows", {"file_id": f.file_id, "column": col, "contains": "22AB"}, store)
+        assert out["ok"] is False and "matches" not in out
+    ok, _ = run("find_rows", {"file_id": f.file_id, "column": "GST %", "contains": "18"}, store)
+    assert ok["ok"] is True and ok["total_matches"] == 1

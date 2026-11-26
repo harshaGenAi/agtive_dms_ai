@@ -17,7 +17,7 @@ CTX = UserContext(token="t", user_id="u1", org_id="PRT00001", org_type="PARTNER"
                   allowed_modules={"PRT003"})
 PRODUCTS_CSV = b"Product Name,UOM\nA,kg\nB,xx\nC,kg\n"
 DEALERS_CSV = b"Organization Name,Network Type\nAcme,Sub-Dealer\n"
-READERS = {"sheet_info", "read_rows", "find_rows"}
+READERS = {"sheet_info", "read_rows", "find_rows", "propose_edits"}  # sheet tools, same gating
 NAMES = {"get_product_template", "get_dealer_template", "bulk_upload_products", "bulk_upload_dealers"} | READERS
 
 

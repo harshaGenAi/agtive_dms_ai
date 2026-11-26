@@ -138,6 +138,30 @@ def confirm_cards(files: Sequence[StoredFile], store: FileStore | None = None, o
     return cards
 
 
+def collect_cards(messages: Iterable[BaseMessage], store: FileStore | None = None,
+                  owner: str | None = None) -> list[dict[str, Any]]:
+    """Cards a tool produced (artifact["cards"]), one per (type, file_id), the LATEST one winning (a
+    second proposal replaces the first), in order of first appearance. An edit-proposal card is kept
+    only while its file still has staged edits, so a later proposal that staged nothing withdraws it."""
+    seen: dict[tuple[str, str], dict[str, Any]] = {}
+    for m in messages:
+        if not isinstance(m, ToolMessage) or not isinstance(m.artifact, dict):
+            continue
+        for card in m.artifact.get("cards") or []:
+            if isinstance(card, dict) and card.get("type") and card.get("file_id"):
+                seen[(card["type"], card["file_id"])] = card
+    out = []
+    for (kind, file_id), card in seen.items():
+        if kind == "edit_proposal":
+            try:
+                if store is None or not owner or not store.get(owner, file_id).staged:
+                    continue
+            except FileNotFound:
+                continue
+        out.append(card)
+    return out
+
+
 def collect_files(messages: Iterable[BaseMessage]) -> list[dict[str, Any]]:
     """Every file a tool produced (artifact["files"]), de-duplicated by file_id, in order."""
     seen: dict[str, dict[str, Any]] = {}
