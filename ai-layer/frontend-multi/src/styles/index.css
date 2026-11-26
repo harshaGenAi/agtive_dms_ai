@@ -244,3 +244,13 @@ button.filechip.download:hover:not(:disabled) { background: color-mix(in srgb, v
   .tools { position: absolute; right: 0; top: 0; bottom: 0; width: min(260px, 90%); box-shadow: var(--shadow); }
   .panel.full { position: relative; }
 }
+
+/* ---------- edit proposal card ---------- */
+.card.warn { border-left-color: var(--err); }
+.card.warn > strong { color: var(--err); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.table-wrap { overflow: auto; max-height: 260px; }
+table.edits { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+table.edits th, table.edits td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+table.edits thead th { color: var(--mute); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+table.edits tbody th { font-weight: 600; }

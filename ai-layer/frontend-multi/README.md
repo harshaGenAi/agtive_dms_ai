@@ -20,3 +20,5 @@ To use a different chat service address: `VITE_API_TARGET=http://host:port npm r
 ## Storage
 
 Tokens are kept in `sessionStorage` (key `agtive.multi.sessions`), so panels survive a reload but not a closed tab. Passwords are never stored.
+
+Attach button: the composer can attach a .csv, .xlsx or .zip. The assistant answers questions with read-only tools, can upload an attached spreadsheet after the user clicks the confirm card, and can propose fixes that the user approves with a button. See `../README.md` ("Uploading files from chat").

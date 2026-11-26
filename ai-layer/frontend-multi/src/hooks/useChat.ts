@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { confirmFile, deleteFile, downloadFile, streamChat, uploadFile } from "../api/client";
+import { approveEdits as approveEditsCall, confirmFile, deleteFile, downloadFile, rejectEdits as rejectEditsCall, streamChat, uploadFile } from "../api/client";
 import { ApiError, type ActionResult, type Card, type FileRef } from "../api/types";
 
 export type MessageStatus = "streaming" | "checking" | "done" | "error";
@@ -25,10 +25,18 @@ export interface ChatMessage {
   retryable?: boolean;
 }
 
+/** Sent as the user message after the user approves proposed edits. */
+const APPROVED_MESSAGE = "I approved the changes. Please upload the corrected rows.";
+
 const sameFile = (a: FileRef, b: FileRef) => a.file_id === b.file_id;
 
 /** Identity of a card. Falls back to the whole card for a future type that has no file_id. */
 export function cardKey(card: Card): string {
+  // A replaced proposal for the same file has different edits, so it must get a different key.
+  if (card.type === "edit_proposal") {
+    const edits = card.edits.map((e) => [e.row, e.column, e.old, e.new, e.reason].join("\u001f")).join("\u001e");
+    return `${card.type}:${card.file_id}:${card.edits.length}:${edits}`;
+  }
   const id = (card as { file_id?: unknown }).file_id;
   return `${card.type}:${typeof id === "string" ? id : JSON.stringify(card)}`;
 }
@@ -271,6 +279,55 @@ export function useChat(token: string, onUnauthorized: () => void) {
     [token, onUnauthorized],
   );
 
+  /** Applies the proposed edits to the working copy, then asks the assistant to upload the corrected rows. */
+  const approveEdits = useCallback(
+    async (card: Card): Promise<ActionResult> => {
+      if (card.type !== "edit_proposal") return { ok: false, error: "This card cannot be approved." };
+      if (busyRef.current || !mounted.current) return { ok: false, error: "Please wait for the current answer to finish." };
+      const startEpoch = epoch.current;
+      setBusy(true); // locks the composer and the card buttons while the request is in flight
+      let started = false;
+      try {
+        await approveEditsCall(token, card.file_id, opsSignal());
+        if (epoch.current !== startEpoch) return { ok: true };
+        const ids = [card.file_id];
+        setMessages((all) => [...all, { id: nextId.current++, role: "user", text: APPROVED_MESSAGE, status: "done", fileIds: ids }]);
+        started = true;
+        void ask(APPROVED_MESSAGE, ids);
+        return { ok: true };
+      } catch (err) {
+        if (epoch.current !== startEpoch || (err as Error).name === "AbortError") return { ok: false, error: "Cancelled." };
+        if (err instanceof ApiError && err.status === 401) {
+          onUnauthorized();
+          return { ok: false, error: "Your session has expired." };
+        }
+        return { ok: false, error: err instanceof Error ? err.message : "Could not apply the changes." };
+      } finally {
+        if (!started && epoch.current === startEpoch) setBusy(false);
+      }
+    },
+    [ask, token, onUnauthorized],
+  );
+
+  /** Discards the proposed edits. Nothing is sent to the assistant. */
+  const rejectEdits = useCallback(
+    async (card: Card): Promise<ActionResult> => {
+      if (card.type !== "edit_proposal") return { ok: false, error: "This card cannot be rejected." };
+      try {
+        await rejectEditsCall(token, card.file_id, opsSignal());
+        return { ok: true };
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return { ok: false, error: "Cancelled." };
+        if (err instanceof ApiError && err.status === 401) {
+          onUnauthorized();
+          return { ok: false, error: "Your session has expired." };
+        }
+        return { ok: false, error: err instanceof Error ? err.message : "Could not reject the changes." };
+      }
+    },
+    [token, onUnauthorized],
+  );
+
   /** Saves a file the assistant made. Resolves with an error message, if any. */
   const download = useCallback(
     async (ref: FileRef): Promise<string | null> => {
@@ -301,5 +358,5 @@ export function useChat(token: string, onUnauthorized: () => void) {
     setBusy(false);
   }, []);
 
-  return { messages, busy, send, retry, reset, attach, confirm, cancel, download };
+  return { messages, busy, send, retry, reset, attach, confirm, cancel, approveEdits, rejectEdits, download };
 }

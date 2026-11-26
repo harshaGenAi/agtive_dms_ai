@@ -12,10 +12,14 @@ interface Props {
   busy: boolean;
   onConfirm: (card: Card) => Promise<ActionResult>;
   onCancel: (card: Card) => Promise<ActionResult>;
+  onApprove: (card: Card) => Promise<ActionResult>;
+  onReject: (card: Card) => Promise<ActionResult>;
+  /** file_id -> `${message id}:${card key}` of the newest edit proposal for that file. */
+  latestProposal: Map<string, string>;
   onDownload: (file: FileRef) => Promise<string | null>;
 }
 
-export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onCancel, onDownload }: Props) {
+export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onCancel, onApprove, onReject, latestProposal, onDownload }: Props) {
   if (message.role === "user") {
     return (
       <div className="bubble user">
@@ -60,7 +64,16 @@ export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onC
       )}
       {message.status === "done" &&
         message.cards?.map((c) => (
-          <CardView key={cardKey(c)} card={c} busy={busy} onConfirm={onConfirm} onCancel={onCancel} />
+          <CardView
+            key={cardKey(c)}
+            card={c}
+            busy={busy}
+            onConfirm={onConfirm}
+            onCancel={onCancel}
+            onApprove={onApprove}
+            onReject={onReject}
+            superseded={c.type === "edit_proposal" && latestProposal.get(c.file_id) !== `${message.id}:${cardKey(c)}`}
+          />
         ))}
       {message.status === "done" && (
         <div className="actions">
