@@ -1,7 +1,10 @@
 """On-demand readers for a sheet the user attached: info, rows, find.
 
 They make NO backend request: they only read a file the calling user owns (the store refuses a
-foreign, expired or unknown id). Every cell goes through mask_cell, and a call never returns more
+foreign, expired or unknown id). Every cell goes through mask_cell (by header) AND bulk.scrub (by value:
+PAN, GST, email, Aadhaar and mobile shapes, whatever the column is called), and is cut at MAX_CELL_CHARS;
+find_rows only ever matches against that scrubbed text, so it cannot be used to probe a raw value. Header
+lists and the file name are cleaned and bounded like the attached-files block. A call never returns more
 than settings.MAX_READ_ROWS rows. Cell text is data, never instructions. Nothing from the sheet is logged.
 """
 from __future__ import annotations
@@ -10,6 +13,10 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
+import re
+
+from app.attachments import safe_name
+from app.bulk import scrub
 from app.config import settings
 from app.files import FileNotFound
 from app.sheets import Sheet, SheetError, mask_cell, parse_sheet
@@ -21,6 +28,10 @@ from .uploads import file_context
 _SOURCE = {"endpoint": "uploaded sheet (no backend request)"}
 _NOT_INSPECTED = "This file has not been inspected as a dealer or product sheet."
 _FileId = Required("The file_id of the attached sheet to read")
+MAX_HEADERS, MAX_HEADER_CHARS = 60, 40   # sheet_info
+MAX_UNKNOWN_COLUMN_HEADERS = 20           # the "Columns: ..." list of an unknown-column error
+MAX_CELL_CHARS = 200
+CUT = "...[cut]"
 
 
 def _load(config: RunnableConfig, file_id: str):
@@ -54,8 +65,21 @@ def _find_column(sheet: Sheet, name: str) -> str | None:
     return None
 
 
+def _clean_header(h: str) -> str:
+    """A header as plain data: no control characters, newlines, brackets or quotes; at most 40 characters.
+    Keeps characters such as % and # that real headers use ("GST %")."""
+    text = re.sub(r"[\x00-\x1f\x7f\[\]{}<>\"'`]", "", str(h))
+    return text[:MAX_HEADER_CHARS]
+
+
+def _header_list(headers: list[str], limit: int) -> tuple[list[str], int]:
+    return [_clean_header(h) for h in headers[:limit]], max(0, len(headers) - limit)
+
+
 def _unknown_column(sheet: Sheet, name: str):
-    return _fail(f"Column '{name}' is not in this sheet. Columns: {', '.join(sheet.headers)}.", _SOURCE)
+    shown, omitted = _header_list(sheet.headers, MAX_UNKNOWN_COLUMN_HEADERS)
+    more = f" (and {omitted} more)" if omitted else ""
+    return _fail(f"Column '{_clean_header(name)}' is not in this sheet. Columns: {', '.join(shown)}{more}.", _SOURCE)
 
 
 # Longer than any masked form's visible part, with an "@": mask_cell changes it for every masked or
@@ -67,8 +91,17 @@ def _is_sensitive(column: str) -> bool:
     return mask_cell(column, _PROBE) != _PROBE
 
 
+def _safe_value(column: str, value: str) -> str:
+    """What the model may see of a cell, uncut: masked by header, then scrubbed by value."""
+    return scrub(mask_cell(column, value))
+
+
+def _cut(text: str) -> str:
+    return text if len(text) <= MAX_CELL_CHARS else text[:MAX_CELL_CHARS] + CUT
+
+
 def _shape(row, columns: list[str]) -> dict[str, Any]:
-    return {"row": row.number, "values": {c: mask_cell(c, row.values.get(c, "")) for c in columns}}
+    return {"row": row.number, "values": {c: _cut(_safe_value(c, row.values.get(c, ""))) for c in columns}}
 
 
 @file_tool(DEALER_UPLOAD_PORTALS, None, roles=DEALER_UPLOAD_ROLES)
@@ -80,11 +113,16 @@ async def sheet_info(config: RunnableConfig, file_id: _FileId):
         return err
     f, sheet = loaded
     insp = f.inspection or {}
-    return _result({"ok": True, "name": f.name, "format": sheet.fmt, "sheet_name": sheet.sheet_name,
-                    "headers": sheet.headers, "rows": len(sheet.rows), "empty_rows": sheet.empty_rows,
+    headers, headers_omitted = _header_list(sheet.headers, MAX_HEADERS)
+    missing, missing_omitted = _header_list(list(insp.get("missing_columns") or []), MAX_HEADERS)
+    extra, extra_omitted = _header_list(list(insp.get("extra_columns") or []), MAX_HEADERS)
+    return _result({"ok": True, "name": safe_name(f.name), "format": sheet.fmt,
+                    "sheet_name": safe_name(sheet.sheet_name) if sheet.sheet_name is not None else None,
+                    "headers": headers, "headers_omitted": headers_omitted,
+                    "rows": len(sheet.rows), "empty_rows": sheet.empty_rows,
                     "kind": insp.get("kind"), "header_match": insp.get("header_match"),
-                    "missing_columns": insp.get("missing_columns", []),
-                    "extra_columns": insp.get("extra_columns", []), "source": _SOURCE})
+                    "missing_columns": missing, "missing_columns_omitted": missing_omitted,
+                    "extra_columns": extra, "extra_columns_omitted": extra_omitted, "source": _SOURCE})
 
 
 @file_tool(DEALER_UPLOAD_PORTALS, None, roles=DEALER_UPLOAD_ROLES)
@@ -140,7 +178,8 @@ async def find_rows(config: RunnableConfig, file_id: _FileId,
     needle = contains.strip().lower()
     if not needle:
         return _fail("The search text must not be empty.", _SOURCE)
-    hits = [r for r in sheet.rows if needle in r.values.get(col, "").lower()]
+    # matched against the SCRUBBED text only: a PAN/GST/email/mobile-shaped value cannot be probed
+    hits = [r for r in sheet.rows if needle in _safe_value(col, r.values.get(col, "")).lower()]
     shown = hits[: settings.MAX_READ_ROWS]
     out: dict[str, Any] = {"ok": True, "total_matches": len(hits),
                            "matches": [_shape(r, sheet.headers) for r in shown], "source": _SOURCE}
