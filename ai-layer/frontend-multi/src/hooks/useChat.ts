@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { approveEdits as approveEditsCall, confirmFile, deleteFile, downloadFile, rejectEdits as rejectEditsCall, streamChat, uploadFile } from "../api/client";
 import { ApiError, type ActionResult, type Card, type FileRef } from "../api/types";
+import {
+  COMPANION_TTL_MS,
+  extensionOf,
+  isSheet,
+  isZip,
+  MAX_STAGED,
+  needsCompanion,
+  ONE_ZIP,
+  TOO_MANY,
+  WRONG_TYPE,
+  ZIP_FIRST,
+  type ReadyFile,
+  type StagedFile,
+} from "../lib/attachments";
 
 export type MessageStatus = "streaming" | "checking" | "done" | "error";
 
-export const ATTACH_EXTENSIONS = [".csv", ".xlsx", ".zip"];
-/** The backend keeps an uploaded file for 30 minutes; stop offering a companion slightly before that. */
-const COMPANION_TTL_MS = 25 * 60 * 1000;
+const ignore = () => undefined;
 
 export interface ChatMessage {
   id: number;
@@ -56,6 +68,39 @@ function addNew<T>(have: T[] | undefined, more: T[] | undefined, same: (a: T, b:
 const patchLastOf = (all: ChatMessage[], patch: (m: ChatMessage) => Partial<ChatMessage>) =>
   all.map((m, i) => (i === all.length - 1 ? { ...m, ...patch(m) } : m));
 
+const refOf = (f: ReadyFile, kind: FileRef["kind"]): FileRef => ({ file_id: f.upload.file_id, name: f.upload.name, size: f.upload.size, kind });
+
+/**
+ * What a send carries: the ids (sheet first, then its .zip), the chips for the user bubble, and the
+ * companion bookkeeping. `null` when a lone .zip has no sheet to go with.
+ */
+function planSend(ready: ReadyFile[], pendingSheetId: string | null) {
+  const sheets = ready.filter((f) => !isZip(f.name));
+  const zip = ready.find((f) => isZip(f.name));
+  if (zip && sheets.length === 0 && !pendingSheetId) return null;
+  const ids: string[] = [];
+  const refs: FileRef[] = [];
+  if (zip && sheets.length === 0) ids.push(pendingSheetId!); // the sheet from an earlier turn
+  for (const s of sheets) {
+    ids.push(s.upload.file_id);
+    refs.push(refOf(s, "upload"));
+  }
+  if (zip) {
+    ids.push(zip.upload.file_id);
+    refs.push(refOf(zip, "companion"));
+  }
+  const owner = sheets.find((s) => needsCompanion(s.upload.inspection)) ?? sheets[0];
+  return {
+    ids,
+    refs,
+    hasSheet: sheets.length > 0,
+    /** sheet id -> zip id, for the confirm turn. */
+    pair: zip ? { sheetId: owner ? owner.upload.file_id : pendingSheetId!, zipId: zip.upload.file_id } : null,
+    /** A sent sheet that still waits for its .zip (sent without one). */
+    waiting: zip ? undefined : sheets.find((s) => needsCompanion(s.upload.inspection)),
+  };
+}
+
 /** The conversation: sends questions, fills the answer in as it streams, supports retry and file attachments. */
 export function useChat(token: string, onUnauthorized: () => void) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -69,10 +114,36 @@ export function useChat(token: string, onUnauthorized: () => void) {
   const epoch = useRef(0); // bumped by reset and unmount: results of older requests are dropped
   const pendingCompanion = useRef<{ sheetId: string; createdAt: number } | null>(null);
   const companions = useRef(new Map<string, string>()); // sheet file_id -> companion .zip file_id
+  // The composer's tray. The ref is the current value for async code; the state is for rendering.
+  const [staged, setStagedState] = useState<StagedFile[]>([]);
+  const stagedRef = useRef<StagedFile[]>([]);
+  const [trayNotice, setTrayNotice] = useState<string | null>(null);
+  const uploads = useRef(new Map<string, AbortController>()); // localId -> its in-flight upload
+  const nextLocal = useRef(1);
+  const tokenRef = useRef(token); // for the unmount cleanup, which runs with the first render's closure
+
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
 
   const setBusy = (b: boolean) => {
     busyRef.current = b;
     setBusyState(b);
+  };
+
+  const setTray = (next: StagedFile[]) => {
+    stagedRef.current = next;
+    if (mounted.current) setStagedState(next);
+  };
+  const replaceChip = (next: StagedFile) => setTray(stagedRef.current.map((f) => (f.localId === next.localId ? next : f)));
+
+  /** Empties the tray: aborts uploads in flight and discards uploaded files (best effort). */
+  const discardTray = () => {
+    for (const c of uploads.current.values()) c.abort();
+    uploads.current.clear();
+    for (const f of stagedRef.current) if (f.state === "ready") void deleteFile(tokenRef.current, f.upload.file_id).catch(ignore);
+    setTray([]);
+    if (mounted.current) setTrayNotice(null);
   };
 
   useEffect(() => {
@@ -82,7 +153,9 @@ export function useChat(token: string, onUnauthorized: () => void) {
       epoch.current++;
       abort.current?.abort();
       ops.current?.abort();
+      discardTray(); // only refs are touched once `mounted` is false
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const opsSignal = () => {
@@ -93,6 +166,13 @@ export function useChat(token: string, onUnauthorized: () => void) {
   const forgetCompanion = (sheetId: string) => {
     if (pendingCompanion.current?.sheetId === sheetId) pendingCompanion.current = null;
     companions.current.delete(sheetId);
+  };
+
+  /** The sheet from an earlier turn that waits for its .zip, if it is still fresh. */
+  const livePending = () => {
+    const p = pendingCompanion.current;
+    if (p && Date.now() - p.createdAt > COMPANION_TTL_MS) pendingCompanion.current = null;
+    return pendingCompanion.current;
   };
 
   const patchLast = (patch: Partial<ChatMessage>) => setMessages((all) => patchLastOf(all, () => patch));
@@ -152,14 +232,129 @@ export function useChat(token: string, onUnauthorized: () => void) {
     [token, onUnauthorized],
   );
 
-  const send = useCallback(
-    (text: string, fileIds: string[] = []) => {
+  /** Sends a question with no files (suggestions, follow-ups, broadcasts). The tray is left as it is. */
+  const sendText = useCallback(
+    (text: string) => {
       const question = text.trim();
-      if (!question || busyRef.current) return;
-      setMessages((all) => [...all, { id: nextId.current++, role: "user", text: question, status: "done", fileIds }]);
-      void ask(question, fileIds);
+      if (!question || busyRef.current || !mounted.current) return;
+      setMessages((all) => [...all, { id: nextId.current++, role: "user", text: question, status: "done", fileIds: [] }]);
+      void ask(question, []);
     },
     [ask],
+  );
+
+  /**
+   * Sends the composer's turn: the text (may be empty) with the tray's ready files, as one user message.
+   * Returns false when nothing was sent (busy, an upload still running, nothing to send, or a lone .zip).
+   */
+  const send = useCallback(
+    (text: string): boolean => {
+      if (busyRef.current || !mounted.current) return false;
+      const tray = stagedRef.current;
+      if (tray.some((f) => f.state === "uploading")) return false;
+      const question = text.trim();
+      const ready = tray.filter((f): f is ReadyFile => f.state === "ready");
+      if (!question && ready.length === 0) return false;
+
+      const plan = planSend(ready, livePending()?.sheetId ?? null);
+      if (!plan) {
+        // A .zip on its own, and no sheet from an earlier turn waits for it: refuse it on its chip.
+        const zip = ready.find((f) => isZip(f.name))!;
+        void deleteFile(token, zip.upload.file_id).catch(ignore);
+        replaceChip({ localId: zip.localId, name: zip.name, size: zip.size, state: "error", error: ZIP_FIRST });
+        return false;
+      }
+      if (plan.pair) {
+        companions.current.set(plan.pair.sheetId, plan.pair.zipId);
+        pendingCompanion.current = null;
+      } else if (plan.hasSheet) {
+        pendingCompanion.current = plan.waiting ? { sheetId: plan.waiting.upload.file_id, createdAt: plan.waiting.uploadedAt } : null;
+      }
+      setTray([]); // ready files go with the message; refused ones are dropped
+      setTrayNotice(null);
+      setMessages((all) => [
+        ...all,
+        { id: nextId.current++, role: "user", text: question, status: "done", files: plan.refs.length ? plan.refs : undefined, fileIds: plan.ids },
+      ]);
+      void ask(question, plan.ids); // sets busy synchronously
+      return true;
+    },
+    [ask, token],
+  );
+
+  /** Uploads one picked file in the background and updates its chip. No turn starts. */
+  const startUpload = useCallback(
+    async (chip: StagedFile, file: File) => {
+      const startEpoch = epoch.current;
+      const ctl = new AbortController();
+      uploads.current.set(chip.localId, ctl);
+      const base = { localId: chip.localId, name: chip.name, size: chip.size };
+      // Still wanted: no reset/unmount since it started, and the chip was not removed.
+      const wanted = () => epoch.current === startEpoch && stagedRef.current.some((f) => f.localId === chip.localId);
+      try {
+        const up = await uploadFile(token, file, ctl.signal);
+        if (!wanted()) {
+          void deleteFile(token, up.file_id).catch(ignore);
+          return;
+        }
+        const others = stagedRef.current.filter((f) => f.localId !== chip.localId && f.state !== "error");
+        if (isZip(chip.name) && !others.some((f) => isSheet(f.name)) && !livePending()) {
+          void deleteFile(token, up.file_id).catch(ignore);
+          replaceChip({ ...base, state: "error", error: ZIP_FIRST });
+          return;
+        }
+        replaceChip({ ...base, state: "ready", upload: up, uploadedAt: Date.now() });
+      } catch (err) {
+        if ((err as Error).name === "AbortError" || !wanted()) return;
+        if (err instanceof ApiError && err.status === 401) {
+          replaceChip({ ...base, state: "error", error: "Your session has expired." });
+          return onUnauthorized();
+        }
+        replaceChip({ ...base, state: "error", error: err instanceof Error ? err.message : "The file could not be uploaded." });
+      } finally {
+        if (uploads.current.get(chip.localId) === ctl) uploads.current.delete(chip.localId);
+      }
+    },
+    [token, onUnauthorized],
+  );
+
+  /** Adds picked or dropped files to the tray and starts their uploads. Refused files get a tray notice. */
+  const stage = useCallback(
+    (files: File[]) => {
+      if (!mounted.current) return;
+      let notice: string | null = null;
+      const added: { chip: StagedFile; file: File }[] = [];
+      const live = () => [...stagedRef.current, ...added.map((a) => a.chip)].filter((f) => f.state !== "error");
+      for (const file of files) {
+        if (!extensionOf(file.name)) notice = WRONG_TYPE;
+        else if (live().length >= MAX_STAGED) notice = TOO_MANY;
+        else if (isZip(file.name) && live().some((f) => isZip(f.name))) notice = ONE_ZIP;
+        else added.push({ chip: { localId: `staged-${nextLocal.current++}`, name: file.name, size: file.size, state: "uploading" }, file });
+      }
+      setTrayNotice(notice);
+      if (added.length === 0) return;
+      setTray([...stagedRef.current, ...added.map((a) => a.chip)]); // every chip is in the tray before any upload settles
+      for (const { chip, file } of added) void startUpload(chip, file);
+    },
+    [startUpload],
+  );
+
+  /** Removes a chip: aborts its upload, or discards the uploaded file (best effort). */
+  const unstage = useCallback(
+    (localId: string) => {
+      const chip = stagedRef.current.find((f) => f.localId === localId);
+      if (!chip) return;
+      setTray(stagedRef.current.filter((f) => f.localId !== localId));
+      setTrayNotice(null);
+      const ctl = uploads.current.get(localId);
+      if (ctl) {
+        uploads.current.delete(localId);
+        ctl.abort(); // if the server already has it, startUpload sees the chip is gone and deletes it
+      } else if (chip.state === "ready") {
+        void deleteFile(token, chip.upload.file_id).catch(ignore);
+      }
+    },
+    [token],
   );
 
   /** Re-ask the last question after a failure; the failed bubble is replaced. Sends exactly the same file ids. */
@@ -170,63 +365,6 @@ export function useChat(token: string, onUnauthorized: () => void) {
     setMessages((all) => all.slice(0, -1)); // drop the failed answer
     void ask(last.text, last.fileIds);
   }, [ask, messages]);
-
-  const addNote = (text: string, status: MessageStatus) =>
-    setMessages((all) => [...all, { id: nextId.current++, role: "assistant", text, status, retryable: false }]);
-
-  /** Uploads a file; a sheet (or a .zip that belongs to a waiting sheet) then starts a turn with no text. */
-  const attach = useCallback(
-    async (file: File) => {
-      if (busyRef.current || !mounted.current) return;
-      const lower = file.name.toLowerCase();
-      if (!ATTACH_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-        addNote("Only .csv, .xlsx and .zip files can be attached.", "error");
-        return;
-      }
-      const startEpoch = epoch.current;
-      setBusy(true);
-      try {
-        const up = await uploadFile(token, file, opsSignal());
-        if (epoch.current !== startEpoch) {
-          // The chat was reset or closed while uploading: discard the file, show nothing.
-          void deleteFile(token, up.file_id).catch(() => undefined);
-          return;
-        }
-        const isZip = lower.endsWith(".zip");
-        let ids: string[];
-        let kind: FileRef["kind"];
-        if (isZip) {
-          const pending = pendingCompanion.current;
-          if (!pending || Date.now() - pending.createdAt > COMPANION_TTL_MS) {
-            pendingCompanion.current = null;
-            void deleteFile(token, up.file_id).catch(() => undefined);
-            addNote("Attach the spreadsheet first, then the images/documents ZIP.", "done");
-            setBusy(false);
-            return;
-          }
-          companions.current.set(pending.sheetId, up.file_id);
-          pendingCompanion.current = null;
-          ids = [pending.sheetId, up.file_id];
-          kind = "companion";
-        } else {
-          const insp = up.inspection;
-          pendingCompanion.current =
-            insp?.needs_companion === true && insp.allowed && !insp.problem ? { sheetId: up.file_id, createdAt: Date.now() } : null;
-          ids = [up.file_id];
-          kind = "upload";
-        }
-        const ref: FileRef = { file_id: up.file_id, name: up.name, size: up.size, kind };
-        setMessages((all) => [...all, { id: nextId.current++, role: "user", text: "", status: "done", files: [ref], fileIds: ids }]);
-        await ask("", ids); // ask keeps the chat busy until the answer is done
-      } catch (err) {
-        if (epoch.current !== startEpoch || (err as Error).name === "AbortError") return;
-        setBusy(false);
-        if (err instanceof ApiError && err.status === 401) return onUnauthorized();
-        addNote(err instanceof Error ? err.message : "The file could not be uploaded.", "error");
-      }
-    },
-    [ask, token, onUnauthorized],
-  );
 
   /** Confirms the upload on the server, then tells the assistant to go ahead. */
   const confirm = useCallback(
@@ -349,12 +487,13 @@ export function useChat(token: string, onUnauthorized: () => void) {
     [token, onUnauthorized],
   );
 
-  /** Start a fresh conversation: stops any answer or upload in progress and forgets the history. */
+  /** Start a fresh conversation: stops any answer or upload in progress, empties the tray and forgets the history. */
   const reset = useCallback(() => {
     epoch.current++;
     abort.current?.abort();
     ops.current?.abort();
     ops.current = null;
+    discardTray();
     sessionId.current = null;
     pendingCompanion.current = null;
     companions.current.clear();
@@ -362,5 +501,5 @@ export function useChat(token: string, onUnauthorized: () => void) {
     setBusy(false);
   }, []);
 
-  return { messages, busy, send, retry, reset, attach, confirm, cancel, approveEdits, rejectEdits, download };
+  return { messages, busy, send, sendText, retry, reset, staged, trayNotice, stage, unstage, confirm, cancel, approveEdits, rejectEdits, download };
 }
