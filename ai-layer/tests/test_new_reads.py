@@ -33,8 +33,9 @@ CASES = [
      "/indents/parent-products", {"parent_id": "DLR1"}),
     ("list_retailer_returnable_orders", {}, ctx("RETAILER", "Retailer"), "/returns/orders", {}),
     ("get_retailer_returnable_order", {"order_id": "ORD9"}, ctx("RETAILER", "Retailer"), "/returns/orders/ORD9", {}),
-    ("list_categories", {"only_roots": True}, ctx("PARTNER"), "/categories", {"only_roots": "true"}),
-    ("list_brands", {"search": "abc"}, ctx("PARTNER"), "/brands", {"search": "abc"}),
+    # the catalog list tools look up names first (a second request), then make the main call: 25 rows unless a limit is given
+    ("list_categories", {"only_roots": True}, ctx("PARTNER"), "/categories/", {"only_roots": "true", "limit": "25"}),
+    ("list_brands", {"search": "abc"}, ctx("PARTNER"), "/brands/", {"search": "abc", "limit": "25"}),
 ]
 
 
@@ -43,10 +44,10 @@ def test_tool_calls_the_right_get_endpoint(name, args, c, path, query):
     seen = Seen()
     msg = invoke(name, args, seen, ctx=c)
     assert msg.artifact["ok"] is True
-    (req,) = seen.requests
-    assert req.method == "GET" and req.url.path == BASE_PATH + path
+    assert seen.requests and all(r.method == "GET" and r.headers["authorization"] == "Bearer t" for r in seen.requests)
+    req = seen.requests[-1]                       # the main call; a tool may look something up first
+    assert req.url.path == BASE_PATH + path
     assert dict(req.url.params) == query
-    assert req.headers["authorization"] == "Bearer t"
 
 
 def test_each_new_tool_is_offered_only_to_its_own_portal_and_role():

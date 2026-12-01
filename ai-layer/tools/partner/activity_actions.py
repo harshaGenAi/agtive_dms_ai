@@ -17,27 +17,27 @@ _ID = Required("Activity id as shown in list_activities, for example ACT00001")
 
 @partner_action_tool(module="PRT006")
 async def approve_activity(config: RunnableConfig, activity_id: _ID, remarks: Text("Optional note recorded with the approval") = None):
-    """CHANGES DATA. Approve one pending activity (Partner Admin only). Call only after the user
-    has explicitly confirmed this exact activity. Needs the activity id."""
-    return await write_call(config, "/activities/{activity_id}/approve", locals(), ("remarks",))
+    """CHANGES DATA. Approves one pending activity, with an optional remark. Partner Admin only. Call only after the user has explicitly confirmed this exact activity. Needs the activity id from list_activities."""
+    return await write_call(config, "/activities/{activity_id}/approve", dict(
+            activity_id=activity_id, remarks=remarks), ("remarks",))
 
 
 @partner_action_tool(module="PRT006")
 async def reject_activity(config: RunnableConfig, activity_id: _ID, reason: Required("Why the activity is rejected")):
-    """CHANGES DATA. Reject one pending activity with a reason (Partner Admin only). Call only
-    after the user has explicitly confirmed this exact activity and reason. Needs the activity id."""
-    return await write_call(config, "/activities/{activity_id}/reject", locals(), ("reason",))
+    """CHANGES DATA. Rejects one pending activity and records the reason. Partner Admin only. Call only after the user has explicitly confirmed this exact activity and reason. Needs the activity id from list_activities."""
+    return await write_call(config, "/activities/{activity_id}/reject", dict(
+            activity_id=activity_id, reason=reason), ("reason",))
 
 
 @partner_action_tool(module="PRT006")
 async def complete_activity(config: RunnableConfig, activity_id: _ID, remarks: Text("Optional note recorded with the completion") = None):
-    """CHANGES DATA. Approve a pending completion request and mark the activity completed (Partner
-    Admin only). Call only after the user has explicitly confirmed this exact activity."""
-    return await write_call(config, "/activities/{activity_id}/complete", locals(), ("remarks",))
+    """CHANGES DATA. Approves a pending completion request and marks the activity completed, with an optional remark. Partner Admin only. Call only after the user has explicitly confirmed this exact activity. Needs the activity id."""
+    return await write_call(config, "/activities/{activity_id}/complete", dict(
+            activity_id=activity_id, remarks=remarks), ("remarks",))
 
 
 @partner_action_tool(module="PRT006")
 async def reject_activity_completion(config: RunnableConfig, activity_id: _ID, reason: Required("Why the completion request is rejected")):
-    """CHANGES DATA. Reject a pending completion request with a reason (Partner Admin only). Call
-    only after the user has explicitly confirmed this exact activity and reason."""
-    return await write_call(config, "/activities/{activity_id}/reject-completion", locals(), ("reason",))
+    """CHANGES DATA. Rejects a pending completion request on an activity and records the reason. Partner Admin only. Call only after the user has explicitly confirmed this exact activity and reason. Needs the activity id."""
+    return await write_call(config, "/activities/{activity_id}/reject-completion", dict(
+            activity_id=activity_id, reason=reason), ("reason",))

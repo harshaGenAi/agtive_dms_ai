@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlparse
 
 import httpx
+import pytest
 
 from app.config import settings
 from app.session import UserContext, _view_modules
@@ -66,9 +67,13 @@ def test_every_tool_only_sends_a_get_with_the_user_token():
         props = t.tool_call_schema.model_json_schema().get("properties", {})
         msg = invoke(t.name, {k: sample(v) for k, v in props.items()}, rec)
         assert msg.status != "error" and json.loads(msg.content)["ok"], f"{t.name}: {msg.content[:200]}"
-        assert len(rec.requests) == 1 and rec.requests[0].method == "GET", t.name
-        assert rec.requests[0].headers["authorization"] == "Bearer t", t.name
-        assert "{" not in rec.requests[0].url.path, f"{t.name} left a placeholder unfilled"
+        # Most tools make one request. The few that read several pages or combine routes (order totals, the order
+        # summary) make more, but every request must still be a GET with the user's token and a filled-in path.
+        assert rec.requests, t.name
+        for request in rec.requests:
+            assert request.method == "GET", t.name
+            assert request.headers["authorization"] == "Bearer t", t.name
+            assert "{" not in request.url.path, f"{t.name} left a placeholder unfilled"
 
 
 def test_menu_lock_and_portal_lock():
@@ -105,13 +110,15 @@ def test_org_id_comes_from_context_not_model():
     assert json.loads(msg.content)["ok"]
     url = rec.requests[0].url
     assert url.path == f"{BASE_PATH}/inventories/entity/PRT00001/critical-alerts"
-    assert dict(url.params) == {"limit": "5"}
+    # the tool reads every page itself (100 a time) and applies the model's limit to the result, so the request is the page
+    assert dict(url.params) == {"limit": "100", "skip": "0"}
 
 
 def test_unknown_args_dropped_and_enum_checked():
     rec = Recorder()
     invoke("list_invoices", {"status": "over_due", "evil": "x"}, rec)
-    assert dict(rec.requests[0].url.params) == {"status": "over_due"}
+    # the unknown argument is dropped; the list tool asks for 25 rows when the model gives no limit
+    assert dict(rec.requests[0].url.params) == {"status": "over_due", "limit": "25"}
 
     rec = Recorder()
     msg = invoke("list_invoices", {"status": "bogus"}, rec)
@@ -209,3 +216,49 @@ def test_dealer_tools_never_use_the_unscoped_dealer_routes():
         path = rec.requests[0].url.path.removeprefix(BASE_PATH)
         if path.startswith("/dealers"):
             assert path.startswith("/dealers/DLR00007/") or path == "/dealers/sub-dealer-summary", f"{t.name}: {path}"
+
+
+# --- path segments: "." and ".." survive quote() and the HTTP client would collapse them ---------
+def test_dot_segments_in_a_path_param_are_refused_before_any_request():
+    for value in ("..", ".", " .. "):
+        rec = Recorder()
+        msg = invoke("get_order", {"order_id": value}, rec)
+        out = json.loads(msg.content)
+        assert rec.requests == [] and out["ok"] is False and "order_id" in out["error"], value
+
+
+def test_dots_inside_a_real_id_are_fine():
+    rec = Recorder()
+    invoke("get_order", {"order_id": "ORD.2026..01"}, rec)
+    assert rec.requests[0].url.raw_path.decode().split("?")[0] == f"{BASE_PATH}/orders/get-order/ORD.2026..01"
+
+
+def test_write_call_refuses_dot_segments_too():
+    from tools._base import write_call
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: pytest.fail("sent"))) as http:
+            cfg = {"configurable": {"user_ctx": CTX, "http": http}}
+            return await write_call(cfg, "/activities/{activity_id}/approve", {"activity_id": ".."}, ("remarks",))
+    content, _ = asyncio.run(go())
+    assert json.loads(content)["ok"] is False
+
+
+# --- arguments are listed explicitly: nothing else in scope can reach the query -------------------
+def test_no_tool_passes_locals_to_the_backend():
+    import ast
+    import pathlib
+    offenders = []
+    for path in pathlib.Path(__file__).resolve().parent.parent.joinpath("tools").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "locals":
+                offenders.append(f"{path.name}:{node.lineno}")
+    assert offenders == []
+
+
+def test_login_history_is_offered_to_partner_admins_only():
+    names = lambda role: {t.name for t in tools_for("PARTNER", {"PRT002"}, role)}
+    assert "get_employee_login_history" in names("Partner Admin")
+    assert "get_employee_login_history" not in names("TSM")
+    assert "get_employee_login_history" not in names(None)
+    assert "list_employees" in names("TSM")  # the rest of the module is unchanged
