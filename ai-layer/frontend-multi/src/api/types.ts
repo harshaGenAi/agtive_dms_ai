@@ -20,7 +20,7 @@ export interface FileRef {
   kind: FileKind;
 }
 
-export type UploadKind = "products" | "dealers";
+export type UploadKind = "products" | "dealers" | "partners" | "non_partner_products";
 
 export interface Inspection {
   kind: UploadKind | null;
@@ -32,6 +32,8 @@ export interface Inspection {
   allowed: boolean;
   problem: null | "role_not_allowed" | "empty" | "no_template_match" | "ambiguous" | "template_unavailable" | "duplicate_headers";
   needs_companion: boolean;
+  /** A dealer's brand products also need the brand authorization and agency credentials PDFs. */
+  needs_documents?: boolean;
   warnings: string[];
 }
 
@@ -39,7 +41,7 @@ export interface UploadedFile {
   file_id: string;
   name: string;
   size: number;
-  /** Absent for a .zip: only spreadsheets are inspected. */
+  /** Absent for a .zip or .pdf: only spreadsheets are inspected. */
   inspection?: Inspection;
 }
 

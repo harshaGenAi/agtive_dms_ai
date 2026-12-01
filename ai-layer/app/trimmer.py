@@ -29,10 +29,22 @@ def redact(obj: Any, mask_contacts: bool = True) -> Any:
     return obj
 
 
-def _project(item: Any, fields: list[str]) -> Any:
+def _project(item: Any, fields: list[Any]) -> Any:
+    """Keep only `fields` of a row. An entry is a name, or (name, [sub-fields]) to also slim a nested list/dict."""
     if not isinstance(item, dict):
         return item
-    return {f: item[f] for f in fields if f in item}
+    out: dict[str, Any] = {}
+    for f in fields:
+        name, sub = (f, None) if isinstance(f, str) else f
+        if name not in item:
+            continue
+        value = item[name]
+        if sub and isinstance(value, list):
+            value = [_project(v, sub) for v in value]
+        elif sub and isinstance(value, dict):
+            value = _project(value, sub)
+        out[name] = value
+    return out
 
 
 def _rows_of(d: Any):
@@ -45,13 +57,16 @@ def _rows_of(d: Any):
     return None, None
 
 
-def trim(payload: Any, fields: list[str] | None, max_rows: int) -> tuple[Any, dict[str, Any]]:
-    """Keep `fields` and at most `max_rows` rows. Returns (data, note)."""
+def trim(payload: Any, fields: list[Any] | None, max_rows: int, record: bool = False) -> tuple[Any, dict[str, Any]]:
+    """Keep `fields` and at most `max_rows` rows. Returns (data, note).
+
+    `record` says the response is one record, even if it has a key such as "items" (an order's lines) that
+    would otherwise make it look like a list."""
     note: dict[str, Any] = {}
     data = payload.get("data", payload) if isinstance(payload, dict) else payload
     total = payload.get("total") if isinstance(payload, dict) else None
 
-    rows, key = _rows_of(data)
+    rows, key = (None, None) if record else _rows_of(data)
     if rows is not None:
         if total is None and isinstance(data, dict):
             total = data.get("total")

@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 TEMPLATE_PATHS = {
     "products": "/partner/products/bulk-upload/template",
     "dealers": "/dealers/bulk-upload/template",
+    "partners": "/partners/bulk-upload/template",
+    "non_partner_products": "/non-partner-products/bulk-upload/template",
 }
 UPLOAD_LIMIT_PATH = "/admin/settings/upload-limit"
 

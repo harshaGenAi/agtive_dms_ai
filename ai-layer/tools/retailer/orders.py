@@ -12,15 +12,14 @@ catalog.py.
 """
 from langchain_core.runnables import RunnableConfig
 
-from .._base import Choice, DateFrom, DateTo, Limit, Required, Skip, SortDir, Text, call, retailer_tool
+from .._base import ORDER_LIST_FIELDS, Choice, DateFrom, DateTo, Limit, Required, Skip, SortDir, Text, call, retailer_tool
 
 ROLES = ("Retailer Admin", "Retailer")
 
 
 @retailer_tool(module="RET002", roles=ROLES)
 async def get_retailer_order_summary(config: RunnableConfig):
-    """Counts of the retailer's own purchase orders by status (for example Sales Order Created,
-    Invoice, Dispatched, In Transit, Delivered, Order Closed)."""
+    """Returns counts of the retailer's own purchase orders by status: total, sales order, invoice, dispatch, in transit, delivered, order closed and collected, plus total value. Use for "how many orders are in transit". To see the orders themselves use list_retailer_orders."""
     return await call(config, "/orders/order-summary")
 
 
@@ -38,19 +37,19 @@ async def list_retailer_orders(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the orders the retailer placed with its supplier, with filters. Use to find orders by
-    status, priority or date, for example orders not yet delivered."""
-    return await call(config, "/orders/list-orders", locals())
+    """Returns the orders the retailer placed with its supplier: order number, status, amounts and dates, one page with the total. Use to find orders by status, priority, territory or date, for example "my orders not yet delivered". For counts use get_retailer_order_summary; for one order use get_retailer_order."""
+    return await call(config, "/orders/list-orders", dict(
+            search=search, territory=territory, status=status, priority=priority, date_from=date_from,
+            date_to=date_to, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit), fields=ORDER_LIST_FIELDS)
 
 
 @retailer_tool(module="RET002", roles=ROLES)
 async def get_retailer_order(config: RunnableConfig, order_id: Required("Order id as shown in list_retailer_orders")):
-    """Full detail of one of the retailer's orders: items, status, amounts and supplier. Needs the order id."""
-    return await call(config, "/orders/get-order/{order_id}", locals())
+    """Returns the full detail of one of the retailer's orders: items, status, amounts and supplier. Use for "what is in order X". Needs the order id from list_retailer_orders. For delivery progress use get_retailer_order_tracking; for its invoice use get_retailer_invoice_by_order."""
+    return await call(config, "/orders/get-order/{order_id}", dict(order_id=order_id))
 
 
 @retailer_tool(module="RET002", roles=ROLES)
 async def get_retailer_order_tracking(config: RunnableConfig, order_id: Required("Order id as shown in list_retailer_orders")):
-    """Delivery tracking steps for one of the retailer's orders (created, invoiced, dispatched,
-    in transit, delivered). Needs the order id."""
-    return await call(config, "/orders/tracking/{order_id}", locals())
+    """Returns the delivery tracking of one of the retailer's orders: current step, the steps (created, invoiced, dispatched, in transit, delivered) and status history. Use for "where is my order". Needs the order id from list_retailer_orders. For the items and amounts use get_retailer_order."""
+    return await call(config, "/orders/tracking/{order_id}", dict(order_id=order_id))

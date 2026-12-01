@@ -22,10 +22,8 @@ async def get_retailer_dashboard(
     period: Num("Window in days, 7 to 365: 7 week, 30 month, 90 quarter, 365 year", ge=7, le=365) = None,
     indent_limit: Num("How many pending indents to include, 1 to 50", ge=1, le=50) = None,
 ):
-    """The retailer's own dashboard in one call: KPIs, sales and order trend, stock health,
-    payables ageing and indent status. Use for broad questions like "how is my shop doing" or
-    "what needs my attention"."""
-    return await call(config, "/dealers/{org_id}/dashboard-overview", locals())
+    """Returns the retailer's own dashboard in one call: KPIs, average order value, sales and order trend, stock health, receivables ageing and pending indents. Use for broad questions like "how is my shop doing" or "what needs my attention". For one specific list or count use the matching summary or list tool instead."""
+    return await call(config, "/dealers/{org_id}/dashboard-overview", dict(period=period, indent_limit=indent_limit))
 
 
 @retailer_tool(module=None, roles=ROLES)
@@ -36,6 +34,5 @@ async def list_retailer_notifications(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The logged-in user's notifications (order, indent, campaign and activity updates). Use for
-    "do I have any new notifications" or "what changed on my orders"."""
-    return await call(config, "/notifications/", locals())
+    """Returns the logged-in user's notifications: source, type, title, message, read flag and created date, one page with the total. Use for "do I have any new notifications" or "what changed on my orders". Filter by unread or read and by source (order, indent, campaign, activity)."""
+    return await call(config, "/notifications/", dict(is_read=is_read, source=source, skip=skip, limit=limit))

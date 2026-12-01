@@ -28,8 +28,10 @@ async def get_sub_dealer_invoice_summary(
     date_to: DateTo = None,
 ):
     """Counts and amounts of the sub-dealer's invoices by status (issued, paid, partially paid,
-    overdue). Use for "how much do I owe my parent" or "which of my retailers are overdue"."""
-    return await call(config, "/orders/invoices/summary", locals())
+    overdue). Use for "how much do I owe my parent" or "how many retailer invoices are overdue".
+    Choose received (from my parent) or issued (to my retailers). For the invoices themselves use
+    list_sub_dealer_invoices."""
+    return await call(config, "/orders/invoices/summary", dict(view=view, date_from=date_from, date_to=date_to))
 
 
 @sub_dealer_tool(module="SDL008", roles=BOTH)
@@ -47,27 +49,38 @@ async def list_sub_dealer_invoices(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the sub-dealer's invoices with filters. Use status over_due for overdue invoices."""
-    return await call(config, "/orders/invoices/list", locals())
+    """List the sub-dealer's invoices with number, party, amount and status. Use for "my unpaid
+    invoices" or "overdue invoices" (status over_due). Choose received (from my parent) or issued
+    (to my retailers); filter by status, payment mode or dates. For totals use
+    get_sub_dealer_invoice_summary."""
+    return await call(config, "/orders/invoices/list", dict(
+            view=view, status=status, search=search, payment_mode=payment_mode, date_from=date_from,
+            date_to=date_to, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL008", roles=BOTH)
 async def get_sub_dealer_invoice(config: RunnableConfig, invoice_id: Required("Invoice id as shown in list_sub_dealer_invoices")):
-    """Full detail of one invoice: lines, taxes, amount, paid, balance and payment history. Needs the invoice id."""
-    return await call(config, "/orders/invoices/{invoice_id}", locals())
+    """Full detail of one invoice: lines, taxes, amount, paid, balance and payment history. Needs the
+    invoice id from list_sub_dealer_invoices. Use for "show invoice X". If you only have the order,
+    use get_sub_dealer_invoice_by_order."""
+    return await call(config, "/orders/invoices/{invoice_id}", dict(invoice_id=invoice_id))
 
 
 @sub_dealer_tool(module="SDL008", roles=BOTH)
 async def get_sub_dealer_invoice_by_order(config: RunnableConfig, order_id: Required("Order id as shown in list_sub_dealer_orders")):
-    """The invoice raised against one order. Needs the order id."""
-    return await call(config, "/orders/invoices/by-order/{order_id}", locals())
+    """The invoice raised against one order, with invoice number, party, amount and status. Needs the
+    order id from list_sub_dealer_orders. Use for "the invoice for order X". If you already have the
+    invoice id use get_sub_dealer_invoice."""
+    return await call(config, "/orders/invoices/by-order/{order_id}", dict(order_id=order_id))
 
 
 # ---- credit notes ----
 @sub_dealer_tool(module="SDL008", roles=BOTH)
 async def get_sub_dealer_credit_note_summary(config: RunnableConfig, view: Choice(NOTE_VIEW, "received", "issued") = None):
-    """Counts and amounts of the sub-dealer's credit notes by status (Issued, Applied, Cancelled)."""
-    return await call(config, "/credit-notes/summary", locals())
+    """Counts and total value of the sub-dealer's credit notes. Choose received (from my parent) or
+    issued (to my retailers). Use for "how many credit notes do I have". To see the credit notes use
+    list_sub_dealer_credit_notes."""
+    return await call(config, "/credit-notes/summary", dict(view=view))
 
 
 @sub_dealer_tool(module="SDL008", roles=BOTH)
@@ -78,21 +91,26 @@ async def list_sub_dealer_credit_notes(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the sub-dealer's credit notes with status and amount."""
-    return await call(config, "/credit-notes/", locals())
+    """List the sub-dealer's credit notes with number, linked return and invoice, status and amount.
+    Use for "my credit notes" or "applied credit notes". Choose received (from my parent) or issued
+    (to my retailers); filter by status. For totals use get_sub_dealer_credit_note_summary."""
+    return await call(config, "/credit-notes/", dict(view=view, status=status, skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL008", roles=BOTH)
 async def get_sub_dealer_credit_note(config: RunnableConfig, credit_note_id: Required("Credit note id as shown in list_sub_dealer_credit_notes")):
-    """Full detail of one credit note: items, amount and the invoice it was applied to. Needs the credit note id."""
-    return await call(config, "/credit-notes/{credit_note_id}", locals())
+    """Full detail of one credit note: items, amount, linked return and the invoice it was applied to.
+    Needs the credit note id from list_sub_dealer_credit_notes. Use for "show credit note X"."""
+    return await call(config, "/credit-notes/{credit_note_id}", dict(credit_note_id=credit_note_id))
 
 
 # ---- debit notes ----
 @sub_dealer_tool(module="SDL008", roles=BOTH)
 async def get_sub_dealer_debit_note_summary(config: RunnableConfig, view: Choice(NOTE_VIEW, "received", "issued") = None):
-    """Counts and amounts of the sub-dealer's debit notes by status."""
-    return await call(config, "/debit-notes/summary", locals())
+    """Counts and total value of the sub-dealer's debit notes. Choose received (from my parent) or
+    issued (to my retailers). Use for "how many debit notes do I have". To see the debit notes use
+    list_sub_dealer_debit_notes."""
+    return await call(config, "/debit-notes/summary", dict(view=view))
 
 
 @sub_dealer_tool(module="SDL008", roles=BOTH)
@@ -104,11 +122,14 @@ async def list_sub_dealer_debit_notes(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the sub-dealer's debit notes with status and amount, optionally for one invoice."""
-    return await call(config, "/debit-notes/", locals())
+    """List the sub-dealer's debit notes with number, linked invoice, status and amount, optionally for
+    one invoice. Use for "my debit notes". Choose received (from my parent) or issued (to my
+    retailers). For totals use get_sub_dealer_debit_note_summary."""
+    return await call(config, "/debit-notes/", dict(view=view, status=status, invoice_id=invoice_id, skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL008", roles=BOTH)
 async def get_sub_dealer_debit_note(config: RunnableConfig, debit_note_id: Required("Debit note id as shown in list_sub_dealer_debit_notes")):
-    """Full detail of one debit note. Needs the debit note id."""
-    return await call(config, "/debit-notes/{debit_note_id}", locals())
+    """Full detail of one debit note: number, linked invoice, parties, status and amount. Needs the
+    debit note id from list_sub_dealer_debit_notes. Use for "show debit note X"."""
+    return await call(config, "/debit-notes/{debit_note_id}", dict(debit_note_id=debit_note_id))

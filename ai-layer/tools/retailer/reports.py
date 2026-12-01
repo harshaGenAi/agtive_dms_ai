@@ -18,20 +18,17 @@ ROLES = ("Retailer Admin", "Retailer")
 
 @retailer_tool(module="RET005", roles=ROLES)
 async def get_retailer_order_analytics(config: RunnableConfig, date_from: DateFrom = None, date_to: DateTo = None):
-    """Order analytics for the retailer for a period: totals, order trend, status mix, indent to
-    order conversion and top products. Without dates it covers the last 30 days."""
-    return await call(config, "/orders/analytics", locals())
+    """Returns order analytics for a period: summary totals, order trend, status mix, indent to order conversion, top ordered products and purchase returns. Use for "how have my orders trended" or "what do I buy most". Without dates it covers the last 30 days. For a plain list use list_retailer_orders."""
+    return await call(config, "/orders/analytics", dict(date_from=date_from, date_to=date_to))
 
 
 @retailer_tool(module="RET005", roles=ROLES)
 async def get_retailer_invoice_analytics(config: RunnableConfig, date_from: DateFrom = None, date_to: DateTo = None):
-    """Invoice analytics for the retailer for a period: billed, paid, outstanding, overdue and
-    ageing. Without dates it covers the last 30 days."""
-    return await call(config, "/orders/invoices/analytics", locals())
+    """Returns invoice analytics for a period: summary, invoice trend, status split, outstanding ageing, outstanding per supplier and receivables versus payables. Use for "how much have I paid versus owe" or "ageing of my dues". Without dates it covers the last 30 days. For single invoices use list_retailer_invoices."""
+    return await call(config, "/orders/invoices/analytics", dict(date_from=date_from, date_to=date_to))
 
 
 @retailer_tool(module="RET005", roles=ROLES)
 async def get_retailer_indent_analytics(config: RunnableConfig, date_from: DateFrom = None, date_to: DateTo = None):
-    """Indent analytics for the retailer for a period: volumes, values, indent versus order trend,
-    status share, top indented products and pending ageing. Without dates it covers the last 30 days."""
-    return await call(config, "/indents/analytics", locals())
+    """Returns indent analytics for a period: summary, indent trend, status share, top indented products and pending indent ageing. Use for "how are my indents trending" or "how old are my pending indents". Without dates it covers the last 30 days. For a plain list use list_retailer_indents."""
+    return await call(config, "/indents/analytics", dict(date_from=date_from, date_to=date_to))

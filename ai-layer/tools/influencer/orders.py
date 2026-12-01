@@ -22,13 +22,14 @@ async def list_influencer_placed_orders(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Orders the influencer placed, for a farmer on their roster or for themselves."""
-    return await call(config, "/orders/influencer/order-history", locals())
+    """Lists orders the influencer placed, for a farmer on their roster or for themselves, with order number, status and farmer. Use for "orders I placed for my farmers". Filter by farmer or status (completed by default). Not for commission-earning referral orders; use list_influencer_campaign_orders."""
+    return await call(config, "/orders/influencer/order-history", dict(
+            farmer_id=farmer_id, status=status, skip=skip, limit=limit))
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_placed_order_tracking(
     config: RunnableConfig, order_id: Required("Order id as shown in list_influencer_placed_orders"),
 ):
-    """The tracking timeline of one order the influencer placed. Needs the order id."""
-    return await call(config, "/orders/influencer/tracking/{order_id}", locals())
+    """Returns the tracking timeline of one order the influencer placed: current step, steps, status history, dealer details and key dates. Needs the order id from list_influencer_placed_orders. Use for "where is my order" or "track this order"."""
+    return await call(config, "/orders/influencer/tracking/{order_id}", dict(order_id=order_id))

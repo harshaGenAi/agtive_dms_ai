@@ -27,13 +27,18 @@ async def list_my_retailers(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The retailers under this sub-dealer, with counts by status (total, pending, active,
-    inactive, rejected). Use for "how many retailers do I have" or "which are still pending"."""
-    args = {**locals(), "network_type": "Retailer"}  # a sub-dealer's children are always retailers
+    """The retailers under this sub-dealer with name, code and status, plus counts by status (total,
+    pending, active, inactive, rejected). Use for "how many retailers do I have" or "which are still
+    pending". Search by name, code, mobile or email. For top retailers use
+    get_sub_dealer_network_summary."""
+    args = dict(search=search, status=status, skip=skip, limit=limit,
+                network_type="Retailer")  # a sub-dealer's children are always retailers
     return await call(config, "/dealers/sub-dealer-summary", args, context_query={"parent_dealer_id": "org_id"})
 
 
 @sub_dealer_tool(module="SDL004", roles=BOTH)
 async def get_sub_dealer_network_summary(config: RunnableConfig):
-    """Counts of the sub-dealer's own network (retailers) by status, and its top retailers."""
+    """Counts of the sub-dealer's own network (retailers) by status, and its top retailers. Use for
+    "how big is my network" or "who are my top retailers". To list or search retailers by name use
+    list_my_retailers."""
     return await call(config, "/dealers/{org_id}/network-summary")

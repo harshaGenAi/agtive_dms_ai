@@ -15,14 +15,13 @@ ROLES = ("Retailer Admin", "Retailer")
 
 @retailer_tool(module="RET009", roles=ROLES)
 async def get_retailer_ticket_dashboard(config: RunnableConfig):
-    """Support ticket counts for the retailer by status."""
+    """Returns the retailer's support ticket counts: total, open, assigned, in progress, resolved and closed. Use for "how many support tickets are open". To see the tickets themselves use list_retailer_tickets."""
     return await call(config, "/support/tickets/dashboard")
 
 
 @retailer_tool(module="RET009", roles=ROLES)
 async def get_retailer_ticket_lookups(config: RunnableConfig):
-    """The status, priority and category ids and names used by support tickets. Call this before
-    filtering list_retailer_tickets."""
+    """Returns the categories, priorities, statuses, resolution types and help topics, with their ids and names, used by support tickets. Call this before filtering list_retailer_tickets by status, priority or category, to get the right ids."""
     return await call(config, "/support/tickets/lookups")
 
 
@@ -35,17 +34,18 @@ async def list_retailer_tickets(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the support tickets the retailer raised or that are assigned to it, by status, priority or category."""
-    return await call(config, "/support/tickets/", locals())
+    """Returns the support tickets the retailer raised or that are assigned to it: number, subject, status, priority and dates, one page with the total. Use for "my open tickets". Filter by status, priority or category ids from get_retailer_ticket_lookups. For counts use get_retailer_ticket_dashboard."""
+    return await call(config, "/support/tickets/", dict(
+            status_id=status_id, priority_id=priority_id, category_id=category_id, skip=skip, limit=limit))
 
 
 @retailer_tool(module="RET009", roles=ROLES)
 async def get_retailer_ticket(config: RunnableConfig, ticket_id: Required("Ticket id as shown in list_retailer_tickets")):
-    """One support ticket with its comments and history. Needs the ticket id."""
-    return await call(config, "/support/tickets/{ticket_id}", locals())
+    """Returns one support ticket with its subject, description, status, comments and history. Use for "what is the latest on this ticket". Needs the ticket id from list_retailer_tickets. For a list of tickets use list_retailer_tickets."""
+    return await call(config, "/support/tickets/{ticket_id}", dict(ticket_id=ticket_id))
 
 
 @retailer_tool(module="RET009", roles=ROLES)
 async def get_retailer_support_contact(config: RunnableConfig):
-    """Customer care phone, support email and business hours. Use for "how do I contact support"."""
+    """Returns the customer care phone number, support email and business hours. Use for "how do I contact support" or "what are the support hours". For the status of an existing ticket use list_retailer_tickets or get_retailer_ticket."""
     return await call(config, "/support/contact")

@@ -8,7 +8,8 @@ An upload is refused, with NO backend request, unless every gate passes, in this
   2. the file was inspected, the inspection allows it, and its kind matches the tool
   3. the user confirmed this file (sending it uses the confirmation up: a re-upload needs a new click)
   4. it was not uploaded before (by id or content), unless override_duplicate
-  5. a companion ZIP is attached when the sheet names image/document files
+  5. a companion ZIP is attached when the sheet names image/document files (always, for dealer brand
+     products), and so are the PDF slots that upload requires (the brand documents)
 A bulk upload is never retried. Nothing from file contents, rows or backend reasons is logged.
 """
 from __future__ import annotations
@@ -16,10 +17,12 @@ from __future__ import annotations
 import copy
 import json
 import logging
-from typing import Any
+from dataclasses import dataclass
+from typing import Annotated, Any, Sequence
 
 import httpx
 from langchain_core.runnables import RunnableConfig
+from pydantic import Field
 
 import app.bulk as bulk
 import app.templates as templates
@@ -28,12 +31,17 @@ from app.session import UserContext
 from app.sheets import SheetError, build_rows_file, parse_sheet
 
 from .._base import BackendError, Flag, Required, Text, _fail, fetch_bytes, post_multipart
-from . import DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, PRODUCT_UPLOAD_MODULE, PRODUCT_UPLOAD_PORTALS, file_tool
+from . import (DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, NON_PARTNER_UPLOAD_PORTALS, NON_PARTNER_UPLOAD_ROLES,
+               PARTNER_UPLOAD_PORTALS, PARTNER_UPLOAD_ROLES, PRODUCT_UPLOAD_MODULE, PRODUCT_UPLOAD_PORTALS, file_tool)
 
 logger = logging.getLogger(__name__)
 
 PRODUCTS_UPLOAD_PATH = "/partner/products/bulk-upload"
 DEALERS_UPLOAD_PATH = "/dealers/bulk-upload"
+PARTNERS_UPLOAD_PATH = "/partners/bulk-upload"
+NON_PARTNER_UPLOAD_PATH = "/non-partner-products/bulk-upload"
+MAX_DOCS_PER_SLOT = 5
+MAX_BRAND_NAME = 100
 MAX_ERRORS_SHOWN = 20
 MAX_ROW_MAP_SHOWN = 100  # past this, the model finds working-copy rows with read_rows / find_rows
 
@@ -41,6 +49,7 @@ _MIME = {
     ".csv": "text/csv",
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".zip": "application/zip",
+    ".pdf": "application/pdf",
 }
 
 _FileId = Required("The file_id of the sheet the user attached and confirmed for upload")
@@ -171,9 +180,19 @@ def _duplicate_message(dup: StoredFile) -> str:
             "row; ask me to upload anyway only if you really mean to.")
 
 
+@dataclass(frozen=True)
+class DocSlot:
+    """A multipart field that takes PDF files (the brand documents of a dealer's product upload)."""
+    field: str            # the backend's multipart field name
+    label: str            # what the model and the user call it
+    ids: Sequence[str]    # file_ids the model chose; each must be the caller's own attached .pdf
+    required: bool = True
+
+
 async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str, file_id: str,
                   companion_field: str, companion_id: str | None,
-                  override_duplicate: bool = False) -> tuple[str, dict]:
+                  override_duplicate: bool = False, *, docs: Sequence[DocSlot] = (),
+                  form: dict[str, str] | None = None, echo: dict[str, Any] | None = None) -> tuple[str, dict]:
     source = {"endpoint": f"POST {path}"}
     ctx, http, store = file_context(config)
     if ctx is None or http is None or store is None or not ctx.user_id:
@@ -193,6 +212,19 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
             return _fail("The ZIP file was not found. Ask the user to attach it again.", source)
         if not companion.name.lower().endswith(".zip"):
             return _fail("The companion file must be a .zip file.", source)
+    doc_files: list[tuple[DocSlot, StoredFile]] = []
+    for slot in docs:
+        ids = list(dict.fromkeys(slot.ids or []))
+        if len(ids) > MAX_DOCS_PER_SLOT:
+            return _fail(f"At most {MAX_DOCS_PER_SLOT} {slot.label} files can be sent.", source)
+        for doc_id in ids:
+            try:
+                doc = store.get(owner, doc_id)
+            except FileNotFound:
+                return _fail(f"A {slot.label} file was not found. Ask the user to attach it again.", source)
+            if doc.kind != "companion" or not doc.name.lower().endswith(".pdf"):
+                return _fail(f"The {slot.label} must be a .pdf file the user attached.", source)
+            doc_files.append((slot, doc))
 
     # 2. inspection: exists, allowed, same kind as this tool
     insp = f.inspection
@@ -220,12 +252,18 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
 
     # 5. companion ZIP when the sheet names image/document files
     if insp.get("needs_companion") and companion is None:
-        return _fail("The sheet names image or document files, so the matching ZIP must be attached "
-                     "before uploading.", source)
+        what = ("The product images ZIP" if kind == "non_partner_products"
+                else "The sheet names image or document files, so the matching ZIP")
+        return _fail(f"{what} must be attached before uploading.", source)
+    for slot in docs:
+        if slot.required and not any(s is slot for s, _ in doc_files):
+            return _fail(f"At least one {slot.label} PDF must be attached before uploading.", source)
 
-    files = {file_field: (f.name, f.content, _mime(f.name))}
+    files: Any = {file_field: (f.name, f.content, _mime(f.name))}
     if companion is not None:
         files[companion_field] = (companion.name, companion.content, _mime(companion.name))
+    if doc_files:  # a field that takes several files needs the (field, file) pair form
+        files = list(files.items()) + [(s.field, (d.name, d.content, _mime(d.name))) for s, d in doc_files]
 
     # Consumed BEFORE the request goes out: a second call cannot slip in while this one is in flight.
     # Sending also uses up the user's confirmation: any further upload of this file needs a new click
@@ -234,7 +272,7 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
     f.consumed, f.outcome_unknown, f.confirmed = True, False, False
     logger.info("bulk_upload_sent", extra={"kind": kind, "size": len(f.content)})
     try:
-        body = await post_multipart(ctx, http, path, files)
+        body = await post_multipart(ctx, http, path, files, data=form)
     except BackendError as e:
         if 400 <= e.status < 500:
             # the backend rejected the request outright: nothing was saved, the user may try again
@@ -272,6 +310,7 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
            "working_row_map": ({str(k): v for k, v in list(working.row_map.items())[:MAX_ROW_MAP_SHOWN]}
                                if working else {}),
            "working_row_map_truncated": bool(working) and len(working.row_map) > MAX_ROW_MAP_SHOWN}
+    out.update(echo or {})  # what was sent besides the sheet, so the answer can state it exactly
     artifact = {"ok": True, **source, "files": [_file_ref(working)] if working else []}
     return json.dumps(out), artifact
 
@@ -300,3 +339,89 @@ async def bulk_upload_dealers(config: RunnableConfig, file_id: _FileId,
     failed rows; report both exactly as given and never say rows were saved unless the result says so."""
     return await _upload(config, "dealers", DEALERS_UPLOAD_PATH, "file", file_id, "documents_zip",
                          documents_zip_file_id, bool(override_duplicate))
+
+
+# --- partners (platform admins) --------------------------------------------------------------------
+@file_tool(PARTNER_UPLOAD_PORTALS, None, roles=PARTNER_UPLOAD_ROLES)
+async def get_partner_template(config: RunnableConfig):
+    """Get the partner bulk-upload template (a spreadsheet) for the user to fill in. The file is
+    delivered to the user as a download in the chat; do not write a link yourself."""
+    return await _template(config, "partners")
+
+
+@file_tool(PARTNER_UPLOAD_PORTALS, None, roles=PARTNER_UPLOAD_ROLES)
+async def bulk_upload_partners(config: RunnableConfig, file_id: _FileId,
+                               documents_zip_file_id: Text("file_id of the attached documents ZIP, "
+                                                           "only if the user attached one") = None,
+                               override_duplicate: _Override = None):
+    """CHANGES DATA. Upload a partner sheet the user attached, after the user confirmed this upload.
+    Only upload a file the user attached and confirmed; never upload on your own initiative.
+    Never retry an upload, even after an error or an unknown result. The result lists saved and
+    failed rows; report both exactly as given and never say rows were saved unless the result says so."""
+    return await _upload(config, "partners", PARTNERS_UPLOAD_PATH, "file", file_id, "documents_zip",
+                         documents_zip_file_id, bool(override_duplicate))
+
+
+# --- dealer brand products (non-partner products) --------------------------------------------------
+_PdfIds = Annotated[list[str], Field(min_length=1, max_length=MAX_DOCS_PER_SLOT)]
+
+
+@file_tool(NON_PARTNER_UPLOAD_PORTALS, None, roles=NON_PARTNER_UPLOAD_ROLES)
+async def get_non_partner_product_template(config: RunnableConfig):
+    """Get the template (a spreadsheet) for uploading a dealer's own brand products, for the user to
+    fill in. The file is delivered to the user as a download in the chat; do not write a link yourself."""
+    return await _template(config, "non_partner_products")
+
+
+def _clean_brand(name: str) -> str | None:
+    brand = " ".join(str(name or "").split())
+    if not brand or len(brand) > MAX_BRAND_NAME or any(ord(c) < 32 or ord(c) == 127 for c in brand):
+        return None
+    return brand
+
+
+def _owned_names(store: FileStore | None, owner: str | None, ids: Sequence[str]) -> list[str]:
+    """Names of the caller's own live files among `ids` (what was sent, for the answer)."""
+    out: list[str] = []
+    for i in dict.fromkeys(ids or []):
+        try:
+            if store is not None and owner:
+                out.append(store.get(owner, i).name[:80])
+        except FileNotFound:
+            pass
+    return out
+
+
+@file_tool(NON_PARTNER_UPLOAD_PORTALS, None, roles=NON_PARTNER_UPLOAD_ROLES)
+async def bulk_upload_non_partner_products(
+        config: RunnableConfig, file_id: _FileId,
+        brand_name: Required("The brand every product in this sheet belongs to, exactly as the user said it"),
+        brand_authorization_file_ids: Annotated[_PdfIds, Field(description="file_ids of the attached "
+                                                                "Brand Authorization Certificate PDF(s)")],
+        agency_credentials_file_ids: Annotated[_PdfIds, Field(description="file_ids of the attached Agency "
+                                                               "Credentials / Distribution Agreement PDF(s)")],
+        images_zip_file_id: Required("file_id of the attached product images ZIP"),
+        license_file_ids: Annotated[list[str] | None, Field(description="file_ids of the attached licence "
+                                    "PDF(s), only if the user attached some", max_length=MAX_DOCS_PER_SLOT)] = None,
+        override_duplicate: _Override = None):
+    """CHANGES DATA. Upload a dealer's brand-product sheet the user attached, after the user confirmed
+    this upload. Needs the brand name, the brand authorization PDF(s), the agency credentials PDF(s)
+    and the images ZIP; ask the user for anything missing and for which attached PDF is which, and use
+    only the brand name the user gave. Each product becomes a request that is reviewed before it goes
+    live. Never upload on your own initiative. Never retry an upload, even after an error or an unknown
+    result. The result lists saved and failed rows; report both exactly as given."""
+    brand = _clean_brand(brand_name)
+    if brand is None:
+        return _fail("The brand name is empty or not valid. Ask the user for the brand name.",
+                     {"endpoint": f"POST {NON_PARTNER_UPLOAD_PATH}"})
+    docs = [DocSlot("brand_auth_documents", "brand authorization", brand_authorization_file_ids),
+            DocSlot("agency_credentials_documents", "agency credentials", agency_credentials_file_ids),
+            DocSlot("license_documents", "licence", license_file_ids or [], required=False)]
+    ctx, _http, store = file_context(config)
+    owner = ctx.user_id if ctx is not None else None
+    echo: dict[str, Any] = {"brand_name": brand}
+    for slot in docs:
+        echo[f"{slot.field}_sent"] = _owned_names(store, owner, slot.ids)
+    return await _upload(config, "non_partner_products", NON_PARTNER_UPLOAD_PATH, "file", file_id, "images_zip",
+                         images_zip_file_id, bool(override_duplicate), docs=docs, form={"brand_name": brand},
+                         echo=echo)

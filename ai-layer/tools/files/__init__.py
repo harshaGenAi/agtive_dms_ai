@@ -24,22 +24,40 @@ FILE_REGISTRY: list[StructuredTool] = []
 # Product bulk upload: the Partner portal's catalog module.
 PRODUCT_UPLOAD_MODULE = "PRT003"
 PRODUCT_UPLOAD_PORTALS = ("PARTNER",)
-# Roles the backend's dealer bulk upload accepts that exist on the PARTNER / DEALER / SUB_DEALER portals.
-# Super Admin / Platform Admin / Admin are deliberately left out: uploading for a chosen partner is deferred.
-DEALER_UPLOAD_ROLES = ("Partner Admin", "TSM", "ASM", "ZM", "Dealer", "Dealer Admin", "Sub-Dealer Admin")
-DEALER_UPLOAD_PORTALS = ("PARTNER", "DEALER", "SUB_DEALER")
-SHEET_TOOL_PORTALS = tuple(dict.fromkeys(PRODUCT_UPLOAD_PORTALS + DEALER_UPLOAD_PORTALS))
+# The platform's own admins (org type PLATFORM). Backend: `CAN_CREATE_DEALER` and the partner upload guard.
+PLATFORM_ADMIN_ROLES = ("Super Admin", "Platform Admin", "Admin")
+PLATFORM_PORTALS = ("PLATFORM",)
+# Roles the backend's dealer bulk upload accepts. A Partner-tier, Dealer or Sub-Dealer Admin caller is forced
+# to its own partner / child tier by the backend; the platform admins pick the partner and parent per row in
+# the sheet (the backend validates each Partner ID and Parent Dealer ID).
+DEALER_UPLOAD_ROLES = ("Partner Admin", "TSM", "ASM", "ZM", "Dealer", "Dealer Admin", "Sub-Dealer Admin",
+                       *PLATFORM_ADMIN_ROLES)
+DEALER_UPLOAD_PORTALS = ("PARTNER", "DEALER", "SUB_DEALER", *PLATFORM_PORTALS)
+# Partner bulk upload (POST /partners/bulk-upload). The backend guard also lets a Partner Admin call it, but a
+# partner creating other partners looks like a backend permissions gap, so only the platform admins get it here.
+PARTNER_UPLOAD_ROLES = PLATFORM_ADMIN_ROLES
+PARTNER_UPLOAD_PORTALS = PLATFORM_PORTALS
+# Dealer brand products (POST /non-partner-products/bulk-upload): the backend allows Dealer and Dealer Admin only.
+NON_PARTNER_UPLOAD_ROLES = ("Dealer", "Dealer Admin")
+NON_PARTNER_UPLOAD_PORTALS = ("DEALER",)
+SHEET_TOOL_PORTALS = tuple(dict.fromkeys(PRODUCT_UPLOAD_PORTALS + DEALER_UPLOAD_PORTALS + PARTNER_UPLOAD_PORTALS
+                                         + NON_PARTNER_UPLOAD_PORTALS))
 _SHEET_GATE = "any_upload_kind"  # metadata flag: offered when upload_kinds(...) is not empty
 
 
 def upload_kinds(org_type: str | None, allowed_modules: set[str] | None, role: str | None) -> set[str]:
-    """Bulk-upload kinds this user may use. Super Admin / platform roles get none (deferred)."""
+    """Bulk-upload kinds this user may use: products, dealers, partners, non_partner_products."""
     kinds: set[str] = set()
     org = (org_type or "").upper()
     if org in PRODUCT_UPLOAD_PORTALS and PRODUCT_UPLOAD_MODULE in (allowed_modules or set()):
         kinds.add("products")
-    if (role or "").strip().lower() in {r.lower() for r in DEALER_UPLOAD_ROLES} and org in DEALER_UPLOAD_PORTALS:
+    role_key = (role or "").strip().lower()
+    if role_key in {r.lower() for r in DEALER_UPLOAD_ROLES} and org in DEALER_UPLOAD_PORTALS:
         kinds.add("dealers")
+    if role_key in {r.lower() for r in PARTNER_UPLOAD_ROLES} and org in PARTNER_UPLOAD_PORTALS:
+        kinds.add("partners")
+    if role_key in {r.lower() for r in NON_PARTNER_UPLOAD_ROLES} and org in NON_PARTNER_UPLOAD_PORTALS:
+        kinds.add("non_partner_products")
     return kinds
 
 
@@ -48,9 +66,10 @@ def sheet_kind_allowed(ctx, kind: str | None) -> bool:
     return kind in upload_kinds(ctx.org_type, ctx.allowed_modules, ctx.role)
 
 
-def file_tool(portals: tuple[str, ...], module: str | None, roles: tuple[str, ...] | None = None) -> Callable:
+def file_tool(portals: tuple[str, ...], module: str | None, roles: tuple[str, ...] | None = None,
+              extra_gate: bool = False) -> Callable:
     """Like portal_tool, but the tool goes into FILE_REGISTRY and never into REGISTRY."""
-    build = portal_tool(module, portals, register=False, roles=roles)
+    build = portal_tool(module, portals, register=False, roles=roles, extra_gate=extra_gate)
 
     def deco(fn: Callable) -> StructuredTool:
         t = build(fn)
@@ -62,7 +81,7 @@ def file_tool(portals: tuple[str, ...], module: str | None, roles: tuple[str, ..
 def sheet_tool(fn: Callable) -> StructuredTool:
     """A sheet reader / propose_edits: offered to anyone who may upload SOME kind; the tool itself must
     check the sheet's kind with sheet_kind_allowed."""
-    t = file_tool(SHEET_TOOL_PORTALS, None)(fn)
+    t = file_tool(SHEET_TOOL_PORTALS, None, extra_gate=True)(fn)  # gated by _SHEET_GATE in file_tools_for
     t.metadata = {**(t.metadata or {}), _SHEET_GATE: True}
     return t
 
@@ -81,4 +100,5 @@ from . import edits  # noqa: E402,F401  (registers propose_edits; staging only, 
 
 __all__ = ["FILE_REGISTRY", "file_tool", "file_tools_for", "sheet_tool", "sheet_kind_allowed", "upload_kinds",
            "DEALER_UPLOAD_ROLES", "DEALER_UPLOAD_PORTALS", "PRODUCT_UPLOAD_MODULE", "PRODUCT_UPLOAD_PORTALS",
+           "PARTNER_UPLOAD_ROLES", "PARTNER_UPLOAD_PORTALS", "NON_PARTNER_UPLOAD_ROLES", "NON_PARTNER_UPLOAD_PORTALS",
            "uploads"]

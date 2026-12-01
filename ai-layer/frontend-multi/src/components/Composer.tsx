@@ -74,8 +74,8 @@ export function Composer({ busy, staged, trayNotice, onSend, onStage, onUnstage 
     <form className={dragging ? "composer dragging" : "composer"} onSubmit={submit} onDragEnter={dragOver} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       <AttachmentTray staged={staged} notice={trayNotice} onRemove={remove} />
       <div className="composer-row">
-        <input ref={picker} type="file" accept={ATTACH_ACCEPT} multiple hidden onChange={picked} aria-label="Attach .csv, .xlsx or .zip files" />
-        <button type="button" className="icon attach" onClick={() => picker.current?.click()} aria-label="Attach files" title="Attach .csv, .xlsx or .zip files">
+        <input ref={picker} type="file" accept={ATTACH_ACCEPT} multiple hidden onChange={picked} aria-label="Attach .csv, .xlsx, .zip or .pdf files" />
+        <button type="button" className="icon attach" onClick={() => picker.current?.click()} aria-label="Attach files" title="Attach .csv, .xlsx, .zip or .pdf files">
           📎
         </button>
         <textarea

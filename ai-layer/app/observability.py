@@ -6,7 +6,7 @@ before. Tracing can never break a chat: setup problems are logged and tracing is
 
 What is sent to Langfuse: the question, the model's messages and answers, the tool names and their
 (already trimmed and redacted) results, token counts and timings. NOT sent: the user's bearer token
-(it travels in the run config, which is never traced) or the Anthropic key. Everything passes through
+(it travels in the run config, which is never traced) or the LLM API key. Everything passes through
 `_mask` first, which drops secret-looking fields and masks mobiles and emails. The user is identified
 by their user id only, never by name or email.
 """

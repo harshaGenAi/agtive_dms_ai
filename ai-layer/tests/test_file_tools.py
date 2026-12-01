@@ -18,7 +18,9 @@ CTX = UserContext(token="t", user_id="u1", org_id="PRT00001", org_type="PARTNER"
 PRODUCTS_CSV = b"Product Name,UOM\nA,kg\nB,xx\nC,kg\n"
 DEALERS_CSV = b"Organization Name,Network Type\nAcme,Sub-Dealer\n"
 READERS = {"sheet_info", "read_rows", "find_rows", "propose_edits"}  # sheet tools, same gating
-NAMES = {"get_product_template", "get_dealer_template", "bulk_upload_products", "bulk_upload_dealers"} | READERS
+NAMES = {"get_product_template", "get_dealer_template", "bulk_upload_products", "bulk_upload_dealers",
+         "get_partner_template", "bulk_upload_partners", "get_non_partner_product_template",
+         "bulk_upload_non_partner_products"} | READERS
 
 
 class Backend:
@@ -80,12 +82,19 @@ def test_file_tools_are_not_in_the_get_only_registry_and_are_gated_by_role():
 
     product = {"get_product_template", "bulk_upload_products"}
     dealer = {"get_dealer_template", "bulk_upload_dealers"} | READERS
+    partners = {"get_partner_template", "bulk_upload_partners"}
+    brand_products = {"get_non_partner_product_template", "bulk_upload_non_partner_products"}
     assert product <= names("PARTNER", {"PRT003"}, "Partner Admin")
     assert product.isdisjoint(names("PARTNER", set(), "Partner Admin"))
     assert dealer <= names("PARTNER", set(), "Partner Admin")
-    assert names("PLATFORM", {"PRT003"}, "Super Admin") == set()
-    assert names("DEALER", set(), "Dealer") == dealer
-    assert names("SUB_DEALER", set(), "Sub-Dealer Admin") == dealer
+    for role in ("Super Admin", "Platform Admin", "Admin"):  # platform admins: dealers (partner per row) + partners
+        assert names("PLATFORM", set(), role) == dealer | partners, role
+    assert names("PLATFORM", {"PRT003"}, "Support Executive") == set()
+    assert names("PARTNER", set(), "Partner Admin") & partners == set()  # a Partner Admin does not create partners
+    assert names("DEALER", set(), "Dealer") == dealer | brand_products
+    assert names("DEALER", set(), "Dealer Admin") == dealer | brand_products
+    assert names("SUB_DEALER", set(), "Sub-Dealer Admin") == dealer  # no brand products, no partners
+    assert names("RETAILER", set(), "Retailer Admin") == set()
     assert names("DEALER", set(), "Farmer") == set()
     assert names("FARMER", set(), "Farmer") == set()
     assert names("DEALER", set(), None) == set()
@@ -586,9 +595,13 @@ def test_upload_kinds_is_defined_once_and_used_by_the_attach_endpoint():
     assert ft.PRODUCT_UPLOAD_MODULE == "PRT003" and ft.PRODUCT_UPLOAD_PORTALS == ("PARTNER",)
     assert main.allowed_kinds(CTX) == ft.upload_kinds("PARTNER", {"PRT003"}, "Partner Admin") == {"products", "dealers"}
     assert ft.upload_kinds("PARTNER", {"PRT003"}, "Catalog Manager") == {"products"}
-    assert ft.upload_kinds("DEALER", set(), "dealer") == {"dealers"}
+    assert ft.upload_kinds("DEALER", set(), "dealer") == {"dealers", "non_partner_products"}
+    assert ft.upload_kinds("SUB_DEALER", set(), "Sub-Dealer Admin") == {"dealers"}
     assert ft.upload_kinds("DEALER", {"PRT003"}, "Farmer") == set()
-    assert ft.upload_kinds("PLATFORM", {"PRT003"}, "Super Admin") == set()
+    assert ft.upload_kinds("PLATFORM", {"PRT003"}, "Super Admin") == {"dealers", "partners"}
+    assert ft.upload_kinds("PLATFORM", set(), "Platform Admin") == {"dealers", "partners"}
+    assert ft.upload_kinds("PARTNER", set(), "Partner Admin") == {"dealers"}
+    assert ft.upload_kinds("PLATFORM", set(), "Support Executive") == set()
     for name in ("get_product_template", "bulk_upload_products"):
         meta = next(t for t in FILE_REGISTRY if t.name == name).metadata
         assert meta["module"] == ft.PRODUCT_UPLOAD_MODULE and meta["portals"] == list(ft.PRODUCT_UPLOAD_PORTALS)

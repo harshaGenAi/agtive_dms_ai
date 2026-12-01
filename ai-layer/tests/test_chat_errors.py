@@ -1,4 +1,4 @@
-import anthropic
+import openai
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +8,7 @@ from app.session import UserContext
 
 
 def _req():
-    return httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    return httpx.Request("POST", "https://api.openai.com/v1/messages")
 
 
 def _resp(status):
@@ -16,11 +16,11 @@ def _resp(status):
 
 
 CASES = [
-    (anthropic.RateLimitError("x", response=_resp(429), body=None), 429),
-    (anthropic.AuthenticationError("x", response=_resp(401), body=None), 503),
-    (anthropic.APITimeoutError(request=_req()), 502),
-    (anthropic.APIConnectionError(request=_req()), 502),
-    (anthropic.InternalServerError("x", response=_resp(500), body=None), 502),
+    (openai.RateLimitError("x", response=_resp(429), body=None), 429),
+    (openai.AuthenticationError("x", response=_resp(401), body=None), 503),
+    (openai.APITimeoutError(request=_req()), 502),
+    (openai.APIConnectionError(request=_req()), 502),
+    (openai.InternalServerError("x", response=_resp(500), body=None), 502),
     (RuntimeError("boom"), 500),
 ]
 
@@ -34,7 +34,7 @@ def test_model_failure_maps_to_clean_error_and_keeps_history(monkeypatch, exc, s
         raise exc
 
     monkeypatch.setattr(main, "build_context", fake_build)
-    monkeypatch.setattr(main.settings, "ANTHROPIC_API_KEY", "k")
+    monkeypatch.setattr(main.settings, "LLM_API_KEY", "k")
     monkeypatch.setattr(main.ChatEngine, "answer", boom)
     main._sessions.clear()
     with TestClient(main.app) as c:
@@ -56,7 +56,7 @@ def _stream_client(monkeypatch, events):
 
     monkeypatch.setattr(main, "build_context", fake_build)
     monkeypatch.setattr(main.ChatEngine, "stream", fake_stream)
-    monkeypatch.setattr(main.settings, "ANTHROPIC_API_KEY", "k")
+    monkeypatch.setattr(main.settings, "LLM_API_KEY", "k")
     main._sessions.clear()
     return TestClient(main.app)
 
@@ -79,7 +79,7 @@ def test_chat_stream_sends_sse_events_and_remembers_turn(monkeypatch):
 
 def test_chat_stream_failure_becomes_error_event_and_keeps_history(monkeypatch):
     c = _stream_client(monkeypatch, [{"type": "token", "text": "x"},
-                                     anthropic.RateLimitError("x", response=_resp(429), body=None)])
+                                     openai.RateLimitError("x", response=_resp(429), body=None)])
     r = c.post("/chat/stream", json={"message": "q", "session_id": "s2"}, headers={"Authorization": "Bearer t"})
     assert "event: error" in r.text and '"status": 429' in r.text
     assert main._sessions["s2"]["turns"] == []

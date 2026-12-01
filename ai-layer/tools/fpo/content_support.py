@@ -25,19 +25,20 @@ async def list_fpo_content(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Published advisories, articles, videos and announcements for farmers and FPOs."""
-    return await call(config, "/content/", locals())
+    """Published advisories, articles, blogs, videos and announcements for farmers and FPOs: title, type and description. Use for "any advisories for paddy". Filter by content type, title text or crop. Returns one page with the total. For the full body use get_fpo_content_item."""
+    return await call(config, "/content/", dict(
+            content_type_id=content_type_id, search=search, crop_id=crop_id, skip=skip, limit=limit))
 
 
 @fpo_tool(roles=ROLES)
 async def get_fpo_content_item(config: RunnableConfig, content_id: Required("Content id (UUID) from list_fpo_content")):
-    """One published content item with its body. Needs the content id."""
-    return await call(config, "/content/{content_id}", locals())
+    """One published content item with its title, description and full body. Use to read an article or advisory in full. Needs the content id from list_fpo_content."""
+    return await call(config, "/content/{content_id}", dict(content_id=content_id))
 
 
 @fpo_tool(roles=ROLES)
 async def get_my_fpo_ticket_dashboard(config: RunnableConfig):
-    """Counts of the signed-in FPO's own support tickets by status."""
+    """Counts of the signed-in FPO's own support tickets by status: total, open, assigned, in progress, resolved and closed. Use for "how many open tickets do I have". For the ticket rows use list_my_fpo_tickets."""
     return await call(config, "/support/tickets/dashboard")
 
 
@@ -50,17 +51,18 @@ async def list_my_fpo_tickets(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the support tickets the signed-in FPO raised."""
-    return await call(config, "/support/tickets/", locals())
+    """The support tickets the signed-in FPO raised: ticket number, subject, status and priority. Use for "my open tickets". Filter by status, priority or category id. Returns one page with the total. For counts use get_my_fpo_ticket_dashboard."""
+    return await call(config, "/support/tickets/", dict(
+            status_id=status_id, priority_id=priority_id, category_id=category_id, skip=skip, limit=limit))
 
 
 @fpo_tool(roles=ROLES)
 async def get_my_fpo_ticket(config: RunnableConfig, ticket_id: Required("Ticket id as shown in list_my_fpo_tickets")):
-    """One of the FPO's support tickets with its comment thread. Needs the ticket id."""
-    return await call(config, "/support/tickets/{ticket_id}", locals())
+    """One of the FPO's support tickets with its description and comment thread. Use for "what is the reply on my ticket". Needs the ticket id from list_my_fpo_tickets."""
+    return await call(config, "/support/tickets/{ticket_id}", dict(ticket_id=ticket_id))
 
 
 @fpo_tool(roles=ROLES)
 async def get_fpo_support_contact(config: RunnableConfig):
-    """Customer care phone, email and business hours."""
+    """Customer care phone number, email and business hours. Use for "how do I contact support" or "what is the helpline number". To check the FPO's own tickets use list_my_fpo_tickets."""
     return await call(config, "/support/contact")

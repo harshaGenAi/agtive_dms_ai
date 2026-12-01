@@ -51,8 +51,8 @@ def test_attach_csv_returns_inspection_for_products_sheet(client):
     assert client.state["kinds_asked"] == [{"products", "dealers"}]
 
 
-def test_attach_rejects_pdf_and_empty_and_oversize_files_before_storing(client):
-    assert _post(client, "a.pdf", b"%PDF").status_code == 400
+def test_attach_rejects_unknown_types_and_empty_and_oversize_files_before_storing(client):
+    assert _post(client, "a.exe", b"MZ").status_code == 400
     assert _post(client, "a.csv", b"").status_code == 400
     r = _post(client, "big.csv", b"a" * (1024 * 1024 + 1))
     assert r.status_code == 413
@@ -66,7 +66,7 @@ def test_attach_garbled_non_utf8_csv_returns_400_with_message(client):
 
 
 def test_attach_when_role_cannot_upload_gives_role_not_allowed(client):
-    client.state["ctx"] = _ctx(role="Super Admin", org="PLATFORM", modules=())
+    client.state["ctx"] = _ctx(role="Support Executive", org="PLATFORM", modules=())
     r = _post(client)
     assert r.status_code == 200
     assert r.json()["inspection"]["problem"] == "role_not_allowed"
@@ -81,9 +81,10 @@ def test_attach_same_content_after_upload_adds_duplicate_warning(client):
     assert any("already" in w.lower() for w in r.json()["inspection"]["warnings"])
 
 
-def test_sixth_attach_returns_429(client):
-    for _ in range(5):
-        assert _post(client).status_code == 200
+def test_attach_past_the_per_user_cap_returns_429(client):
+    from app.config import settings
+    for i in range(settings.MAX_FILES_PER_USER):
+        assert _post(client, "p.csv", CSV + b"x%d,1" % i).status_code == 200  # distinct bytes each time
     r = _post(client)
     assert r.status_code == 429
     assert "Too many files attached" in r.json()["detail"]
@@ -189,3 +190,27 @@ def test_readme_describes_delete_and_the_memory_footprint_truthfully():
     assert "discards a file (and its companion `.zip`)" not in readme
     assert "deletes only that file" in readme
     assert "no global memory cap" in readme
+
+
+def test_attach_pdf_is_stored_as_a_companion_and_never_inspected(client):
+    r = _post(client, "brand-auth.pdf", b"%PDF-1.4 certificate")
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["name"] == "brand-auth.pdf" and b["inspection"] is None
+    stored = client.app.state.files.get("u1", b["file_id"])
+    assert stored.kind == "companion" and client.state["kinds_asked"] == []  # no template fetched for a PDF
+
+
+def test_attach_refuses_a_file_named_pdf_that_is_not_a_pdf(client):
+    r = _post(client, "fake.pdf", b"MZ\x90 not a pdf")
+    assert r.status_code == 400 and "valid PDF" in r.json()["detail"]
+    assert client.app.state.files._files == {}
+
+
+def test_a_chat_turn_may_carry_six_files_but_not_seven():
+    import pytest
+    from pydantic import ValidationError
+    from app.main import ChatRequest
+    assert len(ChatRequest(message="x", file_ids=[str(i) for i in range(6)]).file_ids) == 6
+    with pytest.raises(ValidationError):
+        ChatRequest(message="x", file_ids=[str(i) for i in range(7)])

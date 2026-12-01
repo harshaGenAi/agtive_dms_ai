@@ -102,7 +102,7 @@ A question only reaches a tool if the user's menu lets them view that tool's mod
 - Give me a rewards summary for the last 30 days. [`get_rewards_report`]
 
 ## Questions that combine tools
-- Are there pending indents from dealers who also have overdue invoices? [`list_indents` and `list_invoices`. Each tool returns at most 20 rows, so the answer must say the list is partial]
+- Are there pending indents from dealers who also have overdue invoices? [`list_indents` and `list_invoices`. Each tool returns at most 100 rows, so the answer must say the list is partial]
 - Summarise what I should do first this week. [dashboard, overdue invoices and stock alerts]
 - Which dealers have both pending returns and overdue invoices? [`list_returns` and `list_invoices`, partial lists again]
 

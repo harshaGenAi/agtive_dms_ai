@@ -18,12 +18,14 @@ BOTH = ("Sub-Dealer Admin", "Sub-Dealer")
 @sub_dealer_tool(module="SDL006", roles=BOTH)
 async def get_sub_dealer_notification_preferences(config: RunnableConfig):
     """The signed-in user's notification settings: which channels (email, push and so on) are on and
-    which notification types are enabled."""
+    which notification types are enabled. Use for "which notifications do I get". For the
+    notifications themselves use list_sub_dealer_notifications."""
     return await call(config, "/settings/notifications")
 
 
 @sub_dealer_tool(module="SDL006", roles=BOTH)
 async def get_sub_dealer_two_factor_settings(config: RunnableConfig):
-    """Two-step verification status for the signed-in user: enabled or not, the method, available
-    methods, last login and the trusted devices. Does not show codes or secrets."""
+    """Two-step verification status for the signed-in user: enabled or not, method, available methods,
+    last login time and trusted devices. Use for "is 2FA on for my account". Does not show codes or
+    secrets."""
     return await call(config, "/settings/2fa")

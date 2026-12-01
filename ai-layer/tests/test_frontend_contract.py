@@ -39,3 +39,22 @@ def test_inspection_problem_union_knows_every_problem_inspect_sheet_returns():
     types = src("api/types.ts")
     union = re.search(r"problem: null \|([^;]*);", types).group(1)
     assert problems <= set(re.findall(r'"(\w+)"', union))
+
+
+def test_ui_knows_every_upload_kind_the_service_can_return():
+    from tools.files import upload_kinds
+    roles = [("PARTNER", "Partner Admin"), ("DEALER", "Dealer Admin"), ("SUB_DEALER", "Sub-Dealer Admin"),
+             ("PLATFORM", "Super Admin")]
+    kinds = set().union(*(upload_kinds(org, {"PRT003"}, role) for org, role in roles))
+    assert {"products", "dealers", "partners", "non_partner_products"} <= kinds
+    union = re.search(r"export type UploadKind =([^;]*);", src("api/types.ts")).group(1)
+    assert kinds <= set(re.findall(r'"(\w+)"', union))
+
+
+def test_ui_attach_rules_match_what_the_service_accepts():
+    from app import main
+    ui = src("lib/attachments.ts")
+    exts = set(re.findall(r'"(\.\w+)"', re.search(r"ATTACH_EXTENSIONS = \[([^\]]*)\]", ui).group(1)))
+    assert exts == set(main.FILE_EXTENSIONS)
+    max_staged = int(re.search(r"MAX_STAGED = (\d+);", ui).group(1))
+    assert main.ChatRequest.model_fields["file_ids"].metadata[0].max_length == max_staged

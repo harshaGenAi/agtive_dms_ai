@@ -18,20 +18,23 @@ ADMIN = ("Sub-Dealer Admin",)
 
 @sub_dealer_tool(module="SDL007", roles=ADMIN)
 async def list_sub_dealer_retailer_onboarding_requests(config: RunnableConfig, skip: Skip = None, limit: Limit = None):
-    """Retailer onboarding requests pending under this sub-dealer's own account. Use for "which
-    retailers are waiting for approval"."""
-    return await call(config, "/dealer/approvals/parent-pending", locals())
+    """Retailer onboarding requests waiting under this sub-dealer's own account, with retailer name,
+    code and approval step. Use for "which retailers are waiting for approval". For the sub-dealer's
+    own onboarding use get_sub_dealer_onboarding_progress."""
+    return await call(config, "/dealer/approvals/parent-pending", dict(skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL007", roles=BOTH)
 async def get_sub_dealer_onboarding_progress(config: RunnableConfig):
-    """The sub-dealer's own onboarding approval progress: each approval step, who approved it and
-    what is still pending. The dealer id comes from the login. Use for "where is my onboarding"."""
+    """The sub-dealer's own onboarding approval progress: each approval step, who approved it, the
+    documents and what is still pending. The dealer id comes from the login. Use for "where is my
+    onboarding". For retailers' requests use list_sub_dealer_retailer_onboarding_requests."""
     return await call(config, "/dealer/approvals/by-dealer/{org_id}/workflow-detail")
 
 
 @sub_dealer_tool(module="SDL007", roles=BOTH)
 async def list_sub_dealer_parent_mapping_requests(config: RunnableConfig, skip: Skip = None, limit: Limit = None):
-    """The requests this sub-dealer made to be mapped to an additional parent dealer, with their
-    status (pending, approved, rejected)."""
-    return await call(config, "/dealer/parent-mapping-requests/me", locals())
+    """The requests this sub-dealer made to be mapped to an additional parent dealer, with the parent
+    name and status (pending, approved, rejected). Use for "did my request to add another dealer get
+    approved"."""
+    return await call(config, "/dealer/parent-mapping-requests/me", dict(skip=skip, limit=limit))

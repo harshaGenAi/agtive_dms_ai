@@ -1,4 +1,4 @@
-import { isZip, type StagedFile } from "../lib/attachments";
+import { isPdf, isZip, type StagedFile } from "../lib/attachments";
 import { StagedChip, stagedStatus } from "./StagedChip";
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 /** The files waiting to be sent, shown above the text box. Nothing is sent until the user sends the message. */
 export function AttachmentTray({ staged, notice, onRemove }: Props) {
   const zipStaged = staged.some((f) => f.state !== "error" && isZip(f.name));
+  const pdfCount = staged.filter((f) => f.state !== "error" && isPdf(f.name)).length;
   const status = [...staged.map((f) => `${f.name}: ${stagedStatus(f)}`), notice ?? ""].filter(Boolean).join(". ");
 
   return (
@@ -24,7 +25,7 @@ export function AttachmentTray({ staged, notice, onRemove }: Props) {
           {staged.length > 0 && (
             <ul role="list" aria-label="Files to send">
               {staged.map((f) => (
-                <StagedChip key={f.localId} file={f} zipStaged={zipStaged} onRemove={onRemove} />
+                <StagedChip key={f.localId} file={f} zipStaged={zipStaged} pdfCount={pdfCount} onRemove={onRemove} />
               ))}
             </ul>
           )}

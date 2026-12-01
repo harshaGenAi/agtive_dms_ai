@@ -19,13 +19,13 @@ async def list_influencer_notifications(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The influencer's notifications about campaigns, payouts, commissions, onboarding and orders."""
-    return await call(config, "/influencer/notifications/", locals())
+    """Lists the influencer's notifications about campaigns, payouts, commissions, onboarding and orders, with title, body, category, date and read state. Use for "any new notifications" or "payout alerts". Filter by read state or category. For only a count use get_influencer_unread_notification_count."""
+    return await call(config, "/influencer/notifications/", dict(is_read=is_read, source=source, skip=skip, limit=limit))
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_unread_notification_count(config: RunnableConfig):
-    """How many unread notifications the influencer has."""
+    """Returns how many unread notifications the influencer has, as a single number. Use for "do I have new notifications" or "how many unread". To read the notifications themselves use list_influencer_notifications."""
     return await call(config, "/influencer/notifications/unread-count")
 
 
@@ -37,5 +37,5 @@ async def list_influencer_all_notifications(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The influencer's combined notification feed across campaigns, orders and activities."""
-    return await call(config, "/notifications/", locals())
+    """Lists the influencer's combined notification feed across campaigns, orders, indents and activities, with source, type, title, message, read state and date. Use for "all my alerts". For payout or commission alerts use list_influencer_notifications instead."""
+    return await call(config, "/notifications/", dict(is_read=is_read, source=source, skip=skip, limit=limit))

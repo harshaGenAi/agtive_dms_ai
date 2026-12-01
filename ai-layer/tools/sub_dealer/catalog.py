@@ -20,7 +20,9 @@ BOTH = ("Sub-Dealer Admin", "Sub-Dealer")
 
 @sub_dealer_tool(module="SDL010", roles=BOTH)
 async def list_sub_dealer_catalog_categories(config: RunnableConfig):
-    """The product categories in the sub-dealer's own catalog, with product counts."""
+    """The product categories in the sub-dealer's own catalog, each with its product count. Use for
+    "what categories do I sell" or "how many products are in each category". To see the products
+    themselves use list_sub_dealer_catalog_products."""
     return await call(config, "/dealers/{org_id}/my-catalog")
 
 
@@ -33,6 +35,8 @@ async def list_sub_dealer_catalog_products(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The products in the sub-dealer's own catalog with price and status. Use to find a product or
-    list a category."""
-    return await call(config, "/dealers/{org_id}/my-catalog-products", locals())
+    """The products in the sub-dealer's own catalog with name, price and status, plus the total. Use to
+    find a product or list a category, e.g. "show my products in fertilizers". Filter by category,
+    sub-category or name/SKU. For stock quantities use get_sub_dealer_stock_report."""
+    return await call(config, "/dealers/{org_id}/my-catalog-products", dict(
+            category_id=category_id, subcategory_id=subcategory_id, search=search, skip=skip, limit=limit))

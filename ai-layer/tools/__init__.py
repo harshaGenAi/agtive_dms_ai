@@ -14,7 +14,7 @@ Importing this package imports every tool module, which registers the tools. The
 
 To add a tool: write an async function in the module for its menu module, decorate it with
 @partner_tool(module="PRTxxx") or @dealer_tool(module="DLRxxx"), and end it with
-`return await call(config, "/path", locals())`. Tool names must be unique across both portals.
+`return await call(config, "/path", dict(param=param, ...))` (list the tool's own parameters; never locals()). Tool names must be unique across both portals.
 
     tools/files/       template download and confirmed bulk upload (FILE_REGISTRY, file_tools_for).
                        Kept out of REGISTRY on purpose: tools_for() stays GET-only.

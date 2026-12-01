@@ -97,7 +97,7 @@ def test_empty_text_blocks_are_never_sent_back_to_the_api():
     ctx = UserContext(token="t", org_id="PRT1", org_type="PARTNER", allowed_modules={"PRT011"})
     first = AIMessage(content=[{"type": "text", "text": ""}],
                       tool_calls=[{"name": "list_orders", "args": {}, "id": "i0", "type": "tool_call"}])
-    res, llm = run(ctx, [first, AIMessage(content="   ")])
+    res, llm = run(ctx, [first, AIMessage(content="   "), AIMessage(content="   ")])  # the second blank is the retry
     assistant = next(m for m in llm.received[1] if m.type == "ai")
     assert not any(isinstance(b, dict) and b.get("type") == "text" and not b["text"].strip() for b in assistant.content)
     assert res["answer"].strip()
@@ -108,7 +108,7 @@ def test_tool_calls_are_capped_but_the_tools_stay_declared(monkeypatch):
     ctx = UserContext(**PARTNER_INDENT_ONLY)
     _, llm = run(ctx, [ask_tools(("get_indent_summary", {})), AIMessage("done")])
     assert llm.bound[0][1] == {}                                  # first turn: free to call tools
-    assert llm.bound[1][1] == {"tool_choice": {"type": "none"}}   # budget used up: must answer in text
+    assert llm.bound[1][1] == {"tool_choice": "none"}   # budget used up: must answer in text
 
 
 def test_a_crashing_tool_does_not_take_the_chat_down(monkeypatch):
@@ -193,3 +193,68 @@ def test_only_the_final_answers_block_is_used_after_a_tool_call():
                                                                   "id": "i0", "type": "tool_call"}]),
                   AIMessage("Done." + BLOCK)])
     assert res["answer"] == "Done." and res["followups"] == ["Show pending?", "Top items?"]
+
+
+def test_a_model_that_ignores_tool_choice_none_is_stopped(monkeypatch):
+    """Provider keeps asking for tools after the budget: the loop ends with a plain answer, no backend call."""
+    monkeypatch.setattr(settings, "MAX_TOOL_CALLS", 1)
+    hits = []
+    ctx = UserContext(**PARTNER_INDENT_ONLY)
+    stubborn = [ask_tools(("get_indent_summary", {})) for _ in range(5)]
+    res, llm = run(ctx, stubborn, lambda r: hits.append(r) or ok_handler(r))
+    assert len(hits) == 1 and res["tool_calls"] == 1
+    assert len(llm.received) == 2 and "look" in res["answer"].lower()
+
+
+def test_parallel_tool_calls_cannot_overshoot_the_budget(monkeypatch):
+    monkeypatch.setattr(settings, "MAX_TOOL_CALLS", 2)
+    hits = []
+    ctx = UserContext(**PARTNER_INDENT_ONLY)
+    five = ask_tools(*[("get_indent_summary", {})] * 5)
+    res, llm = run(ctx, [five, AIMessage("done")], lambda r: hits.append(r) or ok_handler(r))
+    assert len(hits) == 2 and res["tool_calls"] == 2 and res["answer"] == "done"
+    tool_msgs = [m for m in llm.received[1] if m.type == "tool"]
+    assert len(tool_msgs) == 5  # every tool call still gets an answer, so the history stays valid
+
+
+def test_an_empty_model_reply_is_retried_once():
+    res, llm = run(UserContext(**PARTNER_INDENT_ONLY), [AIMessage(""), AIMessage("42 orders.")])
+    assert res["answer"] == "42 orders." and len(llm.received) == 2
+
+
+def test_two_empty_replies_give_the_fallback_message_not_a_loop():
+    from app.chat import EMPTY_ANSWER
+    res, llm = run(UserContext(**PARTNER_INDENT_ONLY), [AIMessage(""), AIMessage("")])
+    assert res["answer"] == EMPTY_ANSWER and len(llm.received) == 2
+
+
+def test_the_model_is_built_without_an_output_limit(monkeypatch):
+    import app.llm as llm_mod
+    seen = {}
+    monkeypatch.setattr(llm_mod, "init_chat_model", lambda *a, **k: seen.update(k) or object())
+    llm_mod.create_llm()
+    assert "max_tokens" not in seen and "max_completion_tokens" not in seen
+
+
+def test_read_only_users_get_a_prompt_without_the_upload_rules():
+    from app.chat import READ_ONLY_PROMPT, SYSTEM_PROMPT, build_system_prompt
+    ctx = UserContext(token="t", user_id="u", org_id="u", org_type="FARMER", allowed_modules=set(), role="Farmer")
+    p = build_system_prompt(ctx, uploads=False)
+    assert "upload" not in p.lower().replace("cannot create, change, approve, upload", "") and "file_id" not in p
+    assert "Farmer user" in p and "Never add up" in p and "<followups>" in p     # the rest is kept
+    assert "Attached files and uploads" in SYSTEM_PROMPT and "propose_edits" in SYSTEM_PROMPT
+    assert len(READ_ONLY_PROMPT) < len(SYSTEM_PROMPT) * 0.6
+
+
+def test_the_engine_picks_the_prompt_by_whether_the_user_has_file_tools():
+    farmer = UserContext(token="t", user_id="u", org_id="u", org_type="FARMER", allowed_modules=set(), role="Farmer")
+    partner = UserContext(token="t", user_id="p", org_id="PRT1", org_type="PARTNER", allowed_modules={"PRT003"}, role="Partner Admin")
+
+    async def prompt_for(ctx):
+        from app.files import FileStore
+        async with httpx.AsyncClient(transport=httpx.MockTransport(ok_handler)) as http:
+            llm = FakeChat(replies=[AIMessage("ok")])
+            await ChatEngine(llm, http, files=FileStore(ttl=1800, max_per_user=10)).answer(ctx, [], "q")
+            return llm.received[0][0].content
+    assert "Attached files and uploads" not in asyncio.run(prompt_for(farmer))
+    assert "Attached files and uploads" in asyncio.run(prompt_for(partner))

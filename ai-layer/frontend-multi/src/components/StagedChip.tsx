@@ -1,10 +1,12 @@
-import { COMPANION_HINT, extensionOf, PROBLEM_TEXT, type StagedFile } from "../lib/attachments";
+import { COMPANION_HINT, DOCS_HINT, extensionOf, MIN_BRAND_PDFS, needsDocuments, PROBLEM_TEXT, type StagedFile } from "../lib/attachments";
 import { formatSize } from "./FileChip";
 
 interface Props {
   file: StagedFile;
   /** True when a .zip is also in the tray, so the "attach the ZIP too" hint is not needed. */
   zipStaged: boolean;
+  /** How many .pdf files are in the tray, for the brand-documents hint. */
+  pdfCount: number;
   onRemove: (localId: string) => void;
 }
 
@@ -16,10 +18,16 @@ export function stagedStatus(file: StagedFile): string {
 }
 
 /** One staged file: type label, name, size, state, an optional note from the server's inspection, and remove. */
-export function StagedChip({ file, zipStaged, onRemove }: Props) {
+export function StagedChip({ file, zipStaged, pdfCount, onRemove }: Props) {
   const ext = extensionOf(file.name)?.slice(1).toUpperCase() ?? "FILE";
   const insp = file.state === "ready" ? file.upload.inspection : undefined;
-  const note = insp?.problem ? PROBLEM_TEXT[insp.problem] : insp?.needs_companion && !zipStaged ? COMPANION_HINT : null;
+  const note = insp?.problem
+    ? PROBLEM_TEXT[insp.problem]
+    : insp?.needs_companion && !zipStaged
+      ? COMPANION_HINT
+      : needsDocuments(insp) && pdfCount < MIN_BRAND_PDFS
+        ? DOCS_HINT
+        : null;
 
   return (
     <li className={`staged ${file.state}`} role="listitem">

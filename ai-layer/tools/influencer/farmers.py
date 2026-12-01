@@ -17,7 +17,7 @@ ROLES = ("Influencer",)
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_farmer_hub_summary(config: RunnableConfig):
-    """Totals for the influencer's own farmer roster and the most recently onboarded farmers."""
+    """Returns totals for the influencer's own farmer roster: total farmers, farmers onboarded this month and the most recently onboarded farmers. Use for "how many farmers have I onboarded". For the full roster use list_influencer_farmers."""
     return await call(config, "/influencer/farmer-management/summary")
 
 
@@ -29,5 +29,5 @@ async def list_influencer_farmers(
     page: Num("Page number, from 1", ge=1) = None,
     pageSize: Num("Rows per page, 1 to 100", ge=1, le=100) = None,
 ):
-    """The farmers the influencer has onboarded onto their own roster."""
-    return await call(config, "/influencer/farmers", locals())
+    """Lists the farmers the influencer has onboarded onto their own roster, with name, display id, village, location, land area, status and source. Use for "show my farmers". Filter by search text or recently onboarded. For only a count use get_influencer_farmer_hub_summary."""
+    return await call(config, "/influencer/farmers", dict(filter=filter, search=search, page=page, pageSize=pageSize))

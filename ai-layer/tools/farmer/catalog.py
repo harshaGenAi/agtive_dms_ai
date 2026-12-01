@@ -31,8 +31,9 @@ async def search_farmer_products(
     source: Text("Optional list type: search, wishlist, cart, recent, similar, popular") = None,
     limit: Num("Rows to return, 1 to 20", ge=1, le=20) = None,
 ):
-    """Find products in the catalogue by name, brand, category or crop, with price. Use for "which fertilizer for paddy"."""
-    return await call(config, "/products/suggestions", locals())
+    """Finds products in the catalogue by name, brand, category or crop, with price and SKU id. Use for "which fertilizer for paddy" or "show me urea products". Returns at most 20. For one product's details use get_farmer_product_details; for who sells it use list_retailers_selling_product."""
+    return await call(config, "/products/suggestions", dict(
+            query=query, category_id=category_id, brand_id=brand_id, crop_id=crop_id, source=source, limit=limit))
 
 
 @farmer_tool(roles=ROLES)
@@ -42,8 +43,8 @@ async def get_farmer_product_details(
     latitude: Lat = None,
     longitude: Lon = None,
 ):
-    """Details of one product: description, usage, price, pack sizes and the retailers that sell it."""
-    return await call(config, "/products/public/{sku_id}", locals())
+    """Details of one product: description, usage, price, pack sizes and the retailers that sell it. Needs the SKU id from search_farmer_products. Use for "tell me about this product" or "how do I use it". For reviews use list_farmer_product_reviews."""
+    return await call(config, "/products/public/{sku_id}", dict(sku_id=sku_id, latitude=latitude, longitude=longitude))
 
 
 @farmer_tool(roles=ROLES)
@@ -53,13 +54,13 @@ async def list_retailers_selling_product(
     latitude: Lat = None,
     longitude: Lon = None,
 ):
-    """Every retailer that sells a product, with that retailer's price and distance. Use for "where can I buy X and at what price"."""
-    return await call(config, "/cart/retailers/{sku_id}", locals())
+    """Every retailer that sells one product, with that retailer's price and distance. Needs the SKU id from search_farmer_products. Use for "where can I buy X and at what price". Optional latitude and longitude sort by distance. For the product description use get_farmer_product_details."""
+    return await call(config, "/cart/retailers/{sku_id}", dict(sku_id=sku_id, latitude=latitude, longitude=longitude))
 
 
 @farmer_tool(roles=ROLES)
 async def list_farmer_product_categories(config: RunnableConfig):
-    """The product category tree (fertilizers, seeds, pesticides and so on) with category ids."""
+    """The product category tree (fertilizers, seeds, pesticides and so on) with category ids. Use for "what kinds of products are there" or to get a category id for search_farmer_products. It lists no products itself."""
     return await call(config, "/categories/tree")
 
 
@@ -71,8 +72,8 @@ async def list_farmer_crops(
     skip: Skip = None,
     limit: Num("Rows to return, 1 to 200", ge=1, le=200) = None,
 ):
-    """The crops in the catalogue with ids, to use as a crop filter for products and content."""
-    return await call(config, "/crops/", locals())
+    """The crops in the catalogue: crop name, crop category, scientific name, growing season and crop id. Use to turn a name such as "paddy" into the crop id that product, content and FAQ searches accept. For the crops the farmer grows use get_my_farm_land_and_crops."""
+    return await call(config, "/crops/", dict(search=search, crop_category_id=crop_category_id, skip=skip, limit=limit))
 
 
 @farmer_tool(roles=ROLES)
@@ -82,5 +83,5 @@ async def list_farmer_product_reviews(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Ratings summary and farmer reviews for a product."""
-    return await call(config, "/reviews/products/{sku_id}", locals())
+    """The average rating, review count and farmer reviews for one product. Needs the SKU id from search_farmer_products. Use for "is this product any good" or "what do farmers say about it". For description and price use get_farmer_product_details."""
+    return await call(config, "/reviews/products/{sku_id}", dict(sku_id=sku_id, skip=skip, limit=limit))

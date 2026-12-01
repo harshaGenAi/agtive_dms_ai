@@ -54,7 +54,7 @@ def _client(monkeypatch, llm):
         return UserContext(token=token, user_id="u1", org_id="PRT1", org_type="PARTNER", role="Partner Admin",
                            allowed_modules={"PRT003"})
     monkeypatch.setattr(main, "build_context", fake_build)
-    monkeypatch.setattr(main.settings, "ANTHROPIC_API_KEY", "k")
+    monkeypatch.setattr(main.settings, "LLM_API_KEY", "k")
     monkeypatch.setattr(main, "create_llm", lambda: llm)
     main._sessions.clear()
     return TestClient(main.app)
@@ -66,7 +66,7 @@ def test_empty_message_with_file_id_is_accepted_and_empty_message_without_file_i
     with _client(monkeypatch, llm) as c:
         for body in ({"message": ""}, {"message": "   "}, {}, {"message": "", "file_ids": []}):
             assert c.post("/chat", json=body, headers=auth).status_code == 422
-        assert c.post("/chat", json={"message": "x", "file_ids": ["a", "b", "c", "d"]},
+        assert c.post("/chat", json={"message": "x", "file_ids": list("abcdefg")},  # one over the limit of 6
                       headers=auth).status_code == 422
         r = c.post("/chat", json={"message": "", "file_ids": ["gone"], "session_id": "s1"}, headers=auth)
     assert r.status_code == 200
@@ -222,7 +222,7 @@ def test_model_inspection_is_bounded_and_keeps_only_known_keys():
             "missing_columns": [f"m{i}" for i in range(25)], "extra_columns": [HOSTILE, "y" * 100],
             "warnings": ["w" * 300] + [f"w{i}" for i in range(9)]}
     m = model_inspection(insp)
-    assert set(m) == {"kind", "rows", "header_match", "empty_rows", "allowed", "problem", "needs_companion",
+    assert set(m) == {"kind", "rows", "header_match", "empty_rows", "allowed", "problem", "needs_companion", "needs_documents",
                       "missing_columns", "missing_columns_omitted", "extra_columns", "extra_columns_omitted",
                       "warnings", "warnings_omitted"}
     assert len(m["missing_columns"]) == 20 and m["missing_columns_omitted"] == 5

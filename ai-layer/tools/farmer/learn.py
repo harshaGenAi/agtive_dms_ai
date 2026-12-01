@@ -27,14 +27,16 @@ async def list_farmer_content(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Published advisories, blogs, articles and videos for farmers, filterable by crop. Use for crop advice."""
-    return await call(config, "/content/", locals())
+    """Published advisories, blogs, articles and videos for farmers: title, type, short description and content id. Use for "how do I control pests in paddy" or "latest advisories"; filter by type, crop or title text. One page, at most 100 shown. For the full text use get_farmer_content; for short questions use list_farmer_faqs."""
+    return await call(config, "/content/", dict(
+            content_type_id=content_type_id, search=search, crop_id=crop_id, language_id=language_id, skip=skip,
+            limit=limit))
 
 
 @farmer_tool(roles=ROLES)
 async def get_farmer_content(config: RunnableConfig, content_id: Required("Content id as shown in list_farmer_content")):
-    """The full text of one published article, advisory or blog."""
-    return await call(config, "/content/{content_id}", locals())
+    """The full text of one published article, advisory or blog, with its title and type. Needs the content id from list_farmer_content. Use when the farmer picks an item, e.g. "read me that advisory"."""
+    return await call(config, "/content/{content_id}", dict(content_id=content_id))
 
 
 @farmer_tool(roles=ROLES)
@@ -46,8 +48,9 @@ async def list_farmer_faqs(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Published frequently asked questions and answers."""
-    return await call(config, "/content/faqs", locals())
+    """Published frequently asked questions with their answers, filterable by category (orders, products, payments, rewards) or crop. Use for "how do reward points work" or "how do I return a product". For longer crop advice use list_farmer_content."""
+    return await call(config, "/content/faqs", dict(
+            search=search, faq_category_id=faq_category_id, crop_id=crop_id, skip=skip, limit=limit))
 
 
 @farmer_tool(roles=ROLES)
@@ -57,19 +60,19 @@ async def list_farmer_open_events(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Events, demos and trainings open for the farmer to join."""
-    return await call(config, "/activities/dealer/events", locals())
+    """Events, demos and trainings open for the farmer to join: name, type, organizer, start and end date and address. Use for "any upcoming trainings" or "which demos can I join". For events already joined use list_my_farmer_activities."""
+    return await call(config, "/activities/dealer/events", dict(search=search, skip=skip, limit=limit))
 
 
 @farmer_tool(roles=ROLES)
 async def get_farmer_open_event(config: RunnableConfig, activity_id: Required("Activity id as shown in list_farmer_open_events, for example ACT00001")):
-    """Details of one event open to join: date, venue, type and description."""
-    return await call(config, "/activities/dealer/events/{activity_id}", locals())
+    """Details of one event open to join: date, venue, type and description, and whether the farmer is already enrolled. Needs the activity id from list_farmer_open_events. For an event already joined use get_my_farmer_activity."""
+    return await call(config, "/activities/dealer/events/{activity_id}", dict(activity_id=activity_id))
 
 
 @farmer_tool(roles=ROLES)
 async def get_my_farmer_activity_summary(config: RunnableConfig):
-    """The farmer's attendance summary: attended and missed counts and attendance percentage."""
+    """The farmer's attendance summary across events: total, upcoming, ongoing, attended, missed and completed counts, feedback pending and attendance percentage. Use for "how many trainings did I attend". Numbers only: for the events themselves use list_my_farmer_activities."""
     return await call(config, "/activities/dealer/my-activities/summary")
 
 
@@ -82,11 +85,12 @@ async def list_my_farmer_activities(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The events the farmer has joined, with status. Use for "what events am I enrolled in"."""
-    return await call(config, "/activities/dealer/my-activities", locals())
+    """The events the farmer has joined, with status (upcoming, ongoing, completed, missed) and whether attendance and feedback are done. Use for "what events am I enrolled in" or "my missed trainings"; filter by status. For counts use get_my_farmer_activity_summary; for events still open use list_farmer_open_events."""
+    return await call(config, "/activities/dealer/my-activities", dict(
+            search=search, status=status, type_id=type_id, skip=skip, limit=limit))
 
 
 @farmer_tool(roles=ROLES)
 async def get_my_farmer_activity(config: RunnableConfig, activity_id: Required("Activity id as shown in list_my_farmer_activities, for example ACT00001")):
-    """Full detail of one event the farmer joined: schedule, venue, attendance status."""
-    return await call(config, "/activities/dealer/my-activities/{activity_id}", locals())
+    """Full detail of one event the farmer joined: schedule, venue, attendance status and the farmer's own enrolment details. Needs the activity id from list_my_farmer_activities. Use for "when and where is my demo"."""
+    return await call(config, "/activities/dealer/my-activities/{activity_id}", dict(activity_id=activity_id))

@@ -26,8 +26,10 @@ async def get_sub_dealer_dashboard(
 ):
     """The sub-dealer's own dashboard in one call: KPIs, sales and order trend, stock health,
     receivables ageing and pending indent requests from its retailers. Use for broad questions like
-    "how is my business doing" or "what needs attention"."""
-    return await call(config, "/dealers/{org_id}/dashboard-overview", locals())
+    "how is my business doing" or "what needs attention". For one specific list use the dedicated
+    tool."""
+    return await call(config, "/dealers/{org_id}/dashboard-overview", dict(
+            period=period, child_id=child_id, state=state, territory_id=territory_id, indent_limit=indent_limit))
 
 
 @sub_dealer_tool(module="SDL001", roles=BOTH)
@@ -35,9 +37,11 @@ async def get_sub_dealer_performance(
     config: RunnableConfig,
     period: Num("Window in days, 7 to 365: 7, 30, 90 or 365", ge=7, le=365) = None,
 ):
-    """The sub-dealer's own performance figures for a period: sales, orders, collections and growth
-    against the previous period."""
-    return await call(config, "/dealers/{org_id}/performance", locals())
+    """The sub-dealer's own performance for a period: total sales, total indents, deliveries today,
+    satisfaction, sales chart and product trends. Use for "how were my sales this month". For a
+    broader overview use get_sub_dealer_dashboard; for detailed order analysis use
+    get_sub_dealer_order_analytics."""
+    return await call(config, "/dealers/{org_id}/performance", dict(period=period))
 
 
 @sub_dealer_tool(module="SDL001", roles=BOTH)
@@ -48,6 +52,7 @@ async def list_sub_dealer_notifications(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The signed-in user's own notifications (orders, indents, activities, campaigns). Use for
-    "what is new" or "any unread notifications"."""
-    return await call(config, "/notifications/", locals())
+    """The signed-in user's own notifications with title, message, source (order, indent, activity,
+    campaign), read status and date. Use for "what is new" or "any unread notifications". Filter by
+    read or unread and by source. Returns one page with the total."""
+    return await call(config, "/notifications/", dict(is_read=is_read, source=source, skip=skip, limit=limit))

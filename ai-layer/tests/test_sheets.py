@@ -138,7 +138,9 @@ def test_needs_companion_true_when_image_filename_cells_present():
     s = make_sheet(PRODUCT_COLS, [["P", "S", "C", "a.jpg", ""]])
     assert inspect_sheet(s, TEMPLATES, {"products"})["needs_companion"] is True
     d = make_sheet(DEALER_COLS, [["D", "p", "g", "m", "e", "folder1"]])
-    assert inspect_sheet(d, TEMPLATES, {"dealers"})["needs_companion"] is True
+    r = inspect_sheet(d, TEMPLATES, {"dealers"})
+    assert r["needs_companion"] is False  # the dealer ZIP is optional
+    assert any("Document Folder Name" in w for w in r["warnings"])
 
 
 @pytest.mark.parametrize("fmt", ["csv", "xlsx"])

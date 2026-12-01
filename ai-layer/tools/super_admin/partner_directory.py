@@ -16,19 +16,20 @@ async def admin_list_partner_directory(
     partner_synced: Choice("Onboarding state", "NEW", "APPROVAL_PENDING", "ACTIVE") = None,
     search: Text("Partner name or code") = None, skip: Skip = None, limit: Limit = None,
 ):
-    """The partner directory: each partner's database entry, connection status and onboarding state."""
-    return await call(config, "/partner-directory", locals())
+    """One page of the partner directory: each partner's name, database entry (host, name), connection status and onboarding state (NEW, APPROVAL_PENDING, ACTIVE). Use for "which partners are inactive" or to find a partner id. Filter by status, onboarding state or search."""
+    return await call(config, "/partner-directory", dict(
+            status=status, partner_synced=partner_synced, search=search, skip=skip, limit=limit))
 
 
 @super_admin_tool()
 async def admin_list_available_partner_databases(config: RunnableConfig):
-    """Databases that are free to use for onboarding a new partner."""
+    """Partner database entries that are free to use for onboarding a new partner, with host, database name and status. Use for "which databases are available for a new partner". For existing partners use admin_list_partner_directory."""
     return await call(config, "/partner-directory/available")
 
 
 @super_admin_tool()
 async def admin_list_active_partners_with_db_status(config: RunnableConfig):
-    """Active partners, each with a live check of whether its database is reachable."""
+    """Active partners, each with a live check of whether its database is reachable, plus the reason if not. Use for "which partner databases are down". For the full directory regardless of status use admin_list_partner_directory."""
     return await call(config, "/partner-directory/partners")
 
 
@@ -36,8 +37,8 @@ async def admin_list_active_partners_with_db_status(config: RunnableConfig):
 async def admin_get_partner_directory_entry(
     config: RunnableConfig, entry_id: Required("Directory entry id (a number) from admin_list_partner_directory"),
 ):
-    """One partner directory entry, by entry id."""
-    return await call(config, "/partner-directory/{entry_id}", locals())
+    """One partner directory entry: partner name, database host, port and name, connection status and onboarding state. Needs the entry id (a number) from admin_list_partner_directory. Use for "show the directory entry for this partner"."""
+    return await call(config, "/partner-directory/{entry_id}", dict(entry_id=entry_id))
 
 
 @super_admin_tool()
@@ -48,5 +49,7 @@ async def admin_list_partner_isolated_products(
     archived: Flag("Archived products only") = None, skip: Skip = None, limit: Limit = None,
     sort_by: Text("Sort field, default created_at") = None, sort_dir: Choice("Sort direction", "asc", "desc") = None,
 ):
-    """Products read straight from one partner's own database."""
-    return await call(config, "/partner-directory/{partner_id}/products", locals())
+    """One page of products read straight from one partner's own database: SKU, standard, ceiling and selling price, GST, offer dates and more. Needs the partner id from admin_list_partner_directory. For the admin catalogue view use admin_list_partner_catalog_products."""
+    return await call(config, "/partner-directory/{partner_id}/products", dict(
+            partner_id=partner_id, search=search, category_id=category_id, brand_id=brand_id, status_id=status_id,
+            archived=archived, skip=skip, limit=limit, sort_by=sort_by, sort_dir=sort_dir))

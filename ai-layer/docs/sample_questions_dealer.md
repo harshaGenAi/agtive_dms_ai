@@ -76,7 +76,7 @@ A question only reaches a tool if the dealer's menu lets them view that tool's m
 - What is the latest on ticket T-55? [`get_my_ticket`]
 
 ## Questions that combine tools
-- Do any sub-dealers with overdue invoices also have pending indents with me? [`list_my_invoices` (issued) and `list_my_indents` (SUB_DEALER). Each tool returns at most 20 rows, so the answer must say the list is partial]
+- Do any sub-dealers with overdue invoices also have pending indents with me? [`list_my_invoices` (issued) and `list_my_indents` (SUB_DEALER). Each tool returns at most 100 rows, so the answer must say the list is partial]
 - Summarise what I should do first this week. [dashboard, overdue invoices, stock alerts and sub-dealer approvals]
 
 ## Questions it should decline

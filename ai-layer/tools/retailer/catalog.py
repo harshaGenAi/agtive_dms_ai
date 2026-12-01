@@ -19,8 +19,7 @@ ROLES = ("Retailer Admin", "Retailer")
 
 @retailer_tool(module="RET003", roles=ROLES)
 async def list_retailer_catalog_categories(config: RunnableConfig):
-    """The product categories in the retailer's own catalog (what its supplier mapped to it),
-    with product counts."""
+    """Returns the product categories in the retailer's own catalog (those its supplier mapped to it) with the product count of each. Use for "what categories do I sell" or "show my catalog". To see the products inside a category use list_retailer_catalog_category_products; to search by name or SKU use list_retailer_catalog_products."""
     return await call(config, "/dealers/{org_id}/my-catalog")
 
 
@@ -33,8 +32,9 @@ async def list_retailer_catalog_category_products(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The products of one category in the retailer's own catalog. Needs the category id."""
-    return await call(config, "/dealers/{org_id}/my-catalog/{category_id}/products", locals())
+    """Returns the products of one category in the retailer's own catalog, with sub-category and product counts and the total. Use for "show the products in the pesticides category". Needs the category id from list_retailer_catalog_categories. To search all categories by name or SKU use list_retailer_catalog_products."""
+    return await call(config, "/dealers/{org_id}/my-catalog/{category_id}/products", dict(
+            category_id=category_id, subcategory_id=subcategory_id, search=search, skip=skip, limit=limit))
 
 
 @retailer_tool(module="RET003", roles=ROLES)
@@ -46,9 +46,9 @@ async def list_retailer_catalog_products(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The products in the retailer's own catalog across all categories, with price and status.
-    Use to find a product by name or SKU."""
-    return await call(config, "/dealers/{org_id}/my-catalog-products", locals())
+    """Returns the products in the retailer's own catalog across all categories, with price and status, one page with the total. Use to find a product by name or SKU, for example "is urea in my catalog". For one category use list_retailer_catalog_category_products; for what is in stock use list_retailer_stock_products."""
+    return await call(config, "/dealers/{org_id}/my-catalog-products", dict(
+            category_id=category_id, subcategory_id=subcategory_id, search=search, skip=skip, limit=limit))
 
 
 @retailer_tool(module="RET003", roles=ROLES)
@@ -59,9 +59,8 @@ async def list_retailer_selling_prices(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The products the retailer carries with its buying price and the selling price it set for
-    farmers and other end users. Use for "which products have I not priced yet"."""
-    return await call(config, "/dealers/{org_id}/end-user-price", locals())
+    """Returns the products the retailer carries with its buying price and the selling price it set for farmers and other end users. Use for "which products have I not priced yet" or "what is my selling price for X". Filter by all, priced or not_priced. For catalog browsing use list_retailer_catalog_products."""
+    return await call(config, "/dealers/{org_id}/end-user-price", dict(price_filter=price_filter, skip=skip, limit=limit))
 
 
 @retailer_tool(module="RET003", roles=ROLES)
@@ -69,6 +68,5 @@ async def list_retailer_stock_products(
     config: RunnableConfig,
     search: Text("Product name") = None,
 ):
-    """The distinct products currently in stock in the retailer's own warehouses, with availability
-    per warehouse. Use for "what do I have in stock"."""
-    return await call(config, "/orders/my-products", locals())
+    """Returns the distinct products currently in stock in the retailer's own warehouses: name, SKU, brand, category, selling price and total available quantity, with availability per warehouse. Use for "what do I have in stock" or "how much stock of X". For the catalog without stock use list_retailer_catalog_products."""
+    return await call(config, "/orders/my-products", dict(search=search))

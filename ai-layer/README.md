@@ -7,7 +7,7 @@ A separate FastAPI app that answers partner questions in chat. It answers questi
 ```
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-copy .env.example .env      # set BACKEND_BASE_URL and ANTHROPIC_API_KEY
+copy .env.example .env      # set BACKEND_BASE_URL and LLM_API_KEY
 .venv\Scripts\uvicorn app.main:app --port 8019
 .venv\Scripts\python -m pytest
 ```
@@ -35,7 +35,16 @@ Set `DEV_BEARER_TOKEN=<a DMS access token>` in `.env`. Requests that send no `Au
 
 ## Uploading files from chat
 
-A user can attach a spreadsheet to the chat and have the assistant upload it as a bulk product or dealer upload.
+A user can attach a spreadsheet to the chat and have the assistant upload it as a bulk upload. Each upload kind is the backend's own bulk route, offered only to the roles the backend allows:
+
+| Kind | Who (org type, role) | Backend route | Attach with the sheet |
+|---|---|---|---|
+| `products` (partner catalog) | Partner users with the product menu (PRT003) | `POST /partner/products/bulk-upload` | a `.zip` of images/documents when the sheet names files |
+| `dealers` (Dealers, Sub-Dealers, Retailers) | Partner Admin, TSM, ASM, ZM; Dealer, Dealer Admin; Sub-Dealer Admin; and the platform admins (Super Admin, Platform Admin, Admin) | `POST /dealers/bulk-upload` | an optional documents `.zip` |
+| `partners` | the platform admins (Super Admin, Platform Admin, Admin) | `POST /partners/bulk-upload` | an optional documents `.zip` |
+| `non_partner_products` (a dealer's brand products) | Dealer, Dealer Admin | `POST /non-partner-products/bulk-upload` | the images `.zip` (required), at least one Brand Authorization `.pdf` and one Agency Credentials `.pdf` (required), licence `.pdf`s (optional); the user also gives the brand name |
+
+The backend decides what each caller may create: a Dealer's upload is forced to Sub-Dealers under itself, a Sub-Dealer Admin's to Retailers, a partner-tier caller's to its own partner. The platform admins choose the partner and parent per row in the sheet, and the backend validates each id. A Partner Admin is not offered partner upload although the backend guard would allow it. Each brand product becomes a request that is reviewed before it goes live. Fix proposals (`propose_edits`) and row readers exist for product and dealer sheets only; for the other kinds the user fixes the failed-rows file and attaches it again.
 
 ### The flow
 
@@ -59,7 +68,7 @@ All need `Authorization: Bearer <the user's DMS token>`.
 - `POST /chat/files/{id}/edits/approve` applies the proposed edits to the working copy. The JSON body `{"proposal_id": "..."}` is required and must be the `proposal_id` of the `edit_proposal` card the user saw (a new id is generated every time a proposal is staged). Returns `{file_id, applied}`; `409` with `{detail}` when refused or when the proposal was replaced by a newer one; `422` when the id is missing or blank.
 - `POST /chat/files/{id}/edits/reject` discards the proposed edits, with the same required `{"proposal_id": "..."}` body. Returns `{file_id, applied: 0}`.
 
-Limits: a file is kept for 30 minutes; at most 5 pending files per user at a time (templates and files already uploaded do not count; templates are capped separately at 3, the oldest replaced first); a sheet may have at most 10,000 data rows and 200 columns; the size limit is read from the backend's upload limit, with a 10 MB fallback; only `.csv`, `.xlsx` and `.zip` are accepted.
+Limits: a file is kept for 30 minutes; at most 10 pending files per user at a time (a chat turn carries at most 6) (templates and files already uploaded do not count; templates are capped separately at 3, the oldest replaced first); a sheet may have at most 10,000 data rows and 200 columns; the size limit is read from the backend's upload limit, with a 10 MB fallback; only `.csv`, `.xlsx`, `.zip` and `.pdf` are accepted (a `.pdf` must start with the PDF signature; the backend validates it fully).
 
 ### Streaming events and response fields
 
@@ -76,24 +85,26 @@ Limits: a file is kept for 30 minutes; at most 5 pending files per user at a tim
 
 The web framework spools the whole multipart body before our size check runs, so put a request-size cap in front of the service, for example nginx `client_max_body_size` set to roughly the largest allowed upload. nginx's default is 1 MB, which blocks real uploads, so it must be raised.
 
-The file store keeps every file in memory and has no global memory cap: each user may hold up to 5 pending files of up to the backend's upload limit (25 MB by default), plus templates and already-uploaded files until they expire. Size the process memory for your expected number of concurrent uploaders.
+The file store keeps every file in memory and has no global memory cap: each user may hold up to 10 pending files of up to the backend's upload limit (25 MB by default), plus templates and already-uploaded files until they expire. Size the process memory for your expected number of concurrent uploaders.
 
 ### Known limits
 
 - The file store is in memory: a restart loses pending files. It is also per process, so run a single process.
-- Super Admin and other platform roles cannot upload yet.
-- Partners and non-partner bulk uploads are not covered.
+- Platform admins upload dealers and partners only. Their product-catalog upload does not exist in the backend (it is partner-only).
+- The confirm click covers the sheet. For a dealer's brand products the model picks which attached PDF fills which slot and passes the brand name; the result echoes both, and every product is reviewed before it goes live.
+- The confirm card for brand products appears only when the sheet, the images ZIP and at least two PDFs are attached in the same turn.
+- None of the new kinds has live-UAT verification yet (templates per role, result shapes): it needs a fresh token.
 
 ### Tests and manual smoke test
 
 - Backend: `pytest`. Web app: `cd frontend-multi && npm run typecheck` (there is no JS test runner).
-- Manual smoke test (run by the controller, not in CI): set `BACKEND_BASE_URL` and `ANTHROPIC_API_KEY` in `.env`, start the service, and sign in as a fresh partner (log in again; old tokens expire). Attach a sheet with one bad category, confirm, check the counts, approve the proposed fix, and check that only the corrected rows re-upload. Also attach a PDF (refused), the same file twice (warning, no second upload), and a dealer sheet as a Super Admin (role message).
+- Manual smoke test (run by the controller, not in CI): set `BACKEND_BASE_URL` and `LLM_API_KEY` in `.env`, start the service, and sign in as a fresh partner (log in again; old tokens expire). Attach a sheet with one bad category, confirm, check the counts, approve the proposed fix, and check that only the corrected rows re-upload. Also attach a file with a wrong extension (refused), a `.pdf` that is not a PDF (refused), the same file twice (warning, no second upload), and a partner sheet as a Partner Admin (role message). As a Super Admin, upload a partner sheet and a dealer sheet with a Partner ID column; as a Dealer Admin, upload a brand-products sheet with the images ZIP and two PDFs.
 
 
 ## Adding a tool
 
 1. Pick the module file in `tools/partner/` or `tools/dealer/` (for example `tools/partner/orders.py`), or add a new file and import it in that folder's `__init__.py`.
-2. Write an async function, decorate it with `@partner_tool(module="PRTxxx")` or `@dealer_tool(module="DLRxxx")`, and end it with `return await call(config, "/backend/path", locals())`. The function name is the tool name, the docstring is what the model reads, and the type hints (`Text`, `Num`, `Choice`, `Required`, ...) become the argument schema. A `{placeholder}` in the path is filled from an argument of the same name; `{org_id}` comes from the logged-in user and must not be an argument. If a route takes the caller's own id as a query parameter, pass `context_query={"param": "org_id"}` to `call`. Tool names must be unique across both portals.
+2. Write an async function, decorate it with `@partner_tool(module="PRTxxx")` or `@dealer_tool(module="DLRxxx")`, and end it with `return await call(config, "/backend/path", dict(param=param, ...))`, listing the function's own parameters (never `locals()`: anything else in scope would leak into the query). The function name is the tool name, the docstring is what the model reads, and the type hints (`Text`, `Num`, `Choice`, `Required`, ...) become the argument schema. A `{placeholder}` in the path is filled from an argument of the same name; `{org_id}` comes from the logged-in user and must not be an argument. If a route takes the caller's own id as a query parameter, pass `context_query={"param": "org_id"}` to `call`. Tool names must be unique across both portals.
 3. Run `pytest`. It calls every tool with a value for every argument and checks it sends exactly one GET with the user's token. Do not add the routes listed in the module docstrings (`orders.py`, `network.py`, ...) until the backend scopes them (doc 21).
 
 `python scripts/generate_draft.py` lists the gateway's GET endpoints with a risk flag, as a checklist.
@@ -102,7 +113,7 @@ The file store keeps every file in memory and has no global memory cap: each use
 
 Optional. Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env` (and `LANGFUSE_BASE_URL` for a self-hosted server) and every `/chat` question becomes one trace: the model calls and each tool call nested under it, with timings, token counts and the tool results. The chat session id becomes the Langfuse session and the user's id the Langfuse user. With the keys empty, tracing is off and nothing changes.
 
-- Not sent: the user's bearer token and the Anthropic key. Everything is masked first (`app/observability.py`): secret-looking fields are dropped and mobiles and emails are masked.
+- Not sent: the user's bearer token and the LLM API key. Everything is masked first (`app/observability.py`): secret-looking fields are dropped and mobiles and emails are masked.
 - Still sent: the question, the answer and the trimmed tool results, which are business data (orders, invoices, dealer names). Use a self-hosted Langfuse if that data must stay in your network.
 - A tracing failure is logged and never breaks a chat.
 

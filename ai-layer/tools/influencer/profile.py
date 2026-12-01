@@ -20,36 +20,35 @@ ROLES = ("Influencer",)
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_my_profile(config: RunnableConfig):
-    """The influencer's own full profile: personal details, KYC document status and bank accounts."""
+    """Returns the influencer's own full profile: name, email, mobile, status, onboarding status, date of birth, address, KYC document status and bank accounts. Use for "show my profile" or "is my KYC done". For onboarding approval progress use get_influencer_my_onboarding."""
     return await call(config, "/admin/influencers/{user_id}")
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_my_onboarding(config: RunnableConfig):
-    """The influencer's own onboarding application: saved details, approval status, remarks and
-    per-step completion. Use for "is my account approved" or "what is left to complete"."""
+    """Returns the influencer's own onboarding application: saved details, account and verification status, remarks and per-step completion. Use for "is my account approved" or "what is left to complete". For general profile details use get_influencer_my_profile."""
     return await call(config, "/influencer/onboarding")
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_my_referral_code(config: RunnableConfig):
-    """The influencer's own referral code, share message and reward wallet balance."""
+    """Returns the influencer's own referral code, the share message to send and the reward points balance (earned, used, available). Use for "what is my referral code" or "share my code". For campaign product links use list_influencer_referral_links."""
     return await call(config, "/referral/me")
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_referral_summary(config: RunnableConfig):
-    """Referral reward totals for the influencer: available points and referral counts."""
+    """Returns the influencer's referral reward totals: total earned, used and available points, plus member count, pending referrals and awarded referrals. Use for "how many reward points do I have". For a status breakdown use get_influencer_referral_member_stats."""
     return await call(config, "/referral/summary/me")
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_referral_member_stats(config: RunnableConfig):
-    """How many users the influencer referred and the breakdown by referral status."""
+    """Returns how many users the influencer referred, split into pending, signed up and awarded members, with the member list. Use for "how many people did I refer". For reward points use get_influencer_referral_summary."""
     return await call(config, "/referral/members/me")
 
 
 @influencer_tool(roles=ROLES)
 async def list_influencer_referral_history(config: RunnableConfig):
-    """The influencer's referral records with referral status, reward status and points."""
+    """Lists the influencer's own referral records, each with the entered referral code, referral status, reward status, reward points and validation and reward dates. Use for "was my referral rewarded". For only counts use get_influencer_referral_member_stats."""
     return await call(config, "/referral/history/me")

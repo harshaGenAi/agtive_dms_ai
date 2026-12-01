@@ -20,11 +20,15 @@ MISSING_NOTE = "the attachment is no longer available, ask the user to attach it
 EMPTY_MESSAGE_QUESTION = ("The user attached a file without a message. "
                           "Tell them what it is and ask whether to upload it.")
 CUT_MARKER = "- [attached-files list cut short]"
-CARD_NOUNS = {"products": "products", "dealers": "dealers"}
+CARD_NOUNS = {"products": "products", "dealers": "dealers", "partners": "partners",
+              "non_partner_products": "products"}
+PDF_EXT = ".pdf"
+MIN_BRAND_PDFS = 2  # a brand-authorization PDF and an agency-credentials PDF
 MAX_BLOCK_CHARS = 4000
 MAX_COLUMNS, MAX_COLUMN_CHARS = 20, 40
 MAX_WARNINGS, MAX_WARNING_CHARS = 5, 120
-_PLAIN_KEYS = ("kind", "rows", "header_match", "empty_rows", "allowed", "problem", "needs_companion")
+_PLAIN_KEYS = ("kind", "rows", "header_match", "empty_rows", "allowed", "problem", "needs_companion",
+               "needs_documents")
 
 
 def question_for(message: str) -> str:
@@ -119,7 +123,8 @@ def confirm_cards(files: Sequence[StoredFile], store: FileStore | None = None, o
     asks whether to upload it again (the upload tool still needs override_duplicate for it).
     """
     uploaded_now = set(uploaded_now)
-    has_zip = any(f.kind == "companion" for f in files)
+    has_zip = any(f.kind == "companion" and f.name.lower().endswith(".zip") for f in files)
+    pdfs = sum(1 for f in files if f.kind == "companion" and f.name.lower().endswith(PDF_EXT))
     cards = []
     for f in files:
         insp = f.inspection or {}
@@ -128,6 +133,8 @@ def confirm_cards(files: Sequence[StoredFile], store: FileStore | None = None, o
             continue
         if f.file_id in uploaded_now or (insp.get("needs_companion") and not has_zip):
             continue
+        if insp.get("needs_documents") and pdfs < MIN_BRAND_PDFS:
+            continue  # the brand documents are required too; the model asks for them first
         rows = insp.get("rows")
         card = {"type": "confirm_upload", "file_id": f.file_id, "kind": insp["kind"], "rows": rows,
                 "label": f"Upload {rows} {noun} now"}

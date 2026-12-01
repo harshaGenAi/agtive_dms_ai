@@ -17,7 +17,7 @@ ROLES = ("Influencer",)
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_activity_summary(config: RunnableConfig):
-    """Attendance summary of the influencer's activities: attended, missed and attendance percentage."""
+    """Returns the influencer's own attendance summary across activities: totals for upcoming, ongoing, attended, feedback pending, completed and missed, plus the attendance percentage. Use for "how many activities did I attend" or "what is my attendance". For the individual activities use list_influencer_activities."""
     return await call(config, "/activities/dealer/my-activities/summary")
 
 
@@ -30,16 +30,17 @@ async def list_influencer_activities(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The influencer's activities calendar (demos, trainings, events) with status."""
-    return await call(config, "/activities/dealer/my-activities", locals())
+    """Lists the influencer's own activities calendar (demos, trainings, events) with calendar status, whether attendance was marked and whether feedback was submitted. Use for "what activities do I have this week" or "which did I miss". Filter by search text, type or status tab. For events open to join use list_influencer_upcoming_events."""
+    return await call(config, "/activities/dealer/my-activities", dict(
+            search=search, type_id=type_id, status=status, skip=skip, limit=limit))
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_activity(
     config: RunnableConfig, activity_id: Required("Activity id as shown in list_influencer_activities, for example ACT00001"),
 ):
-    """Full detail of one activity: schedule, location and the influencer's own participation. Needs the activity id."""
-    return await call(config, "/activities/dealer/my-activities/{activity_id}", locals())
+    """Returns the full detail of one of the influencer's activities: schedule, location, enrollment status and the influencer's own participation details. Needs the activity id from list_influencer_activities. Use for "tell me about activity ACT00001". For a summary of counts use get_influencer_activity_summary."""
+    return await call(config, "/activities/dealer/my-activities/{activity_id}", dict(activity_id=activity_id))
 
 
 @influencer_tool(roles=ROLES)
@@ -49,13 +50,13 @@ async def list_influencer_upcoming_events(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Events the influencer can see and join."""
-    return await call(config, "/activities/dealer/events", locals())
+    """Lists events the influencer can see and join, with name, type, organizer, objective, start and end time and address. Use for "which events can I join" or "any events near me". For activities the influencer is already enrolled in use list_influencer_activities."""
+    return await call(config, "/activities/dealer/events", dict(search=search, skip=skip, limit=limit))
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_event(
     config: RunnableConfig, activity_id: Required("Event id as shown in list_influencer_upcoming_events"),
 ):
-    """Detail of one event the influencer can join, and whether they are enrolled. Needs the event id."""
-    return await call(config, "/activities/dealer/events/{activity_id}", locals())
+    """Returns the detail of one event the influencer can join, including their own details and whether they are enrolled (with enrollment date). Needs the event id from list_influencer_upcoming_events. Use for "am I enrolled in this event". To browse events use list_influencer_upcoming_events."""
+    return await call(config, "/activities/dealer/events/{activity_id}", dict(activity_id=activity_id))

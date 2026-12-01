@@ -22,8 +22,9 @@ BOTH = ("Sub-Dealer Admin", "Sub-Dealer")
 
 @sub_dealer_tool(module="SDL002", roles=BOTH)
 async def get_sub_dealer_inventory_dashboard(config: RunnableConfig):
-    """Stock figures for the sub-dealer's own entity: totals and health. Use for broad
-    "how is my stock" questions."""
+    """Stock figures for the sub-dealer's own entity: total SKUs, in stock, low or out of stock and
+    active warehouses. Use for broad "how is my stock" questions. For which products are low use
+    get_sub_dealer_critical_stock_alerts."""
     return await call(config, "/inventories/dashboard")
 
 
@@ -34,8 +35,11 @@ async def get_sub_dealer_critical_stock_alerts(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Products that are out of stock or low on stock, by name, for the sub-dealer's own entity."""
-    return await call(config, "/inventories/entity/{org_id}/critical-alerts", locals())
+    """Products that are out of stock or low on stock, by name, category and warehouse with the
+    quantity, for the sub-dealer's own entity. Use for "what is running low" or "which products are
+    out of stock". For only totals use get_sub_dealer_inventory_dashboard."""
+    return await call(config, "/inventories/entity/{org_id}/critical-alerts", dict(
+            warehouse_id=warehouse_id, skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL002", roles=BOTH)
@@ -43,14 +47,17 @@ async def get_sub_dealer_stock_aging(
     config: RunnableConfig,
     search: Text("Product name, batch number, warehouse name or city") = None,
 ):
-    """Batch-wise stock ageing by expiry date for the sub-dealer's own entity. Use for near-expiry
-    or old stock questions."""
-    return await call(config, "/inventories/entity/{org_id}/stock-aging", locals())
+    """Batch-wise stock ageing by expiry date: product, batch number, available and expired quantity,
+    warehouse, stock value, expiry date and days to expiry. Use for "which stock is near expiry" or
+    "expired batches". For plain quantities use get_sub_dealer_stock_report."""
+    return await call(config, "/inventories/entity/{org_id}/stock-aging", dict(search=search))
 
 
 @sub_dealer_tool(module="SDL002", roles=BOTH)
 async def list_sub_dealer_warehouses(config: RunnableConfig):
-    """The sub-dealer's own warehouses with location and whether they hold stock."""
+    """The sub-dealer's own warehouses by name, with whether each holds stock. Use for "what warehouses
+    do I have". The warehouse id it gives can filter get_sub_dealer_critical_stock_alerts. For
+    quantities use get_sub_dealer_stock_report."""
     return await call(config, "/inventories/warehouses")
 
 
@@ -61,9 +68,10 @@ async def get_sub_dealer_stock_report(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """Stock by warehouse and product for the sub-dealer's own entity. Use for
-    "how much of product X do I have"."""
-    return await call(config, "/inventories/entity/{org_id}/stock-report", locals())
+    """Stock by warehouse and product for the sub-dealer's own entity: product, category, warehouse and
+    quantity. Use for "how much of product X do I have". Filter by product name or code. For near-
+    expiry stock use get_sub_dealer_stock_aging."""
+    return await call(config, "/inventories/entity/{org_id}/stock-report", dict(search=search, skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL002", roles=BOTH)
@@ -71,19 +79,23 @@ async def list_sub_dealer_products_in_stock(
     config: RunnableConfig,
     search: Text("Product name") = None,
 ):
-    """Distinct products currently in stock across all the sub-dealer's warehouses, with the
-    availability in each warehouse. Always the sub-dealer's own stock."""
-    return await call(config, "/orders/my-products", locals())
+    """Distinct products currently in stock across all the sub-dealer's warehouses, with SKU code,
+    brand, category, selling price, GST and total available quantity. Use for "what products do I
+    have in stock". Always the sub-dealer's own stock, not its parent's."""
+    return await call(config, "/orders/my-products", dict(search=search))
 
 
 @sub_dealer_tool(module="SDL002", roles=BOTH)
 async def get_sub_dealer_stock_adjustments(config: RunnableConfig, skip: Skip = None, limit: Limit = None):
-    """History of manual stock adjustments (damage, expired, manual, with reason) for the
-    sub-dealer's own entity."""
-    return await call(config, "/inventories/entity/{org_id}/stock-adjustments", locals())
+    """History of manual stock adjustments for the sub-dealer's own entity: product, warehouse, batch,
+    adjustment quantity and reason (damage, expired, manual). Use for "what stock adjustments were
+    made". For moves between warehouses use get_sub_dealer_stock_transfers."""
+    return await call(config, "/inventories/entity/{org_id}/stock-adjustments", dict(skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL002", roles=BOTH)
 async def get_sub_dealer_stock_transfers(config: RunnableConfig, skip: Skip = None, limit: Limit = None):
-    """History of stock transfers between the sub-dealer's warehouses."""
-    return await call(config, "/inventories/entity/{org_id}/stock-transfers", locals())
+    """History of stock transfers between the sub-dealer's own warehouses: product, from and to
+    warehouse, quantity, batch and who did it. Use for "recent stock transfers". For damage or
+    write-off changes use get_sub_dealer_stock_adjustments."""
+    return await call(config, "/inventories/entity/{org_id}/stock-transfers", dict(skip=skip, limit=limit))

@@ -365,7 +365,9 @@ def _args_for(t, file_id):
     args = {}
     for name in t.tool_call_schema.model_json_schema().get("required", []):
         args[name] = {"file_id": file_id, "column": "UOM", "contains": "x",
-                      "edits": [edit(2, "UOM", "kg"), edit(3, "Storage Guidelines", "Cool")]}[name]
+                      "edits": [edit(2, "UOM", "kg"), edit(3, "Storage Guidelines", "Cool")],
+                      "brand_name": "Acme", "brand_authorization_file_ids": [file_id],
+                      "agency_credentials_file_ids": [file_id], "images_zip_file_id": file_id}[name]
     return args
 
 
@@ -430,7 +432,7 @@ def test_engine_returns_edit_proposal_card_and_streams_it_after_files(monkeypatc
     async def fake_build(token, client=None):
         return CTX
     monkeypatch.setattr(main, "build_context", fake_build)
-    monkeypatch.setattr(main.settings, "ANTHROPIC_API_KEY", "k")
+    monkeypatch.setattr(main.settings, "LLM_API_KEY", "k")
     llm = FakeChat(replies=[ask_tools(("propose_edits", {"file_id": "X", "edits": edits})), AIMessage("Approve?")])
     monkeypatch.setattr(main, "create_llm", lambda: llm)
     main._sessions.clear()

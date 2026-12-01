@@ -14,13 +14,15 @@ async def admin_list_promocodes(
     sort_by: Choice("Sort field", "code", "discount_value", "min_order_value", "valid_to", "status", "created_at") = None,
     sort_dir: Choice("Sort direction", "asc", "desc") = None,
 ):
-    """All promocodes with status, discount, validity and usage counts."""
-    return await call(config, "/promotions", locals())
+    """One page of promocodes across the platform: code, description, discount type and value, minimum order value, validity dates, usage limit and status. Use for "which promocodes are expired". Filter by status, visibility, discount type or search. For totals use admin_get_promocode_stats."""
+    return await call(config, "/promotions", dict(
+            status=status, visibility=visibility, discount_type=discount_type, search=search, skip=skip,
+            limit=limit, sort_by=sort_by, sort_dir=sort_dir))
 
 
 @super_admin_tool()
 async def admin_get_promocode_stats(config: RunnableConfig):
-    """Promocode totals: how many are active, expired or draft, and how often they were used."""
+    """Promocode totals across the platform: total, active, expired, inactive and draft counts. Use for "how many promocodes are active". For the promocodes themselves use admin_list_promocodes."""
     return await call(config, "/promotions/stats")
 
 
@@ -28,13 +30,13 @@ async def admin_get_promocode_stats(config: RunnableConfig):
 async def admin_get_promocode(
     config: RunnableConfig, promocode_id: Required("Promocode id (a number) from admin_list_promocodes"),
 ):
-    """One promocode in full: discount rules, validity, limits and status."""
-    return await call(config, "/promotions/{promocode_id}", locals())
+    """One promocode in full: code, description, discount type and value, maximum discount cap, minimum order value, validity dates, usage limit and status. Needs the promocode id (a number) from admin_list_promocodes. For who redeemed it use admin_get_promocode_usage."""
+    return await call(config, "/promotions/{promocode_id}", dict(promocode_id=promocode_id))
 
 
 @super_admin_tool()
 async def admin_get_promocode_usage(
     config: RunnableConfig, promocode_id: Required("Promocode id (a number)"), skip: Skip = None, limit: Limit = None,
 ):
-    """Who redeemed a promocode, when, on which order and for how much."""
-    return await call(config, "/promotions/{promocode_id}/usage", locals())
+    """One page of redemptions of one promocode: who used it, on which order, the discount applied and when. Needs the promocode id (a number) from admin_list_promocodes. Use for "who used promocode X"."""
+    return await call(config, "/promotions/{promocode_id}/usage", dict(promocode_id=promocode_id, skip=skip, limit=limit))

@@ -17,16 +17,17 @@ Order analytics is under Reports (SDL005).
 """
 from langchain_core.runnables import RunnableConfig
 
-from .._base import Choice, DateFrom, DateTo, Limit, Required, Skip, SortDir, Text, call, sub_dealer_tool
+from .._base import ORDER_LIST_FIELDS, Choice, DateFrom, DateTo, Limit, Required, Skip, SortDir, Text, call, sub_dealer_tool
 
 BOTH = ("Sub-Dealer Admin", "Sub-Dealer")
 
 
 @sub_dealer_tool(module="SDL003", roles=BOTH)
 async def get_sub_dealer_order_summary(config: RunnableConfig):
-    """Counts of the sub-dealer's orders by status (for example Sales Order Created, Invoice,
-    Dispatched, In Transit, Delivered, Order Closed), both orders it placed with its parent and
-    orders its retailers placed with it."""
+    """Counts of the sub-dealer's orders by status (sales order created, invoice, dispatched, in
+    transit, delivered, order closed) plus total value, for orders placed with its parent and
+    received from its retailers. Use for "how many orders are in transit". To see the orders use
+    list_sub_dealer_orders."""
     return await call(config, "/orders/order-summary")
 
 
@@ -44,20 +45,26 @@ async def list_sub_dealer_orders(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the sub-dealer's orders (placed with its parent and received from its retailers) with
-    filters. Use to find orders by status, priority or date range, for example orders still waiting
-    for dispatch or delivery."""
-    return await call(config, "/orders/list-orders", locals())
+    """List the sub-dealer's orders, placed with its parent and received from its retailers, with order
+    number, status, priority and date. Use for "orders waiting for delivery" or "my orders last
+    week". Filter by status, priority, territory or dates. For counts use
+    get_sub_dealer_order_summary."""
+    return await call(config, "/orders/list-orders", dict(
+            search=search, territory=territory, status=status, priority=priority, date_from=date_from,
+            date_to=date_to, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit), fields=ORDER_LIST_FIELDS)
 
 
 @sub_dealer_tool(module="SDL003", roles=BOTH)
 async def get_sub_dealer_order(config: RunnableConfig, order_id: Required("Order id as shown in list_sub_dealer_orders")):
-    """Full detail of one order: items, status and amounts. Needs the order id."""
-    return await call(config, "/orders/get-order/{order_id}", locals())
+    """Full detail of one order: items, status and amounts. Needs the order id from
+    list_sub_dealer_orders. Use for "show order X". For delivery progress use
+    get_sub_dealer_order_tracking; for its invoice use get_sub_dealer_invoice_by_order."""
+    return await call(config, "/orders/get-order/{order_id}", dict(order_id=order_id))
 
 
 @sub_dealer_tool(module="SDL003", roles=BOTH)
 async def get_sub_dealer_order_tracking(config: RunnableConfig, order_id: Required("Order id as shown in list_sub_dealer_orders")):
-    """Delivery tracking steps for one order (created, invoiced, dispatched, in transit,
-    delivered). Needs the order id."""
-    return await call(config, "/orders/tracking/{order_id}", locals())
+    """Delivery tracking for one order: current step, steps (created, invoiced, dispatched, in transit,
+    delivered) and status history with dates. Needs the order id from list_sub_dealer_orders. Use
+    for "where is my order X". For items and amounts use get_sub_dealer_order."""
+    return await call(config, "/orders/tracking/{order_id}", dict(order_id=order_id))

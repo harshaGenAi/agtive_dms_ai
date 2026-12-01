@@ -12,14 +12,15 @@ Not exposed: checkout/cancel/reorder/return-create (writes), exports and PDF dow
 """
 from langchain_core.runnables import RunnableConfig
 
-from .._base import Choice, DateFrom, DateTo, Limit, Required, Skip, SortDir, Text, call, farmer_tool
+from .._base import (ORDER_LIST_FIELDS, Choice, DateFrom, DateTo, Limit, Required, Skip, SortDir, Text, call,
+                     farmer_tool)
 
 ROLES = ("Farmer",)
 
 
 @farmer_tool(roles=ROLES)
 async def get_my_farmer_order_summary(config: RunnableConfig):
-    """Counts of the farmer's own orders by status (created, approved, ready for pickup, collected, cancelled, closed)."""
+    """Counts of the farmer's own orders by status, with the total number of orders and their total value. The backend only has counters for Sales Order Created, Invoice, Dispatched, In Transit, Delivered, Order Closed and Collected, so orders that are APPROVED, Ready for Pickup or CANCELLED are in the total but in no status counter, and the value includes cancelled orders. Use for a quick count of orders; for a status that has no counter, filter list_my_farmer_orders by status."""
     return await call(config, "/orders/order-summary")
 
 
@@ -34,20 +35,22 @@ async def list_my_farmer_orders(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The farmer's own orders with status, retailer, amount and items. Use for "what did I order" or "my pending orders"."""
-    return await call(config, "/orders/list-orders", locals())
+    """The farmer's own orders, newest first: order number, date, status, retailer, items, quantity and net amount. Use for "what did I order", "my pending orders" or "orders from last month"; filter by status, date, or order number or product text. Returns one page (at most 100 rows shown, with the total), so use get_my_farmer_order_summary for counts and totals."""
+    return await call(config, "/orders/list-orders", dict(
+            search=search, status=status, date_from=date_from, date_to=date_to, sort_dir=sort_dir, skip=skip,
+            limit=limit), fields=ORDER_LIST_FIELDS)
 
 
 @farmer_tool(roles=ROLES)
 async def get_my_farmer_order(config: RunnableConfig, order_id: Required("Order id as shown in list_my_farmer_orders")):
-    """Full detail of one of the farmer's own orders: items, prices, retailer and invoice. Needs the order id."""
-    return await call(config, "/orders/get-order/{order_id}", locals())
+    """Everything about one of the farmer's own orders: items with quantity and price, discounts (product, coupon, reward points), GST, net amount, retailer, status, and the invoice if one was issued. Use when the farmer names an order or after list_my_farmer_orders. Needs the order id (the order_id field from list_my_farmer_orders, not the order number). For the step-by-step progress use track_my_farmer_order."""
+    return await call(config, "/orders/get-order/{order_id}", dict(order_id=order_id))
 
 
 @farmer_tool(roles=ROLES)
 async def track_my_farmer_order(config: RunnableConfig, order_id: Required("Order id as shown in list_my_farmer_orders")):
-    """Status timeline of one of the farmer's own orders (submitted, approved, ready for pickup, collected). Use for "where is my order"."""
-    return await call(config, "/orders/tracking/{order_id}", locals())
+    """The progress of one of the farmer's own orders: each step (submitted, approved, ready for pickup, collected) with which are done and which is current, the status history, and whether the order is finished. Use for "where is my order" or "has it been approved". Needs the order id (the order_id field from list_my_farmer_orders, not the order number). For prices and items use get_my_farmer_order."""
+    return await call(config, "/orders/tracking/{order_id}", dict(order_id=order_id))
 
 
 @farmer_tool(roles=ROLES)
@@ -61,14 +64,16 @@ async def list_my_farmer_invoices(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The invoices issued to the farmer for their orders, with totals and paid amount."""
-    return await call(config, "/orders/invoices/list", locals())
+    """The invoices issued to the farmer for their orders: invoice number, date, total, amount paid and status (issue, paid, partial_paid, over_due). Use for "my unpaid invoices" or "what do I owe"; filter by status, invoice number or date."""
+    return await call(config, "/orders/invoices/list", dict(
+            status=status, search=search, date_from=date_from, date_to=date_to, sort_dir=sort_dir, skip=skip,
+            limit=limit))
 
 
 @farmer_tool(roles=ROLES)
 async def get_my_farmer_invoice(config: RunnableConfig, invoice_id: Required("Invoice id as shown in list_my_farmer_invoices")):
-    """One of the farmer's own invoices with items and payment history. Needs the invoice id."""
-    return await call(config, "/orders/invoices/{invoice_id}", locals())
+    """One of the farmer's own invoices in full: items, totals, tax and payment history. Use after list_my_farmer_invoices. Needs the invoice id."""
+    return await call(config, "/orders/invoices/{invoice_id}", dict(invoice_id=invoice_id))
 
 
 @farmer_tool(roles=ROLES)
@@ -82,11 +87,13 @@ async def list_my_farmer_returns(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The product returns the farmer has raised, with status."""
-    return await call(config, "/returns/list-returns", locals())
+    """The product returns the farmer has raised: return number, date, reason (expired, damaged, other) and status. Use for "my returns" or "was my return approved"; filter by status, reason, return number or date."""
+    return await call(config, "/returns/list-returns", dict(
+            search=search, status=status, return_reason=return_reason, date_from=date_from, date_to=date_to,
+            skip=skip, limit=limit))
 
 
 @farmer_tool(roles=ROLES)
 async def get_my_farmer_return(config: RunnableConfig, return_id: Required("Return id as shown in list_my_farmer_returns")):
-    """Detail of one of the farmer's own returns with items and status history."""
-    return await call(config, "/returns/get-return/{return_id}", locals())
+    """One of the farmer's own returns in full: items, reason, status and the history of status changes. Use after list_my_farmer_returns. Needs the return id."""
+    return await call(config, "/returns/get-return/{return_id}", dict(return_id=return_id))

@@ -6,10 +6,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     BACKEND_BASE_URL: str = "http://localhost:8000/api/v1"
-    ANTHROPIC_API_KEY: str = ""
-    LLM_MODEL: str = "claude-sonnet-5-5"
+    # The chat model. Defaults to Qwen on OpenRouter (OpenAI-compatible API); all four are set in .env.
+    LLM_PROVIDER: str = "openai"
+    LLM_MODEL: str = "qwen/qwen3-max"
+    LLM_API_KEY: str = ""
+    LLM_BASE_URL: str = "https://openrouter.ai/api/v1"
     MAX_TOOL_CALLS: int = 6
-    DEFAULT_MAX_ROWS: int = 20
+    DEFAULT_MAX_ROWS: int = 100
     REQUEST_TIMEOUT_SECONDS: float = 30
     CORS_ORIGINS: str = "http://localhost:5173"
     # Langfuse tracing. Off unless both keys are set (see app/observability.py).
@@ -21,7 +24,7 @@ class Settings(BaseSettings):
     DEV_BEARER_TOKEN: str = ""
     # Chat bulk upload (see app/files.py).
     FILE_TTL_SECONDS: int = 1800
-    MAX_FILES_PER_USER: int = 5
+    MAX_FILES_PER_USER: int = 10  # a sheet, its ZIP, up to 4 PDFs, and the working copies of a multi-round session
     FALLBACK_UPLOAD_LIMIT_MB: int = 10
     MAX_READ_ROWS: int = 25
     MAX_EDITS_PER_PROPOSAL: int = 50

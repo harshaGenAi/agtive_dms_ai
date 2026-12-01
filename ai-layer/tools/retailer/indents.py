@@ -16,9 +16,8 @@ ROLES = ("Retailer Admin", "Retailer")
 
 @retailer_tool(module="RET007", roles=ROLES)
 async def get_retailer_indent_summary(config: RunnableConfig, date_from: DateFrom = None, date_to: DateTo = None):
-    """Counts of the retailer's indents by status (pending, approved, rejected and so on). Use for
-    "how many of my indents are pending"."""
-    return await call(config, "/indents/indent-summary", locals())
+    """Returns counts of the retailer's indents by status: total, pending, partially approved, pending dealer response, approved, rejected, modified, cancelled and completed, optionally for a date range. Use for "how many of my indents are pending". To see the indents themselves use list_retailer_indents."""
+    return await call(config, "/indents/indent-summary", dict(date_from=date_from, date_to=date_to))
 
 
 @retailer_tool(module="RET007", roles=ROLES)
@@ -37,21 +36,21 @@ async def list_retailer_indents(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the indents the retailer raised to its supplier, with filters. Use to find indents by
-    status, priority or date, or to show the oldest or largest pending ones."""
-    return await call(config, "/indents/list-indents", locals())
+    """Returns the indents the retailer raised to its supplier, one page with the total. Use to find indents by status, priority, territory, approver or date, or the oldest or largest pending ones, for example "my pending indents". For counts only use get_retailer_indent_summary; for one indent use get_retailer_indent."""
+    return await call(config, "/indents/list-indents", dict(
+            search=search, status=status, priority=priority, territory=territory, parent_id=parent_id,
+            date_from=date_from, date_to=date_to, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit))
 
 
 @retailer_tool(module="RET007", roles=ROLES)
 async def get_retailer_indent(config: RunnableConfig, indent_id: Required("Indent id as shown in list_retailer_indents")):
-    """Full detail of one of the retailer's indents: items, quantities, values, approver and
-    status. Needs the indent id."""
-    return await call(config, "/indents/get-indent/{indent_id}", locals())
+    """Returns the full detail of one of the retailer's indents: items, quantities, values, approver and status. Use for "show me the items in this indent". Needs the indent id from list_retailer_indents. For counts by status use get_retailer_indent_summary."""
+    return await call(config, "/indents/get-indent/{indent_id}", dict(indent_id=indent_id))
 
 
 @retailer_tool(module="RET007", roles=ROLES)
 async def list_retailer_indent_approvers(config: RunnableConfig):
-    """The suppliers (sub-dealers) the retailer is approved to raise indents to."""
+    """Returns the suppliers (sub-dealers) the retailer is approved to raise indents to: id, name, dealer code, city, state and the retailer's approved and available credit with each. Use for "who can I order from" or "what is my credit limit". Its ids feed list_retailer_parent_products and the parent filter of list_retailer_indents."""
     return await call(config, "/indents/my-parents")
 
 
@@ -60,8 +59,5 @@ async def list_retailer_parent_products(
     config: RunnableConfig,
     parent_id: Required("Id of the dealer or sub-dealer to order from, as shown in list_retailer_indent_approvers"),
 ):
-    """Products the given dealer or sub-dealer has mapped to this retailer, with the retailer's own
-    price, MRP, minimum order quantity, GST and available stock. Products not priced yet are listed
-    too, without a price. Use for "what can I order from my dealer" or "what is my price for X".
-    Needs the dealer or sub-dealer id."""
-    return await call(config, "/indents/parent-products", locals())
+    """Returns the products a dealer or sub-dealer has mapped to this retailer, with the retailer's own price, MRP, minimum order quantity, GST and available stock; unpriced products appear without a price. Use for "what can I order from my dealer" or "what is my price for X". Needs the dealer id from list_retailer_indent_approvers."""
+    return await call(config, "/indents/parent-products", dict(parent_id=parent_id))

@@ -16,13 +16,13 @@ ROLES = ("Farmer",)
 
 @farmer_tool(roles=ROLES)
 async def get_my_farmer_profile(config: RunnableConfig):
-    """The farmer's own profile: name, mobile, email, farmer id, village/city/state/pincode and account status."""
+    """The farmer's own profile: name, mobile, email, farmer id, village/city/state/pincode and account status. Use for "what details do you have for me" or "my registered address". For land and crops use get_my_farm_land_and_crops."""
     fields = "name,firstName,lastName,mobile,email,status,orgType,gender,address,city,state,country,pincode"
-    return await call(config, "/users/me/details", locals())
+    return await call(config, "/users/me/details", {"fields": fields})
 
 
 @farmer_tool(roles=ROLES)
 async def get_my_farm_land_and_crops(config: RunnableConfig):
-    """The farmer's own land holdings (area, ownership, irrigation) and the crops they grow, as saved in their profile."""
+    """The farmer's own land holdings (area, ownership, irrigation) and the crops they grow, as saved in their profile. Use for "how much land do I have" or "which crops did I register". For name or address use get_my_farmer_profile; for the crop catalogue use list_farmer_crops."""
     fields = "land_holdings,crop_details"
-    return await call(config, "/users/me/details", locals())
+    return await call(config, "/users/me/details", {"fields": fields})

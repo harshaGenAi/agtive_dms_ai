@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { approveEdits as approveEditsCall, confirmFile, deleteFile, downloadFile, rejectEdits as rejectEditsCall, streamChat, uploadFile } from "../api/client";
-import { ApiError, type ActionResult, type Card, type FileRef } from "../api/types";
+import { ApiError, type ActionResult, type Card, type FileRef, type Inspection } from "../api/types";
 import {
+  companionsComplete,
   COMPANION_TTL_MS,
   extensionOf,
+  isPdf,
   isSheet,
   isZip,
   MAX_STAGED,
   needsCompanion,
+  needsDocuments,
   ONE_ZIP,
   TOO_MANY,
   WRONG_TYPE,
@@ -70,34 +73,55 @@ const patchLastOf = (all: ChatMessage[], patch: (m: ChatMessage) => Partial<Chat
 
 const refOf = (f: ReadyFile, kind: FileRef["kind"]): FileRef => ({ file_id: f.upload.file_id, name: f.upload.name, size: f.upload.size, kind });
 
+/** A companion file (a .zip or a .pdf) that goes with a sheet: its server id and its name. */
+interface Companion {
+  id: string;
+  name: string;
+}
+
+/** A sent sheet that still waits for its companion files. */
+interface Pending {
+  sheetId: string;
+  createdAt: number;
+  insp: Inspection | undefined;
+}
+
+const needsMore = (insp: Inspection | undefined) => needsCompanion(insp) || needsDocuments(insp);
+
 /**
- * What a send carries: the ids (sheet first, then its .zip), the chips for the user bubble, and the
- * companion bookkeeping. `null` when a lone .zip has no sheet to go with.
+ * What a send carries: the ids (sheet first, then its companions: PDFs, then the .zip), the chips for the
+ * user bubble, and the companion bookkeeping. `null` when companion files have no sheet to go with.
+ * `held` are the companions of the owning sheet that were sent in earlier turns.
  */
-function planSend(ready: ReadyFile[], pendingSheetId: string | null) {
-  const sheets = ready.filter((f) => !isZip(f.name));
-  const zip = ready.find((f) => isZip(f.name));
-  if (zip && sheets.length === 0 && !pendingSheetId) return null;
+function planSend(ready: ReadyFile[], pending: Pending | null, held: (sheetId: string) => Companion[]) {
+  const sheets = ready.filter((f) => isSheet(f.name));
+  const loose = [...ready.filter((f) => isPdf(f.name)), ...ready.filter((f) => isZip(f.name))];
+  if (loose.length > 0 && sheets.length === 0 && !pending) return null;
+  const owner = sheets.find((s) => needsMore(s.upload.inspection)) ?? sheets[0];
+  const ownerId = owner ? owner.upload.file_id : pending?.sheetId ?? null;
+  const ownerInsp = owner ? owner.upload.inspection : pending?.insp;
   const ids: string[] = [];
   const refs: FileRef[] = [];
-  if (zip && sheets.length === 0) ids.push(pendingSheetId!); // the sheet from an earlier turn
+  if (sheets.length === 0 && loose.length > 0) ids.push(pending!.sheetId); // the sheet from an earlier turn
   for (const s of sheets) {
     ids.push(s.upload.file_id);
     refs.push(refOf(s, "upload"));
   }
-  if (zip) {
-    ids.push(zip.upload.file_id);
-    refs.push(refOf(zip, "companion"));
-  }
-  const owner = sheets.find((s) => needsCompanion(s.upload.inspection)) ?? sheets[0];
+  const fresh: Companion[] = loose.map((f) => ({ id: f.upload.file_id, name: f.name }));
+  for (const f of loose) refs.push(refOf(f, "companion"));
+  // everything that goes with the owning sheet, so the server sees all of it in this turn
+  const have = ownerId && loose.length > 0 ? [...held(ownerId).filter((h) => !fresh.some((c) => c.id === h.id)), ...fresh] : [];
+  for (const c of have) if (!ids.includes(c.id)) ids.push(c.id);
   return {
     ids,
     refs,
     hasSheet: sheets.length > 0,
-    /** sheet id -> zip id, for the confirm turn. */
-    pair: zip ? { sheetId: owner ? owner.upload.file_id : pendingSheetId!, zipId: zip.upload.file_id } : null,
-    /** A sent sheet that still waits for its .zip (sent without one). */
-    waiting: zip ? undefined : sheets.find((s) => needsCompanion(s.upload.inspection)),
+    ownerId,
+    ownerInsp,
+    /** The owning sheet's companions after this send (empty when none were sent). */
+    have,
+    /** A sent sheet that still waits for companion files (sent without them). */
+    waiting: loose.length === 0 ? sheets.find((s) => needsMore(s.upload.inspection)) : undefined,
   };
 }
 
@@ -112,8 +136,8 @@ export function useChat(token: string, onUnauthorized: () => void) {
   const ops = useRef<AbortController | null>(null); // upload / confirm / cancel requests
   const mounted = useRef(false);
   const epoch = useRef(0); // bumped by reset and unmount: results of older requests are dropped
-  const pendingCompanion = useRef<{ sheetId: string; createdAt: number } | null>(null);
-  const companions = useRef(new Map<string, string>()); // sheet file_id -> companion .zip file_id
+  const pendingCompanion = useRef<Pending | null>(null);
+  const companions = useRef(new Map<string, Companion[]>()); // sheet file_id -> its companion .zip and .pdf files
   // The composer's tray. The ref is the current value for async code; the state is for rendering.
   const [staged, setStagedState] = useState<StagedFile[]>([]);
   const stagedRef = useRef<StagedFile[]>([]);
@@ -256,19 +280,24 @@ export function useChat(token: string, onUnauthorized: () => void) {
       const ready = tray.filter((f): f is ReadyFile => f.state === "ready");
       if (!question && ready.length === 0) return false;
 
-      const plan = planSend(ready, livePending()?.sheetId ?? null);
+      const plan = planSend(ready, livePending(), (id) => companions.current.get(id) ?? []);
       if (!plan) {
-        // A .zip on its own, and no sheet from an earlier turn waits for it: refuse it on its chip.
-        const zip = ready.find((f) => isZip(f.name))!;
-        void deleteFile(token, zip.upload.file_id).catch(ignore);
-        replaceChip({ localId: zip.localId, name: zip.name, size: zip.size, state: "error", error: ZIP_FIRST });
+        // Companion files on their own, and no sheet from an earlier turn waits for them: refuse them on their chips.
+        for (const f of ready.filter((r) => !isSheet(r.name))) {
+          void deleteFile(token, f.upload.file_id).catch(ignore);
+          replaceChip({ localId: f.localId, name: f.name, size: f.size, state: "error", error: ZIP_FIRST });
+        }
         return false;
       }
-      if (plan.pair) {
-        companions.current.set(plan.pair.sheetId, plan.pair.zipId);
-        pendingCompanion.current = null;
+      if (plan.have.length > 0 && plan.ownerId) {
+        companions.current.set(plan.ownerId, plan.have);
+        const done = companionsComplete(plan.ownerInsp, plan.have.map((c) => c.name));
+        const earlier = pendingCompanion.current?.sheetId === plan.ownerId ? pendingCompanion.current.createdAt : Date.now();
+        pendingCompanion.current = done ? null : { sheetId: plan.ownerId, createdAt: earlier, insp: plan.ownerInsp };
       } else if (plan.hasSheet) {
-        pendingCompanion.current = plan.waiting ? { sheetId: plan.waiting.upload.file_id, createdAt: plan.waiting.uploadedAt } : null;
+        pendingCompanion.current = plan.waiting
+          ? { sheetId: plan.waiting.upload.file_id, createdAt: plan.waiting.uploadedAt, insp: plan.waiting.upload.inspection }
+          : null;
       }
       setTray([]); // ready files go with the message; refused ones are dropped
       setTrayNotice(null);
@@ -298,7 +327,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           return;
         }
         const others = stagedRef.current.filter((f) => f.localId !== chip.localId && f.state !== "error");
-        if (isZip(chip.name) && !others.some((f) => isSheet(f.name)) && !livePending()) {
+        if ((isZip(chip.name) || isPdf(chip.name)) && !others.some((f) => isSheet(f.name)) && !livePending()) {
           void deleteFile(token, up.file_id).catch(ignore);
           replaceChip({ ...base, state: "error", error: ZIP_FIRST });
           return;
@@ -377,8 +406,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
       try {
         await confirmFile(token, card.file_id, opsSignal());
         if (epoch.current !== startEpoch) return { ok: true };
-        const zip = companions.current.get(card.file_id);
-        const ids = zip ? [card.file_id, zip] : [card.file_id];
+        const ids = [card.file_id, ...(companions.current.get(card.file_id) ?? []).map((c) => c.id)];
         forgetCompanion(card.file_id);
         setMessages((all) => [...all, { id: nextId.current++, role: "user", text: "Yes, upload it.", status: "done", fileIds: ids }]);
         started = true;
@@ -413,8 +441,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           return failure(err, "Could not cancel the upload.");
         }
       }
-      const zip = companions.current.get(card.file_id);
-      if (zip) void deleteFile(token, zip).catch(() => undefined);
+      for (const c of companions.current.get(card.file_id) ?? []) void deleteFile(token, c.id).catch(() => undefined);
       forgetCompanion(card.file_id);
       return { ok: true };
     },

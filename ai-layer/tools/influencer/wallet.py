@@ -16,14 +16,13 @@ ROLES = ("Influencer",)
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_wallet_summary(config: RunnableConfig):
-    """The influencer's wallet card: available balance, total earnings, total withdrawn and payouts
-    pending review, summed over all partners."""
+    """Returns the influencer's wallet card summed over all partners: available balance, total earnings, total withdrawn and payouts pending review. Use for "how much have I earned" or "what is my balance". For each partner use list_influencer_partner_wallets."""
     return await call(config, "/wallet/my-wallet-summary")
 
 
 @influencer_tool(roles=ROLES)
 async def list_influencer_partner_wallets(config: RunnableConfig):
-    """The influencer's wallet balance with each partner."""
+    """Lists the influencer's wallet balance with each partner, with the last update time. Use for "how much does each partner owe me". For the combined total use get_influencer_wallet_summary; for one partner use get_influencer_partner_wallet."""
     return await call(config, "/wallet/my-wallets")
 
 
@@ -31,13 +30,13 @@ async def list_influencer_partner_wallets(config: RunnableConfig):
 async def get_influencer_partner_wallet(
     config: RunnableConfig, partner_id: Required("Partner id as shown in list_influencer_partner_wallets"),
 ):
-    """The influencer's wallet balance with one partner. Needs the partner id."""
-    return await call(config, "/wallet/my-wallets/{partner_id}", locals())
+    """Returns the influencer's wallet balance with one partner and when it was last updated. Needs the partner id from list_influencer_partner_wallets. Use for "my balance with this partner". For all partners use list_influencer_partner_wallets."""
+    return await call(config, "/wallet/my-wallets/{partner_id}", dict(partner_id=partner_id))
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_total_paid_out(config: RunnableConfig):
-    """The total amount ever paid out to the influencer, across all partners."""
+    """Returns the total amount ever paid out to the influencer across all partners, as one number. Use for "how much has been paid to me so far". For payout requests and their status use list_influencer_payout_requests."""
     return await call(config, "/wallet/my-total-amount")
 
 
@@ -50,19 +49,20 @@ async def list_influencer_wallet_transactions(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """The influencer's own wallet ledger: every commission credit and payout debit with closing balance."""
-    return await call(config, "/wallet/my-transactions", locals())
+    """Lists the influencer's own wallet ledger: every commission credit and payout debit with partner, amount, closing balance and date. Use for "show my transactions". Filter by search, partner or date. For one entry's detail use get_influencer_wallet_transaction."""
+    return await call(config, "/wallet/my-transactions", dict(
+            search=search, partner_name=partner_name, transaction_date=transaction_date, skip=skip, limit=limit))
 
 
 @influencer_tool(roles=ROLES)
 async def get_influencer_wallet_transaction(
     config: RunnableConfig, ledger_id: Required("Ledger id (UUID) from list_influencer_wallet_transactions"),
 ):
-    """One wallet transaction of the influencer with partner, tier and totals. Needs the ledger id."""
-    return await call(config, "/wallet/my-transactions/{ledger_id}", locals())
+    """Returns one wallet transaction of the influencer: partner, date, closing balance, remark, order id, total commission earned on the order and the current commission tier. Needs the ledger id from list_influencer_wallet_transactions."""
+    return await call(config, "/wallet/my-transactions/{ledger_id}", dict(ledger_id=ledger_id))
 
 
 @influencer_tool(roles=ROLES)
 async def list_influencer_payout_requests(config: RunnableConfig):
-    """The influencer's own payout request history with status, amount and review remarks."""
+    """Lists the influencer's own payout (withdrawal) requests with partner, campaign, requested amount, status and review remarks. Use for "was my payout approved" or "pending withdrawals". For money already paid use get_influencer_total_paid_out."""
     return await call(config, "/wallet/my-payout-requests")

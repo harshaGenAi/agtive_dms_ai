@@ -27,24 +27,21 @@ async def list_retailer_returns(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the retailer's returns: the ones it raised to its supplier and the ones farmers raised
-    to it. Use to find returns by status or reason, for example submitted returns waiting for the
-    retailer's approval."""
-    return await call(config, "/returns/list-returns", locals())
+    """Returns the retailer's returns, both those it raised to its supplier and those farmers raised to it: number, type, reason, mode, status and dates, one page with the total. Use for "my submitted returns" or "returns waiting for my approval". For one return use get_retailer_return."""
+    return await call(config, "/returns/list-returns", dict(
+            search=search, status=status, return_reason=return_reason, date_from=date_from, date_to=date_to,
+            skip=skip, limit=limit))
 
 
 @retailer_tool(module="RET008", roles=ROLES)
 async def get_retailer_return(config: RunnableConfig, return_id: Required("Return id as shown in list_retailer_returns")):
-    """Full detail of one return: items, batches, quantities, reason, mode (credit note,
-    replacement), status history. Needs the return id."""
-    return await call(config, "/returns/get-return/{return_id}", locals())
+    """Returns the full detail of one return: items, batches, quantities, reason, mode (credit note or replacement) and status history. Use for "what happened to this return". Needs the return id from list_retailer_returns. For its credit note use get_retailer_credit_note_by_return."""
+    return await call(config, "/returns/get-return/{return_id}", dict(return_id=return_id))
 
 
 @retailer_tool(module="RET008", roles=ROLES)
 async def list_retailer_returnable_orders(config: RunnableConfig):
-    """The retailer's delivered orders, each with its products and batches (batch number, expiry
-    date, quantity left, whether the batch is already expired). Use for "which orders can I return"
-    or "which of my delivered batches have expired"."""
+    """Returns the retailer's delivered orders, each with its products and batches: batch number, expiry date, quantity left and whether the batch is already expired. Use for "which orders can I return" or "which delivered batches have expired". For existing returns use list_retailer_returns."""
     return await call(config, "/returns/orders")
 
 
@@ -55,7 +52,5 @@ async def get_retailer_returnable_order(
     return_reason: Choice("EXPIRED keeps only products with a batch already past its expiry date; "
                           "OTHER shows everything", "EXPIRED", "OTHER") = None,
 ):
-    """All products of one delivered order with batches, quantities, prices and the return already
-    raised against it, if any. Pass return_reason EXPIRED to see only the expired products.
-    Needs the order id."""
-    return await call(config, "/returns/orders/{order_id}", locals())
+    """Returns all products of one delivered order with batches, quantities, prices and any return already raised against it. Pass return_reason EXPIRED to see only expired products. Needs the order id from list_retailer_returnable_orders. For order detail unrelated to returns use get_retailer_order."""
+    return await call(config, "/returns/orders/{order_id}", dict(order_id=order_id, return_reason=return_reason))

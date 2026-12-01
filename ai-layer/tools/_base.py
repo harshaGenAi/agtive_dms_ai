@@ -1,16 +1,17 @@
 """Shared plumbing for the LangChain tools in this package.
 
-Every tool is an async function decorated with @partner_tool(module=...). The decorator
-turns it into a LangChain StructuredTool (name, description and JSON schema come from the
-function name, docstring and type hints) and registers it in REGISTRY.
+Each tool is an async function decorated with a portal decorator (partner_tool, dealer_tool, ...).
+The decorator turns it into a LangChain StructuredTool (name, description and JSON schema come from
+the function name, docstring and type hints) and registers it in REGISTRY.
 
-Each tool body is one call to `call(config, path, locals())`, which is the ONLY code that
-talks to the backend. It can only issue GET requests, with the caller's own token, to the
-path written in the tool. The model supplies only the arguments in the function signature.
+A tool body makes one call to `call(config, path, dict(...))`, which is the ONLY code that talks to
+the backend. Tools can only issue GET requests (write_call is the sole POST helper), with the caller's
+own token, to the path written in the tool. The model supplies only the arguments in the function
+signature, and any value put into a path is refused if it is "." or "..".
 {org_id}-style placeholders in a path come from the logged-in user, never from the model.
 
-Run-time inputs (the user and the HTTP client) travel in `config["configurable"]`, which the
-model never sees: {"user_ctx": UserContext, "http": httpx.AsyncClient}.
+Run-time inputs (the user and the HTTP client) travel in `config["configurable"]`, which the model
+never sees: {"user_ctx": UserContext, "http": httpx.AsyncClient}.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import logging
 import re
 from datetime import datetime, timezone
 from email.message import Message
-from typing import Annotated, Any, Callable, Literal, Optional
+from typing import Annotated, Any, Callable, Literal, NamedTuple, Optional
 from urllib.parse import quote
 
 import httpx
@@ -30,16 +31,30 @@ from pydantic import Field
 
 from app.config import settings
 from app.session import UserContext
-from app.trimmer import trim
+from app.trimmer import _rows_of, trim
 
 logger = logging.getLogger(__name__)
 
 CONTEXT_KEYS = {"org_id", "org_type", "user_id"}
 _PLACEHOLDER_RE = re.compile(r"{(\w+)}")
+_DOT_SEGMENTS = frozenset({".", ".."})
+_DETAIL_STATUSES = (400, 413, 422)
+_DETAIL_MAX = 200
 
 REGISTRY: list[StructuredTool] = []
 
-# Org types that have no menu modules in the backend: only a role check can gate their tools.
+# What an order list needs. The backend sends about 60 fields per order (addresses, dispatch and invoice
+# blocks, image links), which is ~1,800 tokens a row. The full order stays available from the get-order tools.
+ORDER_LIST_FIELDS: list[Any] = [
+    "order_id", "order_number", "order_status", "created_at", "expected_delivery_date", "priority",
+    "requester_type", "dealer_name", "dealer_code", "farmer_name", "fpo_name", "seller_name", "partner_id",
+    "territory", "payment_terms",
+    "total_amount", "discount_amount", "coupon_discount", "points_discount", "total_discount", "tax_amount",
+    "net_amount", "total_products", "total_quantity", "invoice_number",
+    ("items", ["product_name", "ordered_qty", "unit_price", "discount_percent", "amount"]),
+]
+
+# Org types with no menu modules in the backend: only a role check can gate their tools.
 # PLATFORM is the Super Admin's org type; no Super Admin menu has been captured, so it is role-gated too.
 ROLE_ONLY_PORTALS = frozenset({"FARMER", "INFLUENCER", "FPO", "PLATFORM"})
 
@@ -81,29 +96,30 @@ def _explain_validation_error(e: Exception) -> str:
 
 
 def portal_tool(module: str | None, portals: tuple[str, ...], register: bool = True,
-                roles: tuple[str, ...] | None = None) -> Callable:
+                roles: tuple[str, ...] | None = None, extra_gate: bool = False) -> Callable:
     """Make an async function a LangChain tool and register it.
 
-    `module` is the menu module id: the tool is offered only when the user's /auth/menu
-    grants 'view' on it (None = portal only). `portals` are the org types that may use it.
-    Use partner_tool / dealer_tool rather than calling this directly.
-    `roles` are the role names (case-insensitive) allowed to use the tool, e.g. ("Retailer Admin",).
-    A tool with roles is offered only when the user's role is one of them; no role known = no tool.
-    Portals without menu modules (Farmer, Influencer, FPO) MUST pass roles, since module=None
-    would otherwise offer the tool to every user of that type.
-    register=False builds the tool but leaves it out of REGISTRY, so tools_for() never offers it
-    to the model (used for the write tools, which are built but not bound yet).
+    module:     menu module id (e.g. PRT005). Offered only if the user's /auth/menu grants 'view' on it.
+                None = portal only.
+    portals:    org types that may use the tool.
+    roles:      role names (case-insensitive) allowed to use it. No role known = no tool.
+                Portals without menu modules MUST pass roles.
+    register:   False builds the tool but keeps it out of REGISTRY, so it is never bound to the model.
+    extra_gate: the caller applies its own gate on top (the sheet tools), so roles are not required.
+                Use it for nothing else.
+    Use the portal shortcuts below rather than calling this directly.
     """
     allowed_roles = tuple(r.strip().lower() for r in (roles or ()))
+    gated_portals = sorted(set(portals) & ROLE_ONLY_PORTALS)
 
     def deco(fn: Callable) -> StructuredTool:
-        if not module and not allowed_roles and set(portals) & ROLE_ONLY_PORTALS:
-            raise ValueError(f"{fn.__name__}: portals {sorted(set(portals) & ROLE_ONLY_PORTALS)} have no menu "
+        if not extra_gate and not module and not allowed_roles and gated_portals:
+            raise ValueError(f"{fn.__name__}: portals {gated_portals} have no menu "
                              "modules, so the tool must list the roles allowed to use it")
         t = lc_tool(fn, response_format="content_and_artifact")
-        t.description = " ".join(t.description.split())  # docstring line breaks and indents are noise for the model
+        t.description = " ".join(t.description.split())  # docstring line breaks and indents are noise
         t.metadata = {"module": module, "portals": list(portals), "roles": list(allowed_roles)}
-        t.handle_tool_error = True          # a failing tool becomes text for the model, not a crash
+        t.handle_tool_error = True                            # a failing tool becomes text, not a crash
         t.handle_validation_error = _explain_validation_error  # so does a bad argument
         if register:
             REGISTRY.append(t)
@@ -111,50 +127,49 @@ def portal_tool(module: str | None, portals: tuple[str, ...], register: bool = T
     return deco
 
 
-def partner_tool(module: str | None) -> Callable:
-    """A tool for the Partner portal. Menu modules look like PRT005."""
-    return portal_tool(module, ("PARTNER",))
+# Portal shortcuts. Each only fixes the portal (and passes module/roles through).
+def partner_tool(module: str | None, roles: tuple[str, ...] | None = None) -> Callable:
+    """Partner portal tool. Menu modules look like PRT005. Give roles when the backend route is admin-only."""
+    return portal_tool(module, ("PARTNER",), roles=roles)
 
 
 def partner_action_tool(module: str | None) -> Callable:
-    """A Partner portal tool that CHANGES data (POST). Built but NOT registered, so it is never
-    bound to the model. To bind one later, register it deliberately behind a confirmation step."""
+    """Partner portal tool that CHANGES data (POST). Built but never registered, so it is never bound to the model."""
     return portal_tool(module, ("PARTNER",), register=False)
 
 
 def dealer_tool(module: str | None) -> Callable:
-    """A tool for the Dealer portal. Menu modules look like DLR004."""
+    """Dealer portal tool. Menu modules look like DLR004."""
     return portal_tool(module, ("DEALER",))
 
 
 def sub_dealer_tool(module: str | None, roles: tuple[str, ...] | None = None) -> Callable:
-    """A tool for the Sub-Dealer portal. Menu modules look like SDL002. Roles: "Sub-Dealer Admin", "Sub-Dealer"."""
+    """Sub-Dealer portal tool. Menu modules look like SDL002. Roles: "Sub-Dealer Admin", "Sub-Dealer"."""
     return portal_tool(module, ("SUB_DEALER",), roles=roles)
 
 
 def retailer_tool(module: str | None, roles: tuple[str, ...] | None = None) -> Callable:
-    """A tool for the Retailer portal. Menu modules look like RET002. Roles: "Retailer Admin", "Retailer"."""
+    """Retailer portal tool. Menu modules look like RET002. Roles: "Retailer Admin", "Retailer"."""
     return portal_tool(module, ("RETAILER",), roles=roles)
 
 
 def farmer_tool(roles: tuple[str, ...]) -> Callable:
-    """A tool for Farmer users. No menu modules exist, so roles are required (role "Farmer")."""
+    """Farmer tool. No menu modules exist, so roles are required (role "Farmer")."""
     return portal_tool(None, ("FARMER",), roles=roles)
 
 
 def influencer_tool(roles: tuple[str, ...]) -> Callable:
-    """A tool for Influencer users. No menu modules exist, so roles are required (role "Influencer")."""
+    """Influencer tool. No menu modules exist, so roles are required (role "Influencer")."""
     return portal_tool(None, ("INFLUENCER",), roles=roles)
 
 
 def fpo_tool(roles: tuple[str, ...]) -> Callable:
-    """A tool for FPO users. No menu modules exist, so roles are required (role "Fpo")."""
+    """FPO tool. No menu modules exist, so roles are required (role "Fpo")."""
     return portal_tool(None, ("FPO",), roles=roles)
 
 
 def super_admin_tool() -> Callable:
-    """A tool for the Super Admin (org type PLATFORM, role "Super Admin"). No menu modules are used,
-    so the tool is gated by role alone. The backend still re-checks the role on every call."""
+    """Super Admin tool (org type PLATFORM, role "Super Admin"). Gated by role alone; the backend re-checks it."""
     return portal_tool(None, ("PLATFORM",), roles=("Super Admin",))
 
 
@@ -163,22 +178,20 @@ def tools_for(org_type: str | None, allowed_modules: set[str], role: str | None 
     """Portal lock + menu lock + role lock: the tools this user may bind to the model.
 
     Fails closed: a tool that lists roles is offered only when the user's role is known and listed.
-    `registry` defaults to REGISTRY (the GET-only tools); tools.files passes FILE_REGISTRY.
+    `registry` defaults to REGISTRY; tools.files passes FILE_REGISTRY.
     """
-    out = []
+    org = (org_type or "").upper()
     role_key = (role or "").strip().lower()
-    for t in (REGISTRY if registry is None else registry):
+
+    def allowed(t: StructuredTool) -> bool:
         meta = t.metadata or {}
-        if (org_type or "").upper() not in meta.get("portals", []):
-            continue
         module = meta.get("module")
-        if module and module not in allowed_modules:
-            continue
         roles = meta.get("roles") or []
-        if roles and role_key not in roles:
-            continue
-        out.append(t)
-    return out
+        return (org in meta.get("portals", [])
+                and not (module and module not in allowed_modules)
+                and not (roles and role_key not in roles))
+
+    return [t for t in (REGISTRY if registry is None else registry) if allowed(t)]
 
 
 # --- the one place that calls the backend ------------------------------------------------------
@@ -191,128 +204,173 @@ def _fail(message: str, source: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return _result({"ok": False, "error": message, "source": source})
 
 
-async def call(config: RunnableConfig, path: str, args: dict[str, Any] | None = None,
-               context_query: dict[str, str] | None = None):
-    """GET `path` with the caller's token and return (json text, source) for the tool message.
+def _path_segment(value: Any) -> str | None:
+    """`value` as one safe URL path segment, or None if it must be refused.
 
-    `args` is the tool's arguments (pass `locals()`); None and empty values are dropped.
-    `context_query` maps a query parameter to a user-context key, for routes that take the
-    caller's own id as a query parameter, e.g. {"parent_dealer_id": "org_id"}. The value comes
-    from the login, so the model cannot change it.
-    Never raises for backend problems: the model gets a short error it can read.
+    quote(safe="") encodes "/", "?" and "#", but a bare "." or ".." survives it and the HTTP client
+    collapses it ("/orders/get-order/.." becomes "/orders"), which would let the model steer a
+    "get one" tool to its parent route. Those values are refused.
+    """
+    text = str(value)
+    if not text or text.strip() in _DOT_SEGMENTS:
+        return None
+    return quote(text, safe="")
+
+
+class _Request(NamedTuple):
+    ctx: UserContext
+    http: httpx.AsyncClient
+    path: str                  # the final path, placeholders filled
+    args: dict[str, Any]       # tool arguments left after path placeholders are removed
+    source: dict[str, Any]     # the citation, filled in once the path is known
+
+
+def _prepare(config: RunnableConfig, path: str, args: dict[str, Any] | None,
+             context_query: dict[str, str] | None = None) -> tuple[_Request | None, tuple[str, dict[str, Any]] | None]:
+    """Shared by GET and POST: the signed-in user, the filled path, the cleaned arguments.
+
+    Returns (request, None) or (None, a ready-made failure for the model).
+    None and empty arguments are dropped. {org_id}-style placeholders in `path` come from the login;
+    any other placeholder comes from `args` and goes through _path_segment. `context_query` maps a
+    query parameter to a user-context key and overrides whatever the model sent for it.
     """
     conf = (config or {}).get("configurable", {})
     ctx: UserContext | None = conf.get("user_ctx")
     http: httpx.AsyncClient | None = conf.get("http")
     source: dict[str, Any] = {}  # the chat engine adds the tool name when it records the citation
     if ctx is None or http is None:
-        return _fail("This tool was called without a signed-in user.", source)
+        return None, _fail("This tool was called without a signed-in user.", source)
 
-    args = {k: v for k, v in (args or {}).items() if k != "config" and v is not None and v != ""}
+    rest = {k: v for k, v in (args or {}).items() if k != "config" and v is not None and v != ""}
     ctx_vals = ctx.context_values()
+
+    def no_account(key: str):
+        return None, _fail(f"your account has no {key}, so this tool can't be used", source)
+
     values: dict[str, str] = {}
     for ph in _PLACEHOLDER_RE.findall(path):
         if ph in CONTEXT_KEYS:
             if ph not in ctx_vals:
-                return _fail(f"your account has no {ph}, so this tool can't be used", source)
-            values[ph] = quote(str(ctx_vals[ph]), safe="")
-        elif ph in args:
-            values[ph] = quote(str(args.pop(ph)), safe="")
+                return no_account(ph)
+            raw = ctx_vals[ph]
+        elif ph in rest:
+            raw = rest.pop(ph)
         else:
-            return _fail(f"missing required parameter '{ph}'", source)
-    query = args
+            return None, _fail(f"missing required parameter '{ph}'", source)
+        segment = _path_segment(raw)
+        if segment is None:
+            return None, _fail(f"invalid value for '{ph}'", source)
+        values[ph] = segment
+
     for param, ctx_key in (context_query or {}).items():
         if ctx_key not in ctx_vals:
-            return _fail(f"your account has no {ctx_key}, so this tool can't be used", source)
-        query[param] = ctx_vals[ctx_key]  # overrides anything the model might have sent
-    final_path = path.format(**values)
+            return no_account(ctx_key)
+        rest[param] = ctx_vals[ctx_key]  # overrides anything the model sent
 
-    source.update(endpoint=f"GET {final_path}",
-                  fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-    try:
-        resp = await http.get(
-            f"{settings.base_url}{final_path}", params=query,
-            headers={"Authorization": f"Bearer {ctx.token}"}, timeout=settings.REQUEST_TIMEOUT_SECONDS)
-    except httpx.HTTPError as e:
-        logger.warning("tool_backend_unreachable", extra={"path": path, "error": type(e).__name__})
-        return _fail("The backend could not be reached.", source)
+    return _Request(ctx, http, path.format(**values), rest, source), None
 
+
+def _response_failure(resp: httpx.Response, source: dict[str, Any], denied: str, refused: str):
+    """A ready-made failure for an error status, or None when the response is fine."""
     if resp.status_code in (401, 403):
-        return _fail("You don't have access to this data.", source)
+        return _fail(denied, source)
     if resp.status_code == 404:
         return _fail("Nothing found for that request.", source)
     if resp.status_code >= 400:
-        return _fail(f"The backend returned an error ({resp.status_code}).", source)
+        return _fail(f"{refused} ({resp.status_code}).", source)
+    return None
+
+
+def _enrich_rows(payload: Any, enrich: Callable[[list[Any]], dict[str, Any] | None],
+                 record: bool = False) -> dict[str, Any]:
+    """Run `enrich` on the rows of a list response before they are slimmed. It adds figures to the rows in
+    place and may return extra entries for the tool note. A response that is one record (a summary, say)
+    is passed as a list of one."""
+    data = payload.get("data", payload) if isinstance(payload, dict) else payload
+    rows, _ = (None, None) if record else _rows_of(data)
+    if rows is None and isinstance(data, dict):
+        rows = [data]
+    return (enrich(rows) or {}) if rows else {}
+
+
+def package_result(payload: Any, source: dict[str, Any], fields=None, enrich=None, record: bool = False,
+                   note: dict[str, Any] | None = None):
+    """The (json text, source) a tool returns, built from a backend-style payload ({"data": ..., "total": ...}).
+
+    `_send_tool_request` uses it for one response. A tool that gathers its own rows (several pages, or several
+    calls) uses it too, so its answer is slimmed, enriched and redacted the same way. `note` adds entries to the
+    tool note, for example how many pages were read."""
+    extras = _enrich_rows(payload, enrich, record) if enrich else {}
+    data, trimmed = trim(payload, fields, settings.DEFAULT_MAX_ROWS, record)
+    trimmed.update(extras)
+    trimmed.update(note or {})
+    return _result({"ok": True, "data": data, "note": trimmed, "source": source})
+
+
+async def _send_tool_request(req: _Request, method: str, denied: str, refused: str, fields=None, enrich=None,
+                             record: bool = False, **kw):
+    """Send the request and turn the answer into (json text, source). Never raises for backend problems."""
+    req.source.update(endpoint=f"{method} {req.path}",
+                      fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    try:
+        resp = await req.http.request(
+            method, f"{settings.base_url}{req.path}", headers={"Authorization": f"Bearer {req.ctx.token}"},
+            timeout=settings.REQUEST_TIMEOUT_SECONDS, **kw)
+    except httpx.HTTPError as e:
+        logger.warning("tool_backend_unreachable", extra={"path": req.path, "error": type(e).__name__})
+        return _fail("The backend could not be reached.", req.source)
+
+    if failure := _response_failure(resp, req.source, denied, refused):
+        return failure
     try:
         payload = resp.json()
     except ValueError:
-        return _fail("The backend returned a non-JSON response.", source)
+        return _fail("The backend returned a non-JSON response.", req.source)
 
-    data, note = trim(payload, None, settings.DEFAULT_MAX_ROWS)
-    return _result({"ok": True, "data": data, "note": note, "source": source})
+    return package_result(payload, req.source, fields, enrich, record)
+
+
+async def call(config: RunnableConfig, path: str, args: dict[str, Any] | None = None,
+               context_query: dict[str, str] | None = None, fields: list[Any] | None = None,
+               enrich: Callable[[list[Any]], dict[str, Any] | None] | None = None, record: bool = False):
+    """GET `path` with the caller's token and return (json text, source) for the tool message.
+
+    `args` is an explicit dict of the tool's parameters, e.g. `dict(search=search, limit=limit)`.
+    Never pass locals(). `context_query` maps a query parameter to a user-context key, e.g.
+    {"parent_dealer_id": "org_id"}; the value comes from the login, so the model cannot change it.
+    `fields` keeps only those fields of each row (see trimmer._project), so a long list does not flood the model.
+    `enrich` adds worked-out figures to the rows before they are slimmed (list it in `fields` to keep them),
+    and returns extra entries for the note. See tools/partner/order_metrics.py.
+    `record=True` says the answer is one record (an order has an "items" key, which would otherwise make it
+    look like a list).
+    """
+    req, failure = _prepare(config, path, args, context_query)
+    if failure:
+        return failure
+    return await _send_tool_request(req, "GET", "You don't have access to this data.",
+                                    "The backend returned an error", fields=fields, enrich=enrich, record=record, params=req.args)
 
 
 async def write_call(config: RunnableConfig, path: str, args: dict[str, Any] | None = None,
                      body_fields: tuple[str, ...] = ()):
     """POST `path` with the caller's token. The only write helper; `call` stays GET-only.
 
-    Placeholders in `path` are filled like in `call`. Only the names in `body_fields` go into the
-    JSON body (empty values dropped); everything else in `args` is ignored. The backend decides
+    Only the names in `body_fields` go into the JSON body (empty values dropped). The backend decides
     whether the caller's role may do this, so a non-admin gets a 403, mapped like in `call`.
     """
-    conf = (config or {}).get("configurable", {})
-    ctx: UserContext | None = conf.get("user_ctx")
-    http: httpx.AsyncClient | None = conf.get("http")
-    source: dict[str, Any] = {}
-    if ctx is None or http is None:
-        return _fail("This tool was called without a signed-in user.", source)
-
-    args = {k: v for k, v in (args or {}).items() if k != "config" and v is not None and v != ""}
-    ctx_vals = ctx.context_values()
-    values: dict[str, str] = {}
-    for ph in _PLACEHOLDER_RE.findall(path):
-        if ph in CONTEXT_KEYS:
-            if ph not in ctx_vals:
-                return _fail(f"your account has no {ph}, so this tool can't be used", source)
-            values[ph] = quote(str(ctx_vals[ph]), safe="")
-        elif ph in args:
-            values[ph] = quote(str(args[ph]), safe="")
-        else:
-            return _fail(f"missing required parameter '{ph}'", source)
-    body = {k: args[k] for k in body_fields if k in args}
-    final_path = path.format(**values)
-
-    source.update(endpoint=f"POST {final_path}",
-                  fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-    try:
-        resp = await http.post(
-            f"{settings.base_url}{final_path}", json=body,
-            headers={"Authorization": f"Bearer {ctx.token}"}, timeout=settings.REQUEST_TIMEOUT_SECONDS)
-    except httpx.HTTPError as e:
-        logger.warning("tool_backend_unreachable", extra={"path": path, "error": type(e).__name__})
-        return _fail("The backend could not be reached.", source)
-
-    if resp.status_code in (401, 403):
-        return _fail("You don't have permission to do this.", source)
-    if resp.status_code == 404:
-        return _fail("Nothing found for that request.", source)
-    if resp.status_code >= 400:
-        return _fail(f"The backend refused the change ({resp.status_code}).", source)
-    try:
-        payload = resp.json()
-    except ValueError:
-        return _fail("The backend returned a non-JSON response.", source)
-
-    data, note = trim(payload, None, settings.DEFAULT_MAX_ROWS)
-    return _result({"ok": True, "data": data, "note": note, "source": source})
+    req, failure = _prepare(config, path, args)
+    if failure:
+        return failure
+    body = {k: req.args[k] for k in body_fields if k in req.args}
+    return await _send_tool_request(req, "POST", "You don't have permission to do this.",
+                                    "The backend refused the change", json=body)
 
 
 # --- file helpers: used by the separate file-tool registry, never by `call` --------------------
 class BackendError(Exception):
     """A backend call failed. `status` is the HTTP status, or 0 for a timeout. `message` is safe to show.
 
-    `detail` is the backend's own explanation for a 400/413/422 (e.g. "Could not parse file: ..."),
-    scrubbed of personal data and trimmed; None when there is none.
+    `detail` is the backend's own explanation for a 400/413/422, scrubbed and trimmed; None if there is none.
     """
 
     def __init__(self, status: int, message: str, detail: str | None = None):
@@ -320,10 +378,6 @@ class BackendError(Exception):
         self.status = status
         self.message = message
         self.detail = detail
-
-
-_DETAIL_STATUSES = (400, 413, 422)
-_DETAIL_MAX = 200
 
 
 def _error_detail(resp: httpx.Response) -> str | None:
@@ -354,9 +408,8 @@ def _status_error(status: int, detail: str | None = None) -> BackendError:
 
 def _filename(resp: httpx.Response, path: str) -> str:
     """Name from Content-Disposition (RFC 6266/2231 aware), else the last path segment."""
-    header = resp.headers.get("content-disposition")
     name = None
-    if header:
+    if header := resp.headers.get("content-disposition"):
         msg = Message()
         msg["content-disposition"] = header
         name = msg.get_filename()
@@ -380,6 +433,13 @@ async def _send(http: httpx.AsyncClient, method: str, path: str, token: str, **k
     return resp
 
 
+def _parse_json(resp: httpx.Response) -> Any:
+    try:
+        return resp.json()
+    except ValueError:
+        raise BackendError(resp.status_code, "The backend returned a non-JSON response.") from None
+
+
 async def fetch_bytes(ctx: UserContext, http: httpx.AsyncClient, path: str) -> tuple[bytes, str, str]:
     """GET `path` with the user's token. Returns (content, filename, content_type)."""
     resp = await _send(http, "GET", path, ctx.token, timeout=settings.REQUEST_TIMEOUT_SECONDS)
@@ -390,17 +450,17 @@ async def fetch_json(ctx: UserContext, http: httpx.AsyncClient, path: str,
                      params: dict | None = None) -> Any:
     """GET `path` with the user's token and return the parsed JSON."""
     resp = await _send(http, "GET", path, ctx.token, params=params, timeout=settings.REQUEST_TIMEOUT_SECONDS)
-    try:
-        return resp.json()
-    except ValueError:
-        raise BackendError(resp.status_code, "The backend returned a non-JSON response.") from None
+    return _parse_json(resp)
 
 
 async def post_multipart(ctx: UserContext, http: httpx.AsyncClient, path: str,
-                         files: dict[str, tuple[str, bytes, str]], timeout: float = 120) -> Any:
-    """POST multipart `files` with the user's token to the fixed `path`. Returns the parsed JSON."""
-    resp = await _send(http, "POST", path, ctx.token, files=files, timeout=timeout)
-    try:
-        return resp.json()
-    except ValueError:
-        raise BackendError(resp.status_code, "The backend returned a non-JSON response.") from None
+                         files: dict[str, tuple[str, bytes, str]] | list[tuple[str, tuple[str, bytes, str]]],
+                         timeout: float = 120, data: dict[str, str] | None = None) -> Any:
+    """POST multipart `files` (and plain form `data`) with the user's token to the fixed `path`.
+
+    `files` is a dict (one file per field) or a list of (field, file) pairs, for a field that takes
+    several files. Returns the parsed JSON.
+    """
+    extra = {"data": data} if data else {}
+    resp = await _send(http, "POST", path, ctx.token, files=files, timeout=timeout, **extra)
+    return _parse_json(resp)

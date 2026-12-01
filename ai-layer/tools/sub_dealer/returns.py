@@ -29,24 +29,27 @@ async def list_sub_dealer_returns(
     skip: Skip = None,
     limit: Limit = None,
 ):
-    """List the sub-dealer's returns: the ones it raised to its parent and the ones its retailers
-    raised to it. Use to find returns by status or reason, for example submitted returns waiting for
-    the sub-dealer's approval."""
-    return await call(config, "/returns/list-returns", locals())
+    """List the sub-dealer's returns, raised to its parent or raised by its retailers, with number,
+    type, reason, mode and status. Use for "my returns" or "submitted returns waiting for my
+    approval". Filter by status, reason or dates. For one return use get_sub_dealer_return."""
+    return await call(config, "/returns/list-returns", dict(
+            search=search, status=status, return_reason=return_reason, date_from=date_from, date_to=date_to,
+            skip=skip, limit=limit))
 
 
 @sub_dealer_tool(module="SDL011", roles=BOTH)
 async def get_sub_dealer_return(config: RunnableConfig, return_id: Required("Return id as shown in list_sub_dealer_returns")):
-    """Full detail of one return: items, batches, quantities, reason, mode (credit note,
-    replacement), status history and any credit note. Needs the return id."""
-    return await call(config, "/returns/get-return/{return_id}", locals())
+    """Full detail of one return: items, batches, quantities, reason, mode (credit note or
+    replacement), status history and any credit note. Needs the return id from
+    list_sub_dealer_returns. Use for "show return X"."""
+    return await call(config, "/returns/get-return/{return_id}", dict(return_id=return_id))
 
 
 @sub_dealer_tool(module="SDL011", roles=BOTH)
 async def list_sub_dealer_returnable_orders(config: RunnableConfig):
-    """The sub-dealer's delivered orders, each with its products and batches (batch number,
-    expiry date, quantity left, whether the batch is already expired). Use for "which orders can I
-    return" or "which of my delivered batches have expired"."""
+    """The sub-dealer's delivered orders with their products and batches (batch number, expiry date,
+    quantity left, whether expired). Use for "which orders can I return" or "which delivered batches
+    have expired". For existing returns use list_sub_dealer_returns."""
     return await call(config, "/returns/orders")
 
 
@@ -57,7 +60,7 @@ async def get_sub_dealer_returnable_order(
     return_reason: Choice("EXPIRED keeps only products with a batch already past its expiry date; "
                           "OTHER shows everything", "EXPIRED", "OTHER") = None,
 ):
-    """All products of one delivered order with batches, quantities, prices and the return already
-    raised against it, if any. Pass return_reason EXPIRED to see only the expired products.
-    Needs the order id."""
-    return await call(config, "/returns/orders/{order_id}", locals())
+    """All products of one delivered order with batches, quantities, prices and any return already
+    raised against it. Needs the order id from list_sub_dealer_returnable_orders. Pass return_reason
+    EXPIRED to see only expired products."""
+    return await call(config, "/returns/orders/{order_id}", dict(order_id=order_id, return_reason=return_reason))

@@ -164,13 +164,22 @@ def template_match(headers: list[str], templates: dict[str, list[str]]) -> dict:
 
 
 def _needs_companion(sheet: Sheet, kind: str | None) -> bool:
+    if kind == "non_partner_products":
+        # the backend refuses this upload without the product images ZIP (and without the brand documents)
+        return True
     if kind == "products":
         pat = re.compile(r"^(image|document)\s+\d+\s+filename$", re.I)
         cols = [h for h in sheet.headers if pat.match(h.strip())]
-    elif kind == "dealers":
-        cols = [h for h in sheet.headers if _norm(h) == "document folder name"]
     else:
+        # dealers / partners: the backend's documents ZIP is optional, so it is never required (see _folder_names_filled)
         return False
+    return any(r.values.get(c, "") for r in sheet.rows for c in cols)
+
+
+def _folder_names_filled(sheet: Sheet, kind: str | None) -> bool:
+    if kind not in ("dealers", "partners"):
+        return False
+    cols = [h for h in sheet.headers if _norm(h) == "document folder name"]
     return any(r.values.get(c, "") for r in sheet.rows for c in cols)
 
 
@@ -220,6 +229,10 @@ def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: 
         warnings.append(f"Unrecognised columns: {', '.join(extra)}")
     if sheet.empty_rows:
         warnings.append(f"{sheet.empty_rows} blank row(s) were skipped")
+    if _folder_names_filled(sheet, kind):
+        noun = "partners" if kind == "partners" else "dealers"
+        warnings.append("Document Folder Name is filled in. Attach a ZIP with one folder per name to upload "
+                        f"the documents; without it the {noun} are created with no documents.")
     if repeated:
         warnings.append(f"Columns named more than once: {', '.join(repeated)}. Rename or remove the repeats.")
     return {
@@ -232,6 +245,8 @@ def inspect_sheet(sheet: Sheet, templates: dict[str, list[str]], allowed_kinds: 
         "allowed": problem is None,
         "problem": problem,
         "needs_companion": _needs_companion(sheet, kind),
+        # a dealer's brand products also need the brand-authorization and agency-credentials PDFs
+        "needs_documents": kind == "non_partner_products",
         "warnings": warnings,
     }
 

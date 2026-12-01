@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
 
-import anthropic
+import openai
 import httpx
 from dotenv import dotenv_values
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
@@ -67,7 +67,8 @@ app.add_middleware(
 
 class ChatRequest(BaseModel):
     message: str = Field("", max_length=2000)
-    file_ids: list[Annotated[str, Field(max_length=64)]] = Field(default_factory=list, max_length=3)
+    # a sheet, its ZIP and the brand PDFs of a dealer's product upload
+    file_ids: list[Annotated[str, Field(max_length=64)]] = Field(default_factory=list, max_length=6)
     session_id: str | None = None
 
     @model_validator(mode="after")
@@ -160,16 +161,16 @@ async def my_tools(ctx: UserContext = Depends(current_context)):
 
 def llm_error(e: Exception, ctx: UserContext) -> tuple[int, str]:
     """(HTTP status, user-facing message) for a failure while answering. Logs the cause."""
-    if isinstance(e, anthropic.RateLimitError):
+    if isinstance(e, openai.RateLimitError):
         logger.warning("llm_rate_limited")
         return 429, "The assistant is busy right now. Please try again in a moment."
-    if isinstance(e, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+    if isinstance(e, (openai.AuthenticationError, openai.PermissionDeniedError)):
         logger.error("llm_auth_failed")
         return 503, "The assistant is not configured correctly. Please contact support."
-    if isinstance(e, (anthropic.APITimeoutError, anthropic.APIConnectionError)):
+    if isinstance(e, (openai.APITimeoutError, openai.APIConnectionError)):
         logger.warning("llm_unreachable")
         return 502, "The assistant could not be reached. Please try again."
-    if isinstance(e, anthropic.APIStatusError):  # overloaded, 5xx, bad request
+    if isinstance(e, openai.APIStatusError):  # overloaded, 5xx, bad request
         logger.error("llm_api_error", extra={"status": e.status_code})
         return 502, "The assistant had a problem answering. Please try again."
     logger.exception("chat_failed", extra={"user_id": ctx.user_id}, exc_info=e)
@@ -177,8 +178,8 @@ def llm_error(e: Exception, ctx: UserContext) -> tuple[int, str]:
 
 
 def open_session(req: ChatRequest, ctx: UserContext) -> tuple[str, dict]:
-    if not settings.ANTHROPIC_API_KEY:
-        raise HTTPException(503, "ANTHROPIC_API_KEY is not configured")
+    if not settings.LLM_API_KEY:
+        raise HTTPException(503, "LLM_API_KEY is not configured")
     sid = req.session_id or str(uuid.uuid4())
     sess = _sessions.setdefault(sid, {"user_id": ctx.user_id, "turns": []})
     if sess["user_id"] != ctx.user_id:
@@ -256,7 +257,8 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
 # All handlers are `async def` on purpose: the FileStore has no lock and is only safe because every
 # call to it happens on the one event loop. Never call it from threadpool code.
 SHEET_EXTENSIONS = (".csv", ".xlsx")
-FILE_EXTENSIONS = SHEET_EXTENSIONS + (".zip",)
+FILE_EXTENSIONS = SHEET_EXTENSIONS + (".zip", ".pdf")
+PDF_MAGIC = b"%PDF-"
 DUPLICATE_WARNING = "This file has already been uploaded in this session; uploading it again may create duplicates."
 
 
@@ -293,7 +295,7 @@ async def attach_file(request: Request, file: UploadFile = File(...), ctx: UserC
     owner = _owner(ctx)
     name = _clean_name(file.filename)
     if not name.lower().endswith(FILE_EXTENSIONS):
-        raise HTTPException(400, "Only .csv and .xlsx files can be attached (a .zip only with a sheet).")
+        raise HTTPException(400, "Only .csv and .xlsx files can be attached (a .zip or .pdf only with a sheet).")
     limit = await upload_limit_mb(ctx, request.app.state.http) * 1024 * 1024
     # starlette has already spooled the body (to disk above 1 MB); read at most limit+1 bytes into memory
     if (file.size or 0) > limit:
@@ -304,7 +306,11 @@ async def attach_file(request: Request, file: UploadFile = File(...), ctx: UserC
     if not content:
         raise HTTPException(400, "That file is empty.")
     store: FileStore = request.app.state.files
-    if name.lower().endswith(".zip"):
+    if name.lower().endswith(".pdf"):
+        if not content.startswith(PDF_MAGIC):  # a cheap check that it is a PDF at all; the backend validates it fully
+            raise HTTPException(400, "That file is not a valid PDF.")
+        kind, inspection = "companion", None
+    elif name.lower().endswith(".zip"):
         kind, inspection = "companion", None
     else:
         kind = "upload"

@@ -1,4 +1,4 @@
-import react from "@vitejs/plugin-react";
+ import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";

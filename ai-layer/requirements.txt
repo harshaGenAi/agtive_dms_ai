@@ -5,8 +5,8 @@ pydantic-settings==2.7.0
 python-dotenv>=1.0          # imported directly in app/main.py
 langchain>=1.0              # init_chat_model
 langchain-core>=1.8
-langchain-anthropic>=1.7
-anthropic>=2.10
+langchain-openai>=1.0
+openai>=1.50
 langfuse>=3.0
 opentelemetry-sdk>=1.30     # used by tests/test_observability.py
 PyYAML==6.0.2

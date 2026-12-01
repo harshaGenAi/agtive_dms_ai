@@ -94,6 +94,21 @@ _P = [
     (r"(Selling price/DSP .* cannot be greater than MRP .*|Ceiling price .* cannot be greater than MRP .*|"
      r"Selling price/DSP .* cannot be greater than ceiling price .*)",
      "The prices break the rule DSP <= Ceiling Price <= MRP: {0}", "Correct DSP, Ceiling Price and MRP so DSP <= Ceiling <= MRP.", None),
+    # --- partners (bulk_upload_partners) ---
+    (r"Required: (.*)", "Required columns are empty: {0}.", "Fill in these columns for this row.", None),
+    (r"No provisioned database named '(.*)' .*", "There is no provisioned partner database named '{0}'.",
+     "Use the exact database name shown in Manage Partner DB; the database must be created there first.", None),
+    (r"Mobile number '.*' already registered", "This mobile number is already registered.",
+     "Use a different mobile number, or remove this row if the partner already exists.", None),
+    (r"License 'valid to' cannot be before 'valid from'\.", "The licence end date is before its start date.",
+     "Correct the License Valid From and License Valid To dates.", None),
+    (r"License has expired .*", "The licence has already expired.", "Enter a licence that is still valid.", None),
+    # --- dealer brand products (bulk_upload_non_partner_products) ---
+    (r"Missing required field\(s\): (.*)", "Required columns are empty: {0}.", "Fill in these columns for this row.", None),
+    (r"MRP and GST % are required", "The MRP or the GST % is empty.", "Fill in both MRP and GST % for this row.", None),
+    (r"Product SKU Count and Authorization Start/End Date are required",
+     "The product SKU count or an authorization date is empty.",
+     "Fill in Product SKU Count, Authorization Start Date and Authorization End Date.", None),
     # --- dealers (bulk_upload_dealers) ---
     (r"Organization Name is required", "The organization name is empty.", "Fill in the Organization Name for this row.", None),
     (r"Missing required fields: (.*)", "Required columns are empty: {0}.", "Fill in these columns for this row.", None),
@@ -183,7 +198,7 @@ def _not_saved_entry(item: Any, row_map: dict[int, int] | None) -> str:
     return f"{reason} ({' / '.join(where)})" if where else reason
 
 
-def _dealer_extras(data: dict, row_map: dict[int, int] | None) -> list[str]:
+def _dealer_extras(data: dict, row_map: dict[int, int] | None, skipped: bool = False) -> list[str]:
     """What the dealer result says did NOT happen although rows saved: licences not created, approval
     submissions and document attachments that failed. Scrubbed, each cut, at most MAX_EXTRA_WARNINGS
     entries plus a count of the rest."""
@@ -198,6 +213,8 @@ def _dealer_extras(data: dict, row_map: dict[int, int] | None) -> list[str]:
             items.append("Documents not attached: " + str(docs["error"]))
         for e in docs.get("errors") or []:
             items.append("Document not attached: " + _not_saved_entry(e, row_map))
+        for e in (docs.get("skipped") or []) if skipped else []:  # a file whose name matches no document type
+            items.append("Document skipped: " + _not_saved_entry(e, row_map))
     out = [scrub(i)[:MAX_EXTRA_CHARS] for i in items[:MAX_EXTRA_WARNINGS]]
     if len(items) > MAX_EXTRA_WARNINGS:
         out.append(f"{len(items) - MAX_EXTRA_WARNINGS} more problems like these were omitted.")
@@ -224,8 +241,8 @@ def parse_outcome(kind: str, body: dict, row_map: dict[int, int] | None = None) 
         saved = len(data["created"])  # a dealer body may carry only the list of created dealers
     total = _int(data.get("total")) or saved + failed
     warnings = [_warning(w, row_map) for w in data.get("warnings") or []]
-    if kind == "dealers":
-        warnings += _dealer_extras(data, row_map)
+    if kind in ("dealers", "partners"):
+        warnings += _dealer_extras(data, row_map, skipped=kind == "partners")
     return BulkOutcome(kind, saved, failed, total, errors, warnings, saved > 0 and failed > 0)
 
 
