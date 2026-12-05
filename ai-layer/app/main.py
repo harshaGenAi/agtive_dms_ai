@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 import logging
 import re
 import uuid
@@ -19,7 +20,8 @@ from urllib.parse import quote
 import openai
 import httpx
 from dotenv import dotenv_values
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import Path as PathParam
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -37,6 +39,7 @@ from app.files.store import FileNotFound, FileStore, FileStoreFull
 from app.core.llm import create_llm
 from app.core.observability import Tracing
 from app.session.context import UserContext, build_context
+from app.history import create_history
 from app.session.store import MemoryStore, SessionOwnerError, create_store
 from app.files.sheets import SheetError, inspect_sheet, parse_sheet
 from app.files.templates import template_headers, upload_limit_mb
@@ -57,7 +60,9 @@ async def lifespan(app: FastAPI):
     app.state.files = FileStore(ttl=settings.FILE_TTL_SECONDS, max_per_user=settings.MAX_FILES_PER_USER)
     app.state.sessions = await create_store(settings.REDIS_URL, ttl=settings.SESSION_TTL_SECONDS,
                                             max_turns=MAX_HISTORY_TURNS, memory=_memory_sessions)
+    app.state.history = await create_history(settings.DATABASE_URL)
     yield
+    await app.state.history.close()
     await app.state.sessions.close()
     app.state.tracing.stop()
     await app.state.http.aclose()
@@ -191,11 +196,28 @@ async def open_session(req: ChatRequest, ctx: UserContext) -> tuple[str, dict]:
         sess = await app.state.sessions.open(sid, ctx.user_id)
     except SessionOwnerError:
         raise HTTPException(403, "This session belongs to another user") from None
+    history = app.state.history
+    if history.enabled and not sess["turns"]:  # the fast copy is new or expired: continue from the database
+        turns = await history.recent_turns(ctx.user_id, sid, 2 * MAX_HISTORY_TURNS)
+        if turns:
+            await app.state.sessions.seed(sid, sess, turns)
     return sid, sess
 
 
 async def remember(sid: str, sess: dict, question: str, answer: str) -> None:
     await app.state.sessions.remember(sid, sess, question, answer)
+
+
+async def record_turn(ctx: UserContext, sid: str, req: ChatRequest, result: dict, started: float) -> None:
+    await app.state.history.record_turn(
+        ctx=ctx, session_id=sid, question=question_for(req.message), answer=result["answer"],
+        sources=result.get("sources"), files=len(req.file_ids), duration_ms=int((time.monotonic() - started) * 1000))
+
+
+async def record_failure(ctx: UserContext, sid: str, req: ChatRequest, status: int, started: float) -> None:
+    await app.state.history.record_failure(
+        ctx=ctx, session_id=sid, question_chars=len(req.message), files=len(req.file_ids), error_status=status,
+        duration_ms=int((time.monotonic() - started) * 1000))
 
 
 def new_engine() -> ChatEngine:
@@ -205,14 +227,17 @@ def new_engine() -> ChatEngine:
 @app.post("/chat")
 async def chat(req: ChatRequest, ctx: UserContext = Depends(current_context)):
     """The whole answer as JSON: {session_id, answer, followups, sources, tool_calls, files, cards}."""
+    started = time.monotonic()
     sid, sess = await open_session(req, ctx)
     engine = new_engine()
     try:
         result = await engine.answer(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids)
     except Exception as e:
         status, message = llm_error(e, ctx)
+        await record_failure(ctx, sid, req, status, started)
         raise HTTPException(status, message) from None
     await remember(sid, sess, question_for(req.message), result["answer"])  # never store an empty user turn
+    await record_turn(ctx, sid, req, result, started)
     return {"session_id": sid, **result}
 
 
@@ -230,6 +255,7 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
     ({files}: downloadable files from this turn, only when there are any) and one `card` ({card}) per
     confirm-upload or edit-proposal card, or `error` ({status, detail}) if it fails after the stream has started.
     """
+    started = time.monotonic()
     sid, sess = await open_session(req, ctx)  # auth / session errors are still plain HTTP errors
     engine = new_engine()
 
@@ -240,6 +266,7 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
                 if ev["type"] == "done":
                     result = ev["result"]
                     await remember(sid, sess, question_for(req.message), result["answer"])
+                    await record_turn(ctx, sid, req, result, started)
                     yield sse("done", {"session_id": sid, **result})
                     yield sse("followups", {"questions": result["followups"]})
                     if files := result.get("files"):
@@ -252,11 +279,52 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
                     yield sse("tool", {"name": ev["name"]})
         except Exception as e:
             status, message = llm_error(e, ctx)
+            await record_failure(ctx, sid, req, status, started)
             yield sse("error", {"status": status, "detail": message})
 
     # no-cache + X-Accel-Buffering keep proxies (nginx) from holding the stream back
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---- conversations: the user's own past chats (needs DATABASE_URL) ----
+SESSION_ID_PATTERN = r"^[A-Za-z0-9_.:-]{1,128}$"
+
+
+def history_store():
+    if not app.state.history.enabled:
+        raise HTTPException(503, "Chat history is not configured (DATABASE_URL is empty)")
+    return app.state.history
+
+
+@app.get("/conversations")
+async def list_conversations(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+                             ctx: UserContext = Depends(current_context)):
+    """The caller's own chats, most recently used first: {items: [{id, title, message_count, created_at, updated_at}]}."""
+    return {"items": await history_store().list_conversations(ctx.user_id, limit, offset)}
+
+
+@app.get("/conversations/{session_id}")
+async def get_conversation(session_id: str = PathParam(pattern=SESSION_ID_PATTERN), ctx: UserContext = Depends(current_context)):
+    """One of the caller's chats with all its messages. Missing and someone else's both answer 404."""
+    conv = await history_store().get_conversation(ctx.user_id, session_id)
+    if conv is None:
+        raise HTTPException(404, "Conversation not found")
+    return conv
+
+
+@app.delete("/conversations/{session_id}")
+async def delete_conversation(session_id: str = PathParam(pattern=SESSION_ID_PATTERN),
+                              ctx: UserContext = Depends(current_context)):
+    """Delete one of the caller's chats (database and the fast copy). The audit log keeps its rows; they hold no text."""
+    if not await history_store().delete_conversation(ctx.user_id, session_id):
+        raise HTTPException(404, "Conversation not found")
+    try:
+        await app.state.sessions.open(session_id, ctx.user_id)  # owner check: only forget what is the caller's own
+        await app.state.sessions.forget(session_id)
+    except SessionOwnerError:
+        pass
+    return {"deleted": True}
 
 
 # ---- chat files: attach, download, confirm, delete ----

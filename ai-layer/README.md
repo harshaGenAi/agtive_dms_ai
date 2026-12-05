@@ -10,7 +10,8 @@ ai-layer/
     main.py                 routes and start-up (run it: uvicorn app.main:app)
     core/                   config, LLM client, Langfuse tracing, result trimmer
     chat/                   chat engine (tool loop), follow-ups, text-call parsing
-    session/                who is asking (context.py) and the conversation history (store.py: memory or Redis)
+    session/                who is asking (context.py) and the fast conversation copy (store.py: memory or Redis)
+    history/                the permanent record in SQL: conversations, messages, audit log
     files/                  attachments, sheet parsing, templates, bulk upload, edits, file store
   tools/                  the read tools the model may call
     _base.py                decorators and the one function that calls the backend
@@ -143,6 +144,18 @@ The file store keeps every file in memory and has no global memory cap: each use
 3. Run `pytest`. It calls every tool with a value for every argument and checks it sends exactly one GET with the user's token. Do not add the routes listed in the module docstrings (`orders/tools.py`, `network/tools.py`, ...) until the backend scopes them (doc 21).
 
 `python scripts/generate_draft.py` lists the gateway's GET endpoints with a risk flag, as a checklist.
+
+## Chat history and audit log (Postgres)
+
+Optional. Set `DATABASE_URL=postgresql://user:password@host:5432/dbname` and every chat is stored (`app/history/`). The tables `conversations`, `messages` and `audit_log` are created at start-up. With it empty nothing is stored and the routes below answer 503.
+
+- `GET /conversations?limit=20&offset=0` lists the caller's own chats, most recent first.
+- `GET /conversations/{session_id}` returns one chat with its messages and citations. Missing and someone else's both answer 404.
+- `DELETE /conversations/{session_id}` deletes the chat from the database and the Redis or memory copy.
+- A chat continues where it left off: if the session's fast copy expired or the service restarted, the last turns are loaded back from the database.
+- The audit log has one row per request: user, organisation, role, session, status, the tool names that ran (with ok or not), counts of characters and files, and the duration. It holds no question or answer text and no tool results, and it survives the deletion of a chat.
+- A database problem never fails a chat: the write is logged (`history_unavailable`) and skipped.
+- The messages are a permanent copy of business questions and answers. Decide a retention period before production; there is none yet.
 
 ## Tracing with Langfuse
 

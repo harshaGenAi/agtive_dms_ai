@@ -134,6 +134,19 @@ def test_unreachable_url_still_gives_a_redis_store():
     run(got.close())
 
 
+def test_seed_restores_turns_and_forget_removes_them(store):
+    async def go():
+        sess = await store.open("s1", "u1")
+        turns = [{"role": "user", "content": f"q{i}"} if i % 2 == 0 else {"role": "assistant", "content": f"a{i}"}
+                 for i in range(6)]
+        await store.seed("s1", sess, turns)
+        assert len(sess["turns"]) == 4  # max_turns=2 pairs
+        assert (await store.open("s1", "u1"))["turns"] == turns[-4:]
+        await store.forget("s1")
+        assert (await store.open("s1", "u2"))["turns"] == []  # gone, so even another user can take the id
+    run(go())
+
+
 # ---- through the API ----
 def _client(monkeypatch, store=None):
     async def fake_build(token, client=None):

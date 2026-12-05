@@ -16,3 +16,6 @@ openpyxl==3.1.5
 python-multipart==0.0.20
 redis>=5.0                  # chat session store (app/sessions.py); only used when REDIS_URL is set
 fakeredis>=2.20             # tests/test_sessions.py
+sqlalchemy[asyncio]>=2.0    # chat history and audit log (app/history/); only used when DATABASE_URL is set
+asyncpg>=0.29               # the Postgres driver for it
+aiosqlite>=0.20             # tests/app/test_history.py runs the same SQL on SQLite

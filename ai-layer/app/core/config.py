@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # Chat sessions. Empty REDIS_URL keeps them in memory (lost on restart, not shared between workers).
     REDIS_URL: str = ""
     SESSION_TTL_SECONDS: int = 86400
+    # Permanent chat history and audit log. Empty keeps nothing (see app/history/). postgresql://user:pass@host/db
+    DATABASE_URL: str = ""
 
     @property
     def base_url(self) -> str:

@@ -35,6 +35,10 @@ class SessionStore(Protocol):
 
     async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str) -> None: ...
 
+    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]]) -> None: ...
+
+    async def forget(self, sid: str) -> None: ...
+
     async def close(self) -> None: ...
 
 
@@ -56,6 +60,12 @@ class MemoryStore:
     async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str) -> None:
         sess["turns"] += _pair(question, answer)
         sess["turns"] = sess["turns"][-2 * self.max_turns:]
+
+    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]]) -> None:
+        sess["turns"] = turns[-2 * self.max_turns:]
+
+    async def forget(self, sid: str) -> None:
+        self.data.pop(sid, None)
 
     async def close(self) -> None:
         return None
@@ -115,6 +125,28 @@ class RedisStore:
                 await pipe.execute()
         except Exception:
             logger.warning("session_store_unavailable", extra={"op": "remember"}, exc_info=True)
+
+    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]]) -> None:
+        """Put turns loaded from the database back into the fast copy (it expired or was lost)."""
+        _, turns_key = self._keys(sid)
+        turns = turns[-2 * self.max_turns:]
+        sess["turns"] = turns
+        if not turns:
+            return
+        try:
+            async with self.client.pipeline(transaction=True) as pipe:
+                pipe.delete(turns_key)
+                pipe.rpush(turns_key, *(json.dumps(t) for t in turns))
+                pipe.expire(turns_key, self.ttl)
+                await pipe.execute()
+        except Exception:
+            logger.warning("session_store_unavailable", extra={"op": "seed"}, exc_info=True)
+
+    async def forget(self, sid: str) -> None:
+        try:
+            await self.client.delete(*self._keys(sid))
+        except Exception:
+            logger.warning("session_store_unavailable", extra={"op": "forget"}, exc_info=True)
 
     async def close(self) -> None:
         try:
