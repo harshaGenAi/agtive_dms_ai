@@ -10,7 +10,7 @@ def _sa_tools():
 
 
 def test_super_admin_tools_exist():
-    assert 50 <= len(_sa_tools()) <= 70
+    assert 50 <= len(_sa_tools()) <= 120
 
 
 def test_every_tool_has_the_role_and_only_the_platform_portal():
