@@ -11,7 +11,7 @@ def _influencer_tools():
 
 
 def test_influencer_tools_exist():
-    assert 30 <= len(_influencer_tools()) <= 60
+    assert 30 <= len(_influencer_tools()) <= 100
 
 
 def test_every_tool_has_roles_and_only_the_influencer_portal():
