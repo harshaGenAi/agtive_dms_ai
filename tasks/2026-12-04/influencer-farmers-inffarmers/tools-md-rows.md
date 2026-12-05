@@ -1,0 +1,9 @@
+# Rows for `ai-layer/tools/influencer/TOOLS.md`, Farmers (no menu codes for the influencer portal)
+
+Replace the rows of these tools by name and add the new one after the last Farmers row. Same column format as the existing rows. The Farmers module now has 3 tools (1 new).
+
+| Tool | What it does | Inputs | Output | Backend endpoint |
+|---|---|---|---|---|
+| `get_influencer_farmer_hub_summary` | Totals of the influencer's own roster and the farmers onboarded in the last 24 hours. No phone numbers. | none | total_farmers, farmers_onboarded_this_month, new_in_last_24_hours, recent_onboards (farmer_id, name, display_id, onboarded_on), means | GET `/influencer/farmer-management/summary` |
+| `list_influencer_farmers` | The farmers the influencer onboarded, one page (25 unless pageSize). Never a phone number. | `filter` (all, recently_onboarded), `search` (name or farmer code), `village` (reads every farmer), `page`, `pageSize` | farmer_id, name, display_id, village, state, land_area_acres, status, source, onboarded_on, days_since_onboarded, is_new; note.page_totals (farmers, new_in_last_30_days, acres), rows_total | GET `/influencer/farmers` |
+| `get_influencer_farmer_totals` | Counts and totals over ALL the influencer's farmers: status, source, new this month, last 7 and 30 days, by month, land, largest holders, by village and state. | none | farmers (count, by_status, active, inactive, by_source); onboarding (new_this_month, new_last_7_days, new_last_30_days, by_month, latest_onboarded_on); land (total_acres, farmers_with_land, farmers_without_land, avg_acres_per_farmer_with_land, farmers_by_land_size, largest_holders: name, display_id, village, acres); villages (count, by_village: farmers and acres, farmers_without_village); states (by_state); note.scan | GET `/influencer/farmers` (every page) |
