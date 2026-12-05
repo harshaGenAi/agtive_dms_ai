@@ -37,6 +37,7 @@ from .files import FileNotFound, FileStore, FileStoreFull
 from .llm import create_llm
 from .observability import Tracing
 from .session import UserContext, build_context
+from .sessions import MemoryStore, SessionOwnerError, create_store
 from .sheets import SheetError, inspect_sheet, parse_sheet
 from .templates import template_headers, upload_limit_mb
 
@@ -45,7 +46,8 @@ logger = logging.getLogger(__name__)
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 MAX_HISTORY_TURNS = 5
-_sessions: dict[str, dict] = {}  # in memory: session_id -> {"user_id", "turns"}; lost on restart
+_memory_sessions = MemoryStore(max_turns=MAX_HISTORY_TURNS)
+_sessions = _memory_sessions.data  # the in-memory sessions (used when REDIS_URL is not set); tests read this
 
 
 @asynccontextmanager
@@ -53,7 +55,10 @@ async def lifespan(app: FastAPI):
     app.state.http = httpx.AsyncClient(timeout=settings.REQUEST_TIMEOUT_SECONDS)
     app.state.tracing = Tracing().start()
     app.state.files = FileStore(ttl=settings.FILE_TTL_SECONDS, max_per_user=settings.MAX_FILES_PER_USER)
+    app.state.sessions = await create_store(settings.REDIS_URL, ttl=settings.SESSION_TTL_SECONDS,
+                                            max_turns=MAX_HISTORY_TURNS, memory=_memory_sessions)
     yield
+    await app.state.sessions.close()
     app.state.tracing.stop()
     await app.state.http.aclose()
 
@@ -69,7 +74,8 @@ class ChatRequest(BaseModel):
     message: str = Field("", max_length=2000)
     # a sheet, its ZIP and the brand PDFs of a dealer's product upload
     file_ids: list[Annotated[str, Field(max_length=64)]] = Field(default_factory=list, max_length=6)
-    session_id: str | None = None
+    # becomes part of a Redis key, so only plain characters
+    session_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_.:-]{1,128}$")
 
     @model_validator(mode="after")
     def message_or_file(self) -> "ChatRequest":
@@ -177,19 +183,19 @@ def llm_error(e: Exception, ctx: UserContext) -> tuple[int, str]:
     return 500, "Something went wrong while answering. Please try again."
 
 
-def open_session(req: ChatRequest, ctx: UserContext) -> tuple[str, dict]:
+async def open_session(req: ChatRequest, ctx: UserContext) -> tuple[str, dict]:
     if not settings.LLM_API_KEY:
         raise HTTPException(503, "LLM_API_KEY is not configured")
     sid = req.session_id or str(uuid.uuid4())
-    sess = _sessions.setdefault(sid, {"user_id": ctx.user_id, "turns": []})
-    if sess["user_id"] != ctx.user_id:
-        raise HTTPException(403, "This session belongs to another user")
+    try:
+        sess = await app.state.sessions.open(sid, ctx.user_id)
+    except SessionOwnerError:
+        raise HTTPException(403, "This session belongs to another user") from None
     return sid, sess
 
 
-def remember(sess: dict, question: str, answer: str) -> None:
-    sess["turns"] += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
-    sess["turns"] = sess["turns"][-2 * MAX_HISTORY_TURNS:]
+async def remember(sid: str, sess: dict, question: str, answer: str) -> None:
+    await app.state.sessions.remember(sid, sess, question, answer)
 
 
 def new_engine() -> ChatEngine:
@@ -199,14 +205,14 @@ def new_engine() -> ChatEngine:
 @app.post("/chat")
 async def chat(req: ChatRequest, ctx: UserContext = Depends(current_context)):
     """The whole answer as JSON: {session_id, answer, followups, sources, tool_calls, files, cards}."""
-    sid, sess = open_session(req, ctx)
+    sid, sess = await open_session(req, ctx)
     engine = new_engine()
     try:
         result = await engine.answer(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids)
     except Exception as e:
         status, message = llm_error(e, ctx)
         raise HTTPException(status, message) from None
-    remember(sess, question_for(req.message), result["answer"])  # never store an empty user turn
+    await remember(sid, sess, question_for(req.message), result["answer"])  # never store an empty user turn
     return {"session_id": sid, **result}
 
 
@@ -224,7 +230,7 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
     ({files}: downloadable files from this turn, only when there are any) and one `card` ({card}) per
     confirm-upload or edit-proposal card, or `error` ({status, detail}) if it fails after the stream has started.
     """
-    sid, sess = open_session(req, ctx)  # auth / session errors are still plain HTTP errors
+    sid, sess = await open_session(req, ctx)  # auth / session errors are still plain HTTP errors
     engine = new_engine()
 
     async def events():
@@ -233,7 +239,7 @@ async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_conte
             async for ev in engine.stream(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids):
                 if ev["type"] == "done":
                     result = ev["result"]
-                    remember(sess, question_for(req.message), result["answer"])
+                    await remember(sid, sess, question_for(req.message), result["answer"])
                     yield sse("done", {"session_id": sid, **result})
                     yield sse("followups", {"questions": result["followups"]})
                     if files := result.get("files"):

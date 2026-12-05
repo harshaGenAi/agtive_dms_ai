@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     MAX_READ_ROWS: int = 25
     MAX_EDITS_PER_PROPOSAL: int = 50
     TEMPLATE_CACHE_SECONDS: int = 3600
+    # Chat sessions. Empty REDIS_URL keeps them in memory (lost on restart, not shared between workers).
+    REDIS_URL: str = ""
+    SESSION_TTL_SECONDS: int = 86400
 
     @property
     def base_url(self) -> str:
