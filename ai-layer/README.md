@@ -51,6 +51,8 @@ copy .env.example .env      # set BACKEND_BASE_URL and LLM_API_KEY
 .venv\Scripts\python -m pytest
 ```
 
+To use Redis and Postgres set `REDIS_URL` and `DATABASE_URL` in `.env`, then run `python scripts/check_services.py` to check both against the real servers (it also creates the tables).
+
 `BACKEND_BASE_URL` is the gateway including `/api/v1`, for example `http://localhost:8000/api/v1`.
 
 ## API
