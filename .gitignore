@@ -33,3 +33,7 @@ ai-layer/tools/tools.draft.yaml
 Thumbs.db
 .vscode/
 .idea/
+
+# Screenshots from the web app walkthrough (local only)
+ai-layer/walkthrough-screenshots/
+.playwright-mcp/
