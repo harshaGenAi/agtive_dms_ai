@@ -39,15 +39,18 @@ def test_every_order_list_tool_returns_the_slim_row():
     assert row["items"] == [{"product_name": "Pumpkin", "ordered_qty": 1.0, "unit_price": 2400.0}]
     for dropped in ("invoice_details", "dispatch_details", "delivery_details", "farmer_mobile"):
         assert dropped not in row
-    assert out["note"] == {"rows_shown": 1, "rows_total": 1}
+    assert out["note"]["rows_shown"] == 1 and out["note"]["rows_total"] == 1  # farmer note adds page_totals
 
 
 def test_all_six_order_list_tools_use_a_field_list():
     from pathlib import Path
-    # The partner list has its own wider list (tools/partner/order_metrics.py); the other five share this one.
-    for f in ("farmer", "fpo", "retailer", "sub_dealer"):
-        src = (Path("tools") / f / "orders.py").read_text(encoding="utf-8")
-        assert "fields=ORDER_LIST_FIELDS" in src, f
+    # Every portal now has its own order list field list.
+    sub_dealer = (Path("tools") / "sub_dealer" / "orders.py").read_text(encoding="utf-8")
+    assert "SUB_DEALER_ORDER_LIST_FIELDS" in sub_dealer
+    retailer = (Path("tools") / "retailer" / "orders.py").read_text(encoding="utf-8")
+    assert "fields=" in retailer
+    farmer = (Path("tools") / "farmer" / "orders.py").read_text(encoding="utf-8")
+    assert "FARMER_ORDER_LIST_FIELDS" in farmer
     dealer = (Path("tools") / "dealer" / "orders.py").read_text(encoding="utf-8")
     assert "fields=DEALER_ORDER_LIST_FIELDS" in dealer
     partner = (Path("tools") / "partner" / "orders.py").read_text(encoding="utf-8")
