@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .checks import FAIL, INFO, PARTIAL, PASS, SKIP
+from live_check.checks import FAIL, INFO, PARTIAL, PASS, SKIP
 
 ORDER = [PASS, PARTIAL, FAIL, INFO, SKIP]
 

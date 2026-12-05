@@ -1,6 +1,6 @@
 # Partner campaigns and commissions (PRT019): module file (2026-12-01)
 
-Menu module PRT019 "Campaigns". Backend: `campaign_service` (campaign router, wallet router, tier router). Tools: `ai-layer/tools/partner/campaigns.py`; helpers `campaign_metrics.py`, `campaign_totals.py`; tests `ai-layer/tests/test_partner_campaigns.py`, `test_partner_campaign_questions.py`; fake backend `partner_campaigns_fixture.py`.
+Menu module PRT019 "Campaigns". Backend: `campaign_service` (campaign router, wallet router, tier router). Tools: `ai-layer/tools/partner/campaigns/tools.py`; helpers `campaign_metrics.py`, `campaign_totals.py`; tests `ai-layer/tests/tools/partner/test_partner_campaigns.py`, `test_partner_campaign_questions.py`; fake backend `partner_campaigns_fixture.py`.
 
 ## 1. Goal and scope
 
@@ -557,7 +557,7 @@ Shared definitions: a commission is *pending* (CS001), *approved* (CS002, credit
 
 ## 7. Questions
 
-66 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_campaign_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A campaigns 16, B performance and trends 9, C commission 18, D payouts 9, E wallet ledger 5, F influencers and tiers 6, G not answerable 3. Five of the checks are also run against a changed backend to prove they fail when the answer is wrong. Not covered: writes, file exports, guard rails.
+66 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_campaign_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A campaigns 16, B performance and trends 9, C commission 18, D payouts 9, E wallet ledger 5, F influencers and tiers 6, G not answerable 3. Five of the checks are also run against a changed backend to prove they fail when the answer is wrong. Not covered: writes, file exports, guard rails.
 
 **Result: 66 questions. 59 valid, 5 partial, 2 gap, 0 wrong.**
 

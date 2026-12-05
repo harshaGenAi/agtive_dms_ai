@@ -1,6 +1,6 @@
 # Retailer returns (RET008): 2026-12-04
 
-Method: `tasks/MODULE_WORKFLOW.md`. Mirrors dealer returns (`tasks/2026-12-01/dealer-returns-dlr007/`) and partner returns (PRT008). Helpers reused: partner `return_metrics`, `return_totals`, `returns` (`_through`, `_name_the_orders`, DEFAULT_PAGE); new `tools/retailer/retailer_returns_metrics.py` (direction, counterparty, handover, returnable-order figures); `retailer_support_metrics.safe_scan` (wraps `scan_orders`, which raises on a reply with no rows).
+Method: `tasks/MODULE_WORKFLOW.md`. Mirrors dealer returns (`tasks/2026-12-01/dealer-returns-dlr007/`) and partner returns (PRT008). Helpers reused: partner `return_metrics`, `return_totals`, `returns` (`_through`, `_name_the_orders`, DEFAULT_PAGE); new `tools/retailer/returns/metrics.py` (direction, counterparty, handover, returnable-order figures); `retailer_support_metrics.safe_scan` (wraps `scan_orders`, which raises on a reply with no rows).
 
 ## 1. Goal and scope
 Every question about returns the retailer raised to its supplier AND returns farmers raised to it (approve/reject, then handover), plus the returnable-orders picker pair. Writes are out.
@@ -70,5 +70,5 @@ Four pass-through tools: `list_retailer_returns`, `get_retailer_return`, `list_r
 | RR6 | Low | Open | Shared `scan_orders` raises on a reply with no rows; wrapped by `safe_scan`. |
 
 ## 10. Checklist and result
-- 4 reworked + 1 new tool. Tests `tests/test_retailer_returns.py` (8 pass) with plain-code ground truth for totals by direction, filters, compare, empty/odd replies, privacy.
+- 4 reworked + 1 new tool. Tests `tests/tools/retailer/test_retailer_returns.py` (8 pass) with plain-code ground truth for totals by direction, filters, compare, empty/odd replies, privacy.
 - Privacy: no phone/email/ids in rows; farmer shown by name only.

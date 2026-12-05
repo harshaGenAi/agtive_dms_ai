@@ -1,6 +1,6 @@
 # Influencer dashboard (no menu code: `infdashboard`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`), so the folder uses `inf` + module name. Backend-fix id prefix: **IN-D**. Helpers: `ai-layer/tools/influencer/influencer_dashboard_metrics.py` (field lists and figures) and `influencer_dashboard_totals.py` (reads every page, totals). Tests: `ai-layer/tests/test_influencer_dashboard.py` (+ `influencer_dashboard_fixture.py`). Tools: `ai-layer/tools/influencer/dashboard.py`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`), so the folder uses `inf` + module name. Backend-fix id prefix: **IN-D**. Helpers: `ai-layer/tools/influencer/dashboard/metrics.py` (field lists and figures) and `influencer_dashboard_totals.py` (reads every page, totals). Tests: `ai-layer/tests/tools/influencer/test_influencer_dashboard.py` (+ `influencer_dashboard_fixture.py`). Tools: `ai-layer/tools/influencer/dashboard/tools.py`.
 
 ## 1. Goal and scope
 
@@ -178,6 +178,6 @@ All routes accept `date_from`, `date_to`, `period` (today, this_week, this_month
 - [x] No farmer phone, farmer id or attribution id in any answer; related_to and farmer names masked (asserted).
 - [x] Rupees and points kept apart; every answer carries the window it covers.
 - [x] List tools ask for 25 rows when no limit is given; the page cap (20 pages of 100) is reported in the note.
-- [x] Offline check on a fake backend with plain-code expected values (130 farmers, 130 actions, more than one page): `tests/test_influencer_dashboard.py`, 12 tests passed.
+- [x] Offline check on a fake backend with plain-code expected values (130 farmers, 130 actions, more than one page): `tests/tools/influencer/test_influencer_dashboard.py`, 12 tests passed.
 - [x] Odd shapes, a failed second page and backend errors do not raise or hide a partial total.
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

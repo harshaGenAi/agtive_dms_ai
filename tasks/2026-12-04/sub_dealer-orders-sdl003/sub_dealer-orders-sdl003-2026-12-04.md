@@ -1,6 +1,6 @@
 # Sub-dealer orders (SDL003): 2026-12-04
 
-Method: `tasks/MODULE_WORKFLOW.md`. Mirrors dealer orders (`tasks/2026-12-01/dealer-orders-dlr006/`) and partner orders (PRT011). Helpers reused (imported, not copied): partner `order_metrics`, `order_totals`, `order_scan`, `orders._delivered_between`; retailer `retailer_support_metrics.safe_scan` (through `tools/sub_dealer/sub_dealer_scan.py`, which also keeps only object rows). New: `tools/sub_dealer/sub_dealer_orders_metrics.py` (direction, privacy field lists), `sub_dealer_scan.py` (shared with the other three modules of this agent).
+Method: `tasks/MODULE_WORKFLOW.md`. Mirrors dealer orders (`tasks/2026-12-01/dealer-orders-dlr006/`) and partner orders (PRT011). Helpers reused (imported, not copied): partner `order_metrics`, `order_totals`, `order_scan`, `orders._delivered_between`; retailer `retailer_support_metrics.safe_scan` (through `tools/shared/scan.py`, which also keeps only object rows). New: `tools/sub_dealer/orders/metrics.py` (direction, privacy field lists), `sub_dealer_scan.py` (shared with the other three modules of this agent).
 
 ## 1. Goal and scope
 Every question about the orders a sub-dealer BOUGHT from its dealer or partner and the orders it SOLD to its retailers: counts, totals, delays, stuck orders, delivery timing, one order, one order's tracking. Writes, exports, audit logs and other organisations' orders are out. Order analytics (the analytics route) belongs to Reports (SDL005, agent B).
@@ -77,6 +77,6 @@ Four pass-through tools: `get_sub_dealer_order_summary`, `list_sub_dealer_orders
 | SD-O7 | Low | Open | Shared `scan_orders` raises on a reply with no rows; wrapped by `sub_dealer_scan.scan_dicts`. A `print` of org_type and org_id is left in `order_summary` (router.py:278). |
 
 ## 10. Checklist and result
-- 4 tools before, 7 after (3 new). Tests `tests/test_sub_dealer_orders.py` (16 pass) with fixture `tests/sub_dealer_orders_fixture.py`: direction, 25-row default, totals by direction with plain-code ground truth (1,500 bought, 1,400 sold), 130-order read over two pages, compare, summary split (cancelled 2, value 390), stuck days, history delivery delay, detail and tracking privacy (no phone, email, GST, PIN, address in output), odd replies.
+- 4 tools before, 7 after (3 new). Tests `tests/tools/sub_dealer/test_sub_dealer_orders.py` (16 pass) with fixture `tests/fixtures/sub_dealer/orders.py`: direction, 25-row default, totals by direction with plain-code ground truth (1,500 bought, 1,400 sold), 130-order read over two pages, compare, summary split (cancelled 2, value 390), stuck days, history delivery delay, detail and tracking privacy (no phone, email, GST, PIN, address in output), odd replies.
 - Offline question check: every Tool/Compute question above matched the ground truth in the tests; the Gap is SD-O3. No WRONG found.
 - Privacy: buyer contacts, delivery PIN, farmer mobile, addresses never reach the model.

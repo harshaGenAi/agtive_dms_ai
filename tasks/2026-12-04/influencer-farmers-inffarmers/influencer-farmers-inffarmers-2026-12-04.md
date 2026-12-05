@@ -85,7 +85,7 @@ The influencer's farmer roster: tools return only name, farmer code, village, st
 - [x] 2 tools reworked, 1 new, role gates kept
 - [x] every page read in totals and the village filter (cap 20 pages of 100, reported)
 - [x] removed fields listed
-- [x] tests: `ai-layer/tests/test_influencer_farmers.py` (10), fixture `influencer_farmers_fixture.py`
+- [x] tests: `ai-layer/tests/tools/influencer/test_influencer_farmers.py` (10), fixture `influencer_farmers_fixture.py`
 - [x] privacy asserted (mobile, formatted phone, email, Aadhaar, PAN under odd key names)
 - [ ] `tools/influencer/TOOLS.md` rows: see `tools-md-rows.md`
 

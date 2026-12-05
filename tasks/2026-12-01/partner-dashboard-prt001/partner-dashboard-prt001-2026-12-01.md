@@ -1,6 +1,6 @@
 # Partner dashboard (PRT001): module file (2026-12-01)
 
-Menu module PRT001 "Dashboard". Backend: `partner_service` (`router.py`, `service.py`, mounted at `/api/v1/partners`). Tool: `ai-layer/tools/partner/dashboard.py`; helper `dashboard_metrics.py`; tests `ai-layer/tests/test_partner_dashboard.py` (unit tests and the questions), fixture `partner_dashboard_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
+Menu module PRT001 "Dashboard". Backend: `partner_service` (`router.py`, `service.py`, mounted at `/api/v1/partners`). Tool: `ai-layer/tools/partner/dashboard/tools.py`; helper `dashboard_metrics.py`; tests `ai-layer/tests/tools/partner/test_partner_dashboard.py` (unit tests and the questions), fixture `partner_dashboard_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
 
 ## 1. Goal and scope
 
@@ -56,7 +56,7 @@ After the rework: the same tool with 9 inputs (the 3 groups of window controls a
 
 ## 6. Questions
 
-18 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_dashboard.py`, a fake backend, the true answer worked out by plain code). Groups: network Q1 to Q4, revenue Q5 to Q7, trend Q8 to Q11, stock Q12 to Q13, indents Q14 to Q15, windows Q16, not answerable Q17 to Q18.
+18 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_dashboard.py`, a fake backend, the true answer worked out by plain code). Groups: network Q1 to Q4, revenue Q5 to Q7, trend Q8 to Q11, stock Q12 to Q13, indents Q14 to Q15, windows Q16, not answerable Q17 to Q18.
 
 **Result: 18 questions. 15 valid, 1 partial, 2 gap, 0 wrong.**
 

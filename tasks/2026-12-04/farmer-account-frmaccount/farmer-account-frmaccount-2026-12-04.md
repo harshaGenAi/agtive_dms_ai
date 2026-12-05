@@ -8,7 +8,7 @@ Finish the 11 farmer account tools so a farmer's likely questions are answered w
 
 In scope: reads. Out of scope: every write (cart, wishlist, coupon apply, referral apply, mark-read, ticket raise/reply/escalate/photo upload), the ticket WebSocket (does not check ticket access), `/support/tickets/targets` (feeds the raise form), `/referral/members/me` (lists the people the farmer referred, with their email and mobile), influencer-only and admin-only routes.
 
-Code: `ai-layer/tools/farmer/account.py` (tools), `farmer_account_metrics.py` (fields and arithmetic), `farmer_account_totals.py` (page readers). Support reuses `tools/partner/support_metrics.py` and `partner/support.py`. Tests: `ai-layer/tests/test_farmer_account.py` with `tests/farmer_account_fixture.py`.
+Code: `ai-layer/tools/farmer/account/tools.py` (tools), `farmer_account_metrics.py` (fields and arithmetic), `farmer_account_totals.py` (page readers). Support reuses `tools/partner/support/metrics.py` and `partner/support/tools.py`. Tests: `ai-layer/tests/tools/farmer/test_farmer_account.py` with `tests/fixtures/farmer/account.py`.
 
 ## 2. Base endpoint
 
@@ -189,7 +189,7 @@ Common to all: names and ids are never returned unless needed to call another to
 | QR | Which product did I scan most? Any expired product? Scanned in the last month? | totals | Compute | ok |
 | QR | Scans that came back "expired" | none | Gap (FA7: the route rejects that filter) | |
 
-Check method: `tests/test_farmer_account.py` runs the real tools against a fake backend (`tests/farmer_account_fixture.py`) and computes each answer from the made-up data in plain code. 145 tests; every WRONG found was fixed (the first run found that a text or null reply made the shared `scan_orders` raise; `scan_list` now turns that into a plain failure). No Gap is a tool bug.
+Check method: `tests/tools/farmer/test_farmer_account.py` runs the real tools against a fake backend (`tests/fixtures/farmer/account.py`) and computes each answer from the made-up data in plain code. 145 tests; every WRONG found was fixed (the first run found that a text or null reply made the shared `scan_orders` raise; `scan_list` now turns that into a plain failure). No Gap is a tool bug.
 
 ## 8. Backend fixes (prefix FA)
 
@@ -211,7 +211,7 @@ Check method: `tests/test_farmer_account.py` runs the real tools against a fake 
 - [x] Endpoints collected, tools recorded, one entry per tool
 - [x] Computed fields in the output; every removed field listed above
 - [x] Three totals tools added; paged routes are read to the end, cap and warning in `note.scan`
-- [x] Tests: `tests/test_farmer_account.py` (145), `tests/test_core.py`, `tests/test_new_reads.py` pass
-- [ ] `tests/test_farmer_tools.py::test_farmer_tools_exist` fails (asserts at most 45 farmer tools; the farmer portal now has 47 with the three totals tools added here and the other farmer agents' tools): the lead raises the bound
+- [x] Tests: `tests/tools/farmer/test_farmer_account.py` (145), `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` pass
+- [ ] `tests/tools/farmer/test_farmer_tools.py::test_farmer_tools_exist` fails (asserts at most 45 farmer tools; the farmer portal now has 47 with the three totals tools added here and the other farmer agents' tools): the lead raises the bound
 - [x] `python -c "import tools"` works
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md`, to be merged by the lead

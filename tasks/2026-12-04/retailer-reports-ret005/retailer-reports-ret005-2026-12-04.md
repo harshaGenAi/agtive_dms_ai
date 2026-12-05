@@ -1,6 +1,6 @@
 # Retailer reports (RET005), 2026-12-04
 
-Mirrors the partner Reports module (`tasks/2026-12-01/partner-reports-prt009/`) only by name: the retailer has no `/reports/partner/*` access, so RET005 is the three self-scoped analytics routes. Method: `tasks/MODULE_WORKFLOW.md`. Tools: `ai-layer/tools/retailer/reports.py` (4 tools: the 3 old ones, 1 new); helper `retailer_reports_metrics.py` (reuses `tools/partner/order_metrics.py` and `invoice_metrics.py`); tests `ai-layer/tests/test_retailer_reports.py` with `tests/retailer_reports_fixture.py` (9 tests). `TOOLS.md` rows are in `tools-md-rows.md`. Invoices (RET004) are in `../retailer-invoices-ret004/`.
+Mirrors the partner Reports module (`tasks/2026-12-01/partner-reports-prt009/`) only by name: the retailer has no `/reports/partner/*` access, so RET005 is the three self-scoped analytics routes. Method: `tasks/MODULE_WORKFLOW.md`. Tools: `ai-layer/tools/retailer/reports/tools.py` (4 tools: the 3 old ones, 1 new); helper `retailer_reports_metrics.py` (reuses `tools/partner/orders/metrics.py` and `invoice_metrics.py`); tests `ai-layer/tests/tools/retailer/test_retailer_reports.py` with `tests/fixtures/retailer/reports.py` (9 tests). `TOOLS.md` rows are in `tools-md-rows.md`. Invoices (RET004) are in `../retailer-invoices-ret004/`.
 
 ## 1. Goal and scope
 
@@ -69,7 +69,7 @@ So there is no `view` and no direction field on these (every figure is one side)
 - **Failure handling:** a section the backend cannot answer is null and named under `note.unavailable`; the others still return.
 - **Note:** `scope` (which direction each section covers) and a pointer to `get_retailer_account_position` for what is owed to the supplier.
 
-## 7. Questions (checked in `tests/test_retailer_reports.py`)
+## 7. Questions (checked in `tests/tools/retailer/test_retailer_reports.py`)
 
 | Question | Tool | Status |
 |---|---|---|

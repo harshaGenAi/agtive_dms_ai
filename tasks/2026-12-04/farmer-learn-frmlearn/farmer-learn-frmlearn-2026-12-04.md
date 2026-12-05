@@ -1,6 +1,6 @@
 # Farmer learn (no menu code: `frmlearn`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Farmers have no menu modules (`@farmer_tool(roles=("Farmer",))`). Helpers: `ai-layer/tools/farmer/farmer_learn_metrics.py` (content, FAQs, farmer field lists), `farmer_learn_scan.py` (safe page scan); activities and events reuse `tools/dealer/dealer_activity_metrics.py` (imported, not changed). Tests: `ai-layer/tests/test_farmer_learn.py` (+ `farmer_learn_fixture.py`; activities reuse `dealer_activities_fixture.py`). Twins: `tasks/2026-12-01/partner-content-prt020/` (content), `tasks/2026-12-01/dealer-activities-dlr012/` (activities).
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Farmers have no menu modules (`@farmer_tool(roles=("Farmer",))`). Helpers: `ai-layer/tools/farmer/learn/metrics.py` (content, FAQs, farmer field lists), `farmer_learn_scan.py` (safe page scan); activities and events reuse `tools/dealer/activities/metrics.py` (imported, not changed). Tests: `ai-layer/tests/tools/farmer/test_farmer_learn.py` (+ `farmer_learn_fixture.py`; activities reuse `dealer_activities_fixture.py`). Twins: `tasks/2026-12-01/partner-content-prt020/` (content), `tasks/2026-12-01/dealer-activities-dlr012/` (activities).
 
 ## 1. Goal and scope
 
@@ -158,6 +158,6 @@ Answer what a farmer asks when learning and joining things: advice on a crop, an
 - [x] All 8 tools reworked, 2 added; no phone, email, ids, SEO fields, links or GPS in the answers (asserted in the tests).
 - [x] Every activity and event total reads every page (cap 20 pages of 100; the note says when it is hit).
 - [x] Article text readable (HTML to text, masked, cut and flagged).
-- [x] Offline check with a fake backend, expected values from plain code: `tests/test_farmer_learn.py`, 14 tests passed.
+- [x] Offline check with a fake backend, expected values from plain code: `tests/tools/farmer/test_farmer_learn.py`, 14 tests passed.
 - [x] Odd shapes (empty list, text, null data, wrong types, 500) do not raise (`farmer_learn_scan.safe_scan` wraps the shared scan, which raises on `"data": null`).
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

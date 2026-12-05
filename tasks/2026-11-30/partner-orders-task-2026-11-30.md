@@ -23,7 +23,7 @@ Go through every order-related backend endpoint, see which ones the partner AI t
 
 Sources:
 - Backend: `dms_backend-UAT/services/order_service/router.py` (mounted at `/api/v1/orders`) and `invoice_router.py` (mounted at `/api/v1/orders/invoices`), wired in `order_main.py`.
-- AI tools: `ai-layer/tools/partner/orders.py`, `invoices.py`, `returns.py`.
+- AI tools: `ai-layer/tools/partner/orders/tools.py`, `invoices.py`, `returns.py`.
 
 Paths below are relative to the mount prefix. Tools in `ai-layer/tools/partner` are all read-only today, so every POST and PUT is uncovered.
 
@@ -155,7 +155,7 @@ Sorted the same way: partner invoice screens first (`dms_ui/src/portals/partner/
 ## 5. Checklist
 
 - [ ] Confirm the read and write scope (section 4)
-- [ ] Add the new tools in `ai-layer/tools/partner/orders.py` and `invoices.py`
+- [ ] Add the new tools in `ai-layer/tools/partner/orders/tools.py` and `invoices.py`
 - [ ] Update `ai-layer/tools/partner/TOOLS.md`
 - [ ] Add tests alongside `ai-layer/tests`
 
@@ -294,7 +294,7 @@ Every field name behind the numbers above. "Kept" and "Removed" together are the
 - **`list_order_history` inputs (11):** the 9 in 7.6, plus `delivered_from` and `delivered_to`
 - **`get_order_summary` added (9):** `approved`, `ready_for_pickup`, `cancelled`, `split_check`, `open_orders`, `cancel_rate_pct`, `cancelled_value`, `sales_value`, `avg_sales_order_value`; note `scan`
 
-Files for each change: the field list and figures in `ai-layer/tools/partner/order_metrics.py`, the tool in `ai-layer/tools/partner/orders.py`, tests in `ai-layer/tests/test_partner_order_list.py`.
+Files for each change: the field list and figures in `ai-layer/tools/partner/orders/metrics.py`, the tool in `ai-layer/tools/partner/orders/tools.py`, tests in `ai-layer/tests/tools/partner/test_partner_order_list.py`.
 
 ### 7.1 `list_orders` (`GET /orders/list-orders`)
 
@@ -358,7 +358,7 @@ Nothing is added at line level.
 - "Today" for overdue is the India date (IST). `days_since_update` is a stand-in for days in the current status, because the list has no status history.
 - Page totals cover only the rows returned. Full-period totals need a tool that loops over all pages.
 - Candidates to put back if needed: `dealer_credit_period`, `coupon_code`, and on lines `discount_total` and `gst_amount`.
-- Buyer mobile numbers: the order row has none for dealers and sub-dealers. `farmer_mobile` and `contact_person_mobile` are removed, and the contact masking in `app/trimmer.py` does not match those key names, so they would reach the model unmasked if put back. Not changed today.
+- Buyer mobile numbers: the order row has none for dealers and sub-dealers. `farmer_mobile` and `contact_person_mobile` are removed, and the contact masking in `app/core/trimmer.py` does not match those key names, so they would reach the model unmasked if put back. Not changed today.
 
 ### 7.2 `get_order_summary` (`GET /orders/order-summary`)
 
@@ -712,7 +712,7 @@ If the account exists but the partner cannot order for it (another organisation'
 
 Built after the question check showed that many questions need a total or a grouping over all orders, which the order routes cannot give: a page is at most 100 orders, and there are no totals, no group-by and no discount, tax or product figures.
 
-**How it works.** It reads every page of `GET /orders/list-orders` for the filters given (newest first, 100 a page, up to 20 pages, so 2,000 orders), then works everything out in the tool. The note `scan` says how many orders were read, how many match, and whether that is all of them. When it is not, the answer carries a warning that the figures cover only the newest orders. The shared helper is `ai-layer/tools/partner/order_scan.py`; the arithmetic is in `order_totals.py`.
+**How it works.** It reads every page of `GET /orders/list-orders` for the filters given (newest first, 100 a page, up to 20 pages, so 2,000 orders), then works everything out in the tool. The note `scan` says how many orders were read, how many match, and whether that is all of them. When it is not, the answer carries a warning that the figures cover only the newest orders. The shared helper is `ai-layer/tools/partner/orders/scan.py`; the arithmetic is in `order_totals.py`.
 
 **Rules.** Sales are every order that is not CANCELLED (an open order is a sale in progress). Cancelled orders are reported apart and left out of sales, product and dealer value figures. Money is the net amount, including tax. Open means not delivered, collected, closed or cancelled. The dates filter the placed date.
 

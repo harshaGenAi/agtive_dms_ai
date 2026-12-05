@@ -1,6 +1,6 @@
 # Dealer returns (DLR007): 2026-12-01
 
-Method: `tasks/MODULE_WORKFLOW.md`. Mirrors partner returns (PRT008, `tasks/2026-12-01/partner-returns-prt008/`). Reuses `return_metrics.py`, `return_totals.py`, `order_scan.py`; adds `direction` and `awaiting_my_decision` in `tools/dealer/dealer_return_metrics.py`.
+Method: `tasks/MODULE_WORKFLOW.md`. Mirrors partner returns (PRT008, `tasks/2026-12-01/partner-returns-prt008/`). Reuses `return_metrics.py`, `return_totals.py`, `order_scan.py`; adds `direction` and `awaiting_my_decision` in `tools/dealer/returns/metrics.py`.
 
 ## 1. Goal and scope
 
@@ -68,6 +68,6 @@ Every question a dealer asks about its returns: the ones it raised to its partne
 
 ## 10. Checklist and result
 
-- Tools: 4 existing (2 reworked, 2 unchanged) + 1 new. Tests: `tests/test_dealer_returns.py` (5 pass). `tests/test_core.py`, `tests/test_new_reads.py` pass.
+- Tools: 4 existing (2 reworked, 2 unchanged) + 1 new. Tests: `tests/tools/dealer/test_dealer_returns.py` (5 pass). `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` pass.
 - Shared test breakages: none from returns.
 - Question check on made-up data: direction, awaiting_my_decision, filters and totals split checked in the tests. No live check.

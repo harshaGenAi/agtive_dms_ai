@@ -1,6 +1,6 @@
 # FPO profile (no menu code: `fpoprofile`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Files: `ai-layer/tools/fpo/profile.py`, helper `ai-layer/tools/fpo/fpo_profile_metrics.py`. Tests: `ai-layer/tests/test_fpo_profile.py` (+ `fpo_profile_fixture.py`).
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Files: `ai-layer/tools/fpo/profile/tools.py`, helper `ai-layer/tools/fpo/profile/metrics.py`. Tests: `ai-layer/tests/tools/fpo/test_fpo_profile.py` (+ `fpo_profile_fixture.py`).
 
 ## 1. Goal and scope
 
@@ -121,6 +121,6 @@ None. The roster comparison is inside the operational tool, so one call answers 
 - [x] All 5 tools reworked from whitelists; no phone, email, PAN, GST number, bank detail, link or GPS point in any answer (asserted in the tests, also for list, text and wrong-typed replies).
 - [x] Tax and contacts decisions written above and in the descriptions.
 - [x] Crop acres converted; declared farmers compared with the roster.
-- [x] Offline check on a fake backend with plain-code expected values: `tests/test_fpo_profile.py`, 6 tests passed.
+- [x] Offline check on a fake backend with plain-code expected values: `tests/tools/fpo/test_fpo_profile.py`, 6 tests passed.
 - [x] `python -c "import tools"` works; `test_core.py`, `test_new_reads.py`, `test_fpo_tools.py`, `test_order_list_fields.py` and the other fpo tests pass.
 - [ ] `TOOLS.md` rows: in `tools-md-rows.md` for the lead to merge.

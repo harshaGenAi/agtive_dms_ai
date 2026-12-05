@@ -11,7 +11,7 @@ Backend rule that still applies: `d:\Projects\poc\project-analyzer\dms_backend-U
 | Endpoint reference (1,164 endpoints, one card each) | `ai-chat-service/docs/Endpoint_Reference.docx` |
 | Build scripts and saved data for that document | `ai-chat-service/docs/endpoint_reference_build/` (scripts) and `.../data/` (traced outputs, access corrections, menus, final.json) |
 | Chat tools (376 registered, 4 built but not bound) | `ai-chat-service/tools/` (`partner`, `dealer`, `sub_dealer`, `retailer`, `farmer`, `influencer`, `fpo`) |
-| Role lock and decorators | `ai-chat-service/tools/_base.py`, `app/session.py` (role read from `/users/me`) |
+| Role lock and decorators | `ai-chat-service/tools/_base.py`, `app/session/context.py` (role read from `/users/me`) |
 | Unbound write tools (4 activity approvals) | `ai-chat-service/tools/partner/activity_actions.py` |
 | Tests | `ai-chat-service/tests/` (69 pass; `test_auth.py` and `test_chat_errors.py` not run, see item 3.1) |
 
@@ -40,7 +40,7 @@ To rebuild the document without re-tracing: copy `data/*` back next to the scrip
 
 ## 3. Follow-up work (no decision needed, just not done)
 
-1. Install `langchain` in `ai-chat-service/.venv`, then run `tests/test_auth.py` and `tests/test_chat_errors.py`. They failed at collection (missing package) and were excluded all session. This also covers the new `tools_for(..., ctx.role)` call path in `app/chat.py`.
+1. Install `langchain` in `ai-chat-service/.venv`, then run `tests/app/test_auth.py` and `tests/app/test_chat_errors.py`. They failed at collection (missing package) and were excluded all session. This also covers the new `tools_for(..., ctx.role)` call path in `app/chat/engine.py`.
 2. Log in once per real user type through the chat service and confirm `/users/me` returns the role names the tools expect. Observed on UAT: Partner Admin, Dealer, Sub-Dealer Admin, Retailer Admin, Farmer, Influencer, Fpo (matches). A mismatch fails closed: the user gets no tools.
 3. Add sample questions per new tool to `docs/sample_questions.md`. It covers only the original tools.
 4. Test accounts quirk: the Farmer test account carries the Partner portal menu in the database. Probably test data, but worth confirming.

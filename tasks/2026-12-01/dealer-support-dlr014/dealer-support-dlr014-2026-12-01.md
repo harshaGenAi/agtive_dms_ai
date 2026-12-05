@@ -1,6 +1,6 @@
 # Dealer support (DLR014): 2026-12-01
 
-Method: `tasks/MODULE_WORKFLOW.md`. Same routes as partner support (PRT015, `tasks/2026-12-01/partner-support-prt015/`); the dealer tools call the partner helpers (`support_metrics.py`, `order_scan.py`, the `_lookups` and `_resolve` helpers in `tools/partner/support.py`). No dealer-specific helper was needed.
+Method: `tasks/MODULE_WORKFLOW.md`. Same routes as partner support (PRT015, `tasks/2026-12-01/partner-support-prt015/`); the dealer tools call the partner helpers (`support_metrics.py`, `order_scan.py`, the `_lookups` and `_resolve` helpers in `tools/partner/support/tools.py`). No dealer-specific helper was needed.
 
 ## 1. Goal and scope
 
@@ -71,6 +71,6 @@ Four pass-through tools taking raw status, priority and category ids: `get_my_ti
 
 ## 10. Checklist and result
 
-- Tools: 4 existing reworked + 2 new. Tests: `tests/test_dealer_support.py` (5 pass). `tests/test_core.py`, `tests/test_new_reads.py` pass.
+- Tools: 4 existing reworked + 2 new. Tests: `tests/tools/dealer/test_dealer_support.py` (5 pass). `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` pass.
 - Shared test breakages: none from support.
 - Question check on made-up data: name to id, wrong name, open_only with age, raised_by and totals checked. No live check.

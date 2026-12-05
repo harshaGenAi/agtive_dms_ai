@@ -6,7 +6,7 @@ The farmer portal has no menu modules (`tools/farmer/__init__.py`, `@farmer_tool
 
 Finish the farmer's purchase side: orders placed with retailers, the invoices issued for them, and the returns raised to the retailer. Every answer a farmer is likely to ask (what is ready to collect, how much did I spend or save, what do I still owe, was my return approved) comes from a tool as a worked-out field, not from adding rows.
 
-In: the 8 tools of `ai-layer/tools/farmer/orders.py` (all reworked) plus 5 new ones. Out: writes (checkout, cancel, reorder, return create/resubmit, payments), exports and PDFs, order audit logs, order analytics, cancellation reasons picker, return pickers (`/returns/warehouses`, `/returns/products`, `/returns/orders`), influencer routes (`/orders/influencer/...`), credit and debit notes (no farmer route: notes are only for the dealer network).
+In: the 8 tools of `ai-layer/tools/farmer/orders/tools.py` (all reworked) plus 5 new ones. Out: writes (checkout, cancel, reorder, return create/resubmit, payments), exports and PDFs, order audit logs, order analytics, cancellation reasons picker, return pickers (`/returns/warehouses`, `/returns/products`, `/returns/orders`), influencer routes (`/orders/influencer/...`), credit and debit notes (no farmer route: notes are only for the dealer network).
 
 ## 2. Base endpoint and auth
 
@@ -132,7 +132,7 @@ Common to the order tools: the backend `_fmt` sends 52 order fields plus `items`
 
 ## 7. Questions and the check
 
-Checked offline (`tests/test_farmer_orders.py`, 26 tests, fake backend `tests/farmer_orders_fixture.py`, 130 orders over two pages, 3 retailers; the answer is worked out in plain code from the same data and compared). Result: all pass, none wrong.
+Checked offline (`tests/tools/farmer/test_farmer_orders.py`, 26 tests, fake backend `tests/fixtures/farmer/orders.py`, 130 orders over two pages, 3 retailers; the answer is worked out in plain code from the same data and compared). Result: all pass, none wrong.
 
 | Question | Status | Tool |
 |---|---|---|
@@ -172,7 +172,7 @@ Checked offline (`tests/test_farmer_orders.py`, 26 tests, fake backend `tests/fa
 
 ## 9. Checklist and result
 
-- Tools reworked: 8; added 5 (13 in the file). Tests: `tests/test_farmer_orders.py` (26 pass, including a privacy check that no phone, email, GST, address, name or user id of the farmer or the retailer reaches the output). `tests/test_core.py`, `tests/test_new_reads.py` and `tests/test_farmer_tools.py` pass. `python -c "import tools"` works.
-- Shared test broken, not edited: `tests/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` asserts `fields=ORDER_LIST_FIELDS` in `tools/farmer/orders.py` (farmer now uses `FARMER_ORDER_LIST_FIELDS`), and `test_every_order_list_tool_returns_the_slim_row` expects the old shared slim row (items with three fields, a note of two entries) for `list_my_farmer_orders`. The lead should drop `farmer` from the first list and point the second at another tool or update it.
+- Tools reworked: 8; added 5 (13 in the file). Tests: `tests/tools/farmer/test_farmer_orders.py` (26 pass, including a privacy check that no phone, email, GST, address, name or user id of the farmer or the retailer reaches the output). `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` and `tests/tools/farmer/test_farmer_tools.py` pass. `python -c "import tools"` works.
+- Shared test broken, not edited: `tests/tools/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` asserts `fields=ORDER_LIST_FIELDS` in `tools/farmer/orders/tools.py` (farmer now uses `FARMER_ORDER_LIST_FIELDS`), and `test_every_order_list_tool_returns_the_slim_row` expects the old shared slim row (items with three fields, a note of two entries) for `list_my_farmer_orders`. The lead should drop `farmer` from the first list and point the second at another tool or update it.
 - Needs from shared helpers (worked around, not edited): `partner/order_scan.scan_orders` raises on a reply with no list of rows, so `orders.py` wraps it (`scan_orders` there returns a failure instead); `partner/order_totals.summarise` groups by `dealer_name`, so the farmer totals strip that name and build `by_retailer` themselves; `partner/return_totals.summarise_returns` is fed the retailer as `dealer_name` and the key is renamed.
 - Open: no field-by-field counts against a real farmer's rows (counts come from the backend code); retailer names cost one extra call per retailer on every order list.

@@ -2,7 +2,7 @@
 
 ## 1. Goal and scope
 
-Promocode Management: tools keep only the fields a question needs, add worked-out fields (real status today, usage share, uses left) and totals tools read every page. In: list, stats, one promocode, redemptions, plus new totals tools. Out: create, update, delete (writes) and the checkout routes `/validate`, `/status/{code}`, `/{id}/apply` (customer routes, one writes). Backend-fix prefix **AD-R**. Files: `ai-layer/tools/super_admin/promotions.py`, `super_admin_promotions_metrics.py`; tests `tests/test_super_admin_promotions.py`, `tests/super_admin_promotions_fixture.py`.
+Promocode Management: tools keep only the fields a question needs, add worked-out fields (real status today, usage share, uses left) and totals tools read every page. In: list, stats, one promocode, redemptions, plus new totals tools. Out: create, update, delete (writes) and the checkout routes `/validate`, `/status/{code}`, `/{id}/apply` (customer routes, one writes). Backend-fix prefix **AD-R**. Files: `ai-layer/tools/super_admin/promotions/tools.py`, `super_admin_promotions_metrics.py`; tests `tests/tools/super_admin/test_super_admin_promotions.py`, `tests/fixtures/super_admin/promotions.py`.
 
 Scoping: the whole router is `RoleChecker(["Super Admin"])` except the checkout routes. The routes that take a promocode id (a number) are Super Admin only, so no ownership check is needed. The data is platform-wide; privacy: the list sends the ids of the people a private code is for and the ids of staff, neither is exposed; person names and the description are masked for contacts.
 
@@ -91,4 +91,4 @@ Same 19 fields and the same kept, removed and added as the list row (record form
 
 ## 10. Offline question check
 
-`tests/test_super_admin_promotions.py`: 58 tests pass. Expected values worked out from the fixture (effective status by date, usage share, live, lapsed, near-limit, totals over 230 codes, discount sums). One test expectation was my own miscount (live codes 2 not 3), corrected; no tool bug found. Gaps listed in section 7.
+`tests/tools/super_admin/test_super_admin_promotions.py`: 58 tests pass. Expected values worked out from the fixture (effective status by date, usage share, live, lapsed, near-limit, totals over 230 codes, discount sums). One test expectation was my own miscount (live codes 2 not 3), corrected; no tool bug found. Gaps listed in section 7.

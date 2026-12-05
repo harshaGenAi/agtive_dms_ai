@@ -40,9 +40,9 @@ Other gaps, not started: PRT018 "My Scanned QR Codes" has no partner tools. Gaps
 ## How to reuse earlier work
 
 Helpers hold the field lists and arithmetic. Import them, do not copy; never change another portal's file from a new module.
-- Orders, invoices, returns: `partner/order_metrics.py`, `order_totals.py`, `invoice_metrics.py`, `invoice_totals.py`, `return_metrics.py`, `return_totals.py`; buyer-side versions in `farmer/farmer_orders_*.py`, `retailer/retailer_orders_*.py`, `retailer_invoices_*.py`, `retailer_returns_*.py`, `fpo/fpo_orders_*.py`.
+- Orders, invoices, returns: `partner/orders/metrics.py`, `order_totals.py`, `invoice_metrics.py`, `invoice_totals.py`, `return_metrics.py`, `return_totals.py`; buyer-side versions in `farmer/farmer_orders_*.py`, `retailer/retailer_orders_*.py`, `retailer_invoices_*.py`, `retailer_returns_*.py`, `fpo/fpo_orders_*.py`.
 - Support, activities, content, catalog, indents, stock, dashboard: the `*_metrics.py` files in `partner/`, `dealer/` (`dealer_activity_metrics.py`), `farmer/`, `retailer/`, `fpo/`.
-- Shared helper weakness: `partner/order_scan.py` `scan_orders` raises on a reply with no rows. Each portal wrapped it (`safe_scan`, `scan_list`, `fpo_orders_scan`). Reuse one of those wrappers; do not edit the partner file.
+- Shared helper weakness: `partner/orders/scan.py` `scan_orders` raises on a reply with no rows. Each portal wrapped it (`safe_scan`, `scan_list`, `fpo_orders_scan`). Reuse one of those wrappers; do not edit the partner file.
 - **Check, do not assume, what differs per portal** by reading the backend scoping for that `org_type`. What differed so far: the direction of a row (bought or sold; a retailer and a dealer are both), who the seller is (FPO: partner if verified, else dealer), fields other portals dropped as always-empty that are filled here, summary routes that miss statuses (Approved, Ready for Pickup, Cancelled), and routes that leak contacts (delivery PIN, phones, GST, bank).
 
 ## The three-agent pattern (worked three times in a row, no usage limit hit)
@@ -50,13 +50,13 @@ Helpers hold the field lists and arithmetic. Import them, do not copy; never cha
 Each agent owns its own files so they never collide. Brief each with: the goal, the portal specifics, the two docs to read, one or two finished examples most like its modules, the files it owns, the files it must not edit, and the privacy rules.
 
 - **It owns:** its tool files in `tools/<portal>/`, new helpers named `<portal>_<area>_metrics.py` / `_totals.py`, its tests (`tests/test_<portal>_<area>*.py`) and fixture, and its folder `tasks/<date>/<portal>-<module>-<code>/` with ONE module file (`<portal>-<module>-<code>-<date>.md`, the per-tool entry from `MODULE_WORKFLOW.md`) and `tools-md-rows.md`. Give each a backend-fix id prefix.
-- **It must NOT edit:** `tools/<portal>/TOOLS.md`, `tools/<portal>/__init__.py`, `tools/_base.py`, `app/trimmer.py`, any other portal's files, `tests/test_core.py`, `tests/test_new_reads.py`, `tests/test_order_list_fields.py`, other agents' files, `live_check/`.
+- **It must NOT edit:** `tools/<portal>/TOOLS.md`, `tools/<portal>/__init__.py`, `tools/_base.py`, `app/core/trimmer.py`, any other portal's files, `tests/tools/test_core.py`, `tests/tools/test_new_reads.py`, `tests/tools/test_order_list_fields.py`, other agents' files, `live_check/`.
 - **Rows files:** ask for real field lists in the Output column of `tools-md-rows.md`. Retailer agents wrote a pointer ("see the module file") instead; farmer and FPO have real lists. Say it in the brief.
 - **Tests:** each agent runs only its own tests plus `test_core.py`, `test_new_reads.py` and the portal's existing tool test; it reports breaks without editing. Tools must tolerate a list, None or an odd shape without raising (`test_core.py` sends every tool an empty reply).
 - **Privacy, in every brief:** never expose phone numbers, emails, PAN, GST, Aadhaar, bank details, OTPs or delivery PINs; do not rely on the trimmer (it masks only keys named exactly `mobile`, `email`, `phone`, `contact_number`); keep only a name when a person field may be an object; mask text fields (notifications, tickets, content) that may hold contacts. Tests should assert nothing sensitive reaches the output.
 - **When all three finish, the lead does (about 10 minutes):**
   1. Merge the `tools-md-rows.md` files into `tools/<portal>/TOOLS.md` with a small script: replace a row by tool name, append new tools after the last row of the same module section, update the "N read-only tools" header count. (The script used each time is a 30-line Python snippet; rebuild it from this description.)
-  2. Fix the shared tests that the new portal breaks, which are always the same two: the tool-count cap in `tests/test_<portal>_tools.py` (raise it), and `tests/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` (take the portal off the shared `ORDER_LIST_FIELDS` loop; farmer and dealer have their own assertion there, and `sub_dealer` is the only portal still in the loop).
+  2. Fix the shared tests that the new portal breaks, which are always the same two: the tool-count cap in `tests/test_<portal>_tools.py` (raise it), and `tests/tools/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` (take the portal off the shared `ORDER_LIST_FIELDS` loop; farmer and dealer have their own assertion there, and `sub_dealer` is the only portal still in the loop).
   3. Run the full suite, check for a duplicate tool name across agents (it happened once: `get_retailer_indent_analytics` in two files), and run `python -c "import tools"`.
   4. Update the memory note `ai-layer-module-rework`.
 - **If an agent stops** (usage limit or a stall): its work stays on disk. Resume it with `SendMessage` to its agent id and ask it to check its files first. A half-written tool file breaks `import tools` and so every test: check it after a stop.
@@ -64,11 +64,11 @@ Each agent owns its own files so they never collide. Brief each with: the goal, 
 ## Decisions still open
 
 1. **Committing.** Nothing from farmer, retailer, FPO is committed. Suggest staging by portal: tools and helpers, then tests, then `tasks/`. Leave the unrelated files (`.gitignore`, `AddUserForm.tsx`, provider switch, bulk upload) out.
-2. **`app/trimmer.py`:** mask any key ending in `mobile`, `phone` or `email`, and leave booleans alone. Nearly every module worked around it in its own field lists.
-3. **`app/bulk.py` `scrub()`:** it misses phone numbers written in groups ("98765 43210"). Support modules added their own masks.
+2. **`app/core/trimmer.py`:** mask any key ending in `mobile`, `phone` or `email`, and leave booleans alone. Nearly every module worked around it in its own field lists.
+3. **`app/files/bulk.py` `scrub()`:** it misses phone numbers written in groups ("98765 43210"). Support modules added their own masks.
 4. **`tools/_base.py`:** a public raw-read helper (inventory work uses two private ones), and a read-only POST helper (FPO catalogue search, `POST /products/by-type`, FPO-C5).
 5. **FPO-C4:** the product page sends each dealer's mobile, email and GPS to an unverified FPO. The tools drop them; decide if the portal should show them.
-6. **FPO `registration_number`** is kept in the basic details as a public corporate id; remove it from `BASIC_FIELDS` in `tools/fpo/fpo_profile_metrics.py` if it must be hidden.
+6. **FPO `registration_number`** is kept in the basic details as a public corporate id; remove it from `BASIC_FIELDS` in `tools/fpo/profile/metrics.py` if it must be hidden.
 7. **High backend problems** to hand to the backend team: order detail and tracking routes send delivery PIN, phones, GST and addresses to retailers (RO1, RO2); `GET /fpo/farmers/{id}` returns PAN, Aadhaar, bank and GPS to the FPO (FPO-M4); FPO `get-indent` shows the supplier's stock (FPO-O3); the retailer debit-note summary always returns 0 (RI1); the `my-catalog` routes take an entity id with no ownership check (RC1).
 8. **Old partner task file** (`tasks/2026-11-30/partner-orders-task-2026-11-30.md`) has stale parts. Not fixed.
 

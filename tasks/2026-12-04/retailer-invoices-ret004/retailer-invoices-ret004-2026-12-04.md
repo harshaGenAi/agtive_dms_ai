@@ -1,6 +1,6 @@
 # Retailer invoices (RET004), 2026-12-04
 
-Mirrors the dealer module `tasks/2026-12-01/dealer-invoices-dlr009/` and the partner module `partner-invoices-prt004/`, but the retailer's book has ONE readable side. Method: `tasks/MODULE_WORKFLOW.md`. Tools: `ai-layer/tools/retailer/invoices.py` (13 tools: the 11 old ones, 2 new); helpers `retailer_invoices_metrics.py`, `retailer_invoices_scan.py`, `retailer_invoices_totals.py` (built on `tools/partner/invoice_metrics.py` and `invoice_totals.py`); tests `ai-layer/tests/test_retailer_invoices.py` with `tests/retailer_invoices_fixture.py`. `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them). Reports (RET005) are in `../retailer-reports-ret005/`.
+Mirrors the dealer module `tasks/2026-12-01/dealer-invoices-dlr009/` and the partner module `partner-invoices-prt004/`, but the retailer's book has ONE readable side. Method: `tasks/MODULE_WORKFLOW.md`. Tools: `ai-layer/tools/retailer/invoices/tools.py` (13 tools: the 11 old ones, 2 new); helpers `retailer_invoices_metrics.py`, `retailer_invoices_scan.py`, `retailer_invoices_totals.py` (built on `tools/partner/invoices/metrics.py` and `invoice_totals.py`); tests `ai-layer/tests/tools/retailer/test_retailer_invoices.py` with `tests/fixtures/retailer/invoices.py`. `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them). Reports (RET005) are in `../retailer-reports-ret005/`.
 
 ## 1. Goal and scope
 
@@ -116,7 +116,7 @@ Counts are from the router code (the fixture carries every field). "Added" figur
 ### get_retailer_debit_note
 - Same plus `payments` (5 fields each). For a retailer `status_label` reads "Pending Payment" for an Issued note.
 
-## 7. Questions (all checked in `tests/test_retailer_invoices.py` against the fixture)
+## 7. Questions (all checked in `tests/tools/retailer/test_retailer_invoices.py` against the fixture)
 
 | Question | Tool | Status |
 |---|---|---|

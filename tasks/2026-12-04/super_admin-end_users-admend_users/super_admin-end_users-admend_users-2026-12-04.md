@@ -4,7 +4,7 @@
 
 Platform-wide end-user management (farmers, FPOs, influencers who signed up on the mobile app) as ready-made answers: counts by status, KYC, state, dealer and month; one user's profile in safe form; their activities, reviews, members and orders with totals. In scope: the 10 read routes under `/users/end-users/{type_name}`. Out of scope (writes): create (POST), update (PUT), land/crop deletes, the suspend/reactivate PATCH. Skipped: `count-by-org` (open to any logged-in user).
 
-Privacy (the portal's hardest rule): these rows are consumers. Every answer is rebuilt from a whitelist (`tools/super_admin/super_admin_end_users_metrics.py`): no phone, email, PAN, Aadhaar, bank or UPI, address block, GPS, document link, password hash or internal id other than `user_id` (needed for follow-up tools). Only yes/no facts (`national_id_on_file`, `tax_id_on_file`, `bank_account_on_file`) and names. Free text is masked (contacts, PAN, GST, any 9+ digit run).
+Privacy (the portal's hardest rule): these rows are consumers. Every answer is rebuilt from a whitelist (`tools/super_admin/end_users/metrics.py`): no phone, email, PAN, Aadhaar, bank or UPI, address block, GPS, document link, password hash or internal id other than `user_id` (needed for follow-up tools). Only yes/no facts (`national_id_on_file`, `tax_id_on_file`, `bank_account_on_file`) and names. Free text is masked (contacts, PAN, GST, any 9+ digit run).
 
 Caller-supplied ids (`user_id`, `activity_id`) are accepted because every route is gated Super Admin only (`SUPER_ADMIN_ONLY`; the detail route is Super Admin or the user themselves) and the tools are gated to role "Super Admin".
 
@@ -119,7 +119,7 @@ Field lists below are the live ones (`LIST_FIELDS` etc. in the metrics file).
 ## Checklist
 
 - [x] Tool files, helpers, 2 new tools (11 total)
-- [x] Tests `tests/test_super_admin_end_users.py` (34 pass) with `tests/super_admin_end_users_fixture.py`
+- [x] Tests `tests/tools/super_admin/test_super_admin_end_users.py` (34 pass) with `tests/fixtures/super_admin/end_users.py`
 - [x] Rows file with real field lists
 - [x] Every removed field listed; backend fixes logged
 - [x] `import tools` ok

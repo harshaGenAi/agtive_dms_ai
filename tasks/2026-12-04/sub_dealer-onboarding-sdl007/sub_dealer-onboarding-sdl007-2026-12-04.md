@@ -1,6 +1,6 @@
 # Sub-dealer onboarding (SDL007): 2026-12-04
 
-Method: `tasks/MODULE_WORKFLOW.md`. Related: partner dealer onboarding queue (`tasks/2026-12-01/partner-dealer-network-prt007/`). Helpers reused (imported): partner `network_metrics._display_date`, `order_metrics` (`_day`, `_today`, `_person`), `support_metrics.clean_text` (mask), `order_scan` via `sub_dealer_scan.scan_dicts`. New: `tools/sub_dealer/sub_dealer_onboarding_metrics.py` (request figures, own-onboarding reduction, mapping figures).
+Method: `tasks/MODULE_WORKFLOW.md`. Related: partner dealer onboarding queue (`tasks/2026-12-01/partner-dealer-network-prt007/`). Helpers reused (imported): partner `network_metrics._display_date`, `order_metrics` (`_day`, `_today`, `_person`), `support_metrics.clean_text` (mask), `order_scan` via `sub_dealer_scan.scan_dicts`. New: `tools/sub_dealer/onboarding/metrics.py` (request figures, own-onboarding reduction, mapping figures).
 
 ## 1. Goal and scope
 Three screens: retailer applications waiting for the sub-dealer's own approval, the sub-dealer's own onboarding approval chain, and its requests to be mapped to another parent dealer. Approve, reject, return, resubmit and the mapping decisions are writes and out.
@@ -68,6 +68,6 @@ Three pass-through tools: `list_sub_dealer_retailer_onboarding_requests` (all 14
 | SD-B6 | Low | Open | Shared `scan_orders` raises on a reply with no rows; wrapped by `sub_dealer_scan.scan_dicts`. |
 
 ## 10. Checklist and result
-- 3 tools before, 4 after (1 new). Tests `tests/test_sub_dealer_onboarding.py` (8 pass), fixture `tests/sub_dealer_onboarding_fixture.py`: waits and SLA flags with plain-code days (20, 14, 4, 1), filters over every request, totals over 130 requests, own chain figures (4 steps, 2 approved, 50%, 14 days in the current step), fully approved chain, own org id from the login (never a model value), mapping figures, privacy (PAN, Aadhaar, GST, bank, phone, email, address, links, ids, parent email), odd replies including a malformed workflow.
+- 3 tools before, 4 after (1 new). Tests `tests/tools/sub_dealer/test_sub_dealer_onboarding.py` (8 pass), fixture `tests/fixtures/sub_dealer/onboarding.py`: waits and SLA flags with plain-code days (20, 14, 4, 1), filters over every request, totals over 130 requests, own chain figures (4 steps, 2 approved, 50%, 14 days in the current step), fully approved chain, own org id from the login (never a model value), mapping figures, privacy (PAN, Aadhaar, GST, bank, phone, email, address, links, ids, parent email), odd replies including a malformed workflow.
 - Offline question check: all Tool and Compute questions matched the plain-code answers. No WRONG found.
 - Privacy: nothing but names, codes, dates, limits and document type names leaves this module.

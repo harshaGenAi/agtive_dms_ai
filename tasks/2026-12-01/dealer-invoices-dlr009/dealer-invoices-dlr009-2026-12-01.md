@@ -1,6 +1,6 @@
 # Dealer invoices (DLR009, analytics DLR010), 2026-12-01
 
-Mirrors the partner module `tasks/2026-12-01/partner-invoices-prt004/` (same routes, same helpers). Method: `tasks/MODULE_WORKFLOW.md`. Tools: `ai-layer/tools/dealer/invoices.py`; helpers `dealer_invoice_metrics.py`, `dealer_invoice_totals.py` (built on `tools/partner/invoice_metrics.py` and `invoice_totals.py`); tests `ai-layer/tests/test_dealer_invoices.py` with the fixture `tests/dealer_invoices_fixture.py`. `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them).
+Mirrors the partner module `tasks/2026-12-01/partner-invoices-prt004/` (same routes, same helpers). Method: `tasks/MODULE_WORKFLOW.md`. Tools: `ai-layer/tools/dealer/invoices/tools.py`; helpers `dealer_invoice_metrics.py`, `dealer_invoice_totals.py` (built on `tools/partner/invoices/metrics.py` and `invoice_totals.py`); tests `ai-layer/tests/tools/dealer/test_dealer_invoices.py` with the fixture `tests/fixtures/dealer/invoices.py`. `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them).
 
 ## 1. Goal and scope
 
@@ -114,7 +114,7 @@ Counts are from the fixture, which has every field the routers send. "Added" fig
 
 ## 7. Questions
 
-Checked offline in `tests/test_dealer_invoices.py` (28 tests; expected values worked out from the fixture rows). Status: Tool / Compute / Combine.
+Checked offline in `tests/tools/dealer/test_dealer_invoices.py` (28 tests; expected values worked out from the fixture rows). Status: Tool / Compute / Combine.
 
 | Question | Tool | Status |
 |---|---|---|
@@ -153,7 +153,7 @@ Checked offline in `tests/test_dealer_invoices.py` (28 tests; expected values wo
 
 - [x] Every tool has a field list; removed fields listed above.
 - [x] Direction, counterparty and totals per side added.
-- [x] Tests: `tests/test_dealer_invoices.py` 28 passed.
-- [x] `tests/test_core.py` and `tests/test_new_reads.py`: no break from this module (see report).
+- [x] Tests: `tests/tools/dealer/test_dealer_invoices.py` 28 passed.
+- [x] `tests/tools/test_core.py` and `tests/tools/test_new_reads.py`: no break from this module (see report).
 - [x] `python -c "import tools"` imports.
 - [ ] `tools/dealer/TOOLS.md` rows merged from `tools-md-rows.md` (the lead).

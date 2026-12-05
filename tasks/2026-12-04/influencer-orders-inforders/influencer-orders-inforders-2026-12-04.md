@@ -89,7 +89,7 @@ Every influencer order tool keeps only the fields a question needs, adds worked-
 - [x] tools reworked, 1 new tool, role gates kept, names contain "influencer"
 - [x] every page read in totals (cap 20 pages of 100, reported)
 - [x] removed fields listed above
-- [x] tests: `ai-layer/tests/test_influencer_orders.py` (14), fixture `influencer_orders_fixture.py`
+- [x] tests: `ai-layer/tests/tools/influencer/test_influencer_orders.py` (14), fixture `influencer_orders_fixture.py`
 - [x] privacy asserted (mobile, delivery PIN, address, GST, dealer OTP, contact keys)
 - [ ] `tools/influencer/TOOLS.md` rows: see `tools-md-rows.md` (lead merges)
 

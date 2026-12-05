@@ -1,6 +1,6 @@
 # Partner dealer and sub-dealer network (PRT007): module file (2026-12-01)
 
-Menu module PRT007 "Dealer & Sub-dealer". Backend: `dealer_service` (`router.py`, `approval_router.py`, `network_map_service.py`, `repository.py`, `service.py`). Tools: `ai-layer/tools/partner/network.py` and `onboarding.py`; helpers `network_metrics.py`, `network_totals.py` (and the shared `order_scan.py`); tests `ai-layer/tests/test_partner_network.py` and `test_partner_network_questions.py` with the fixture `partner_network_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
+Menu module PRT007 "Dealer & Sub-dealer". Backend: `dealer_service` (`router.py`, `approval_router.py`, `network_map_service.py`, `repository.py`, `service.py`). Tools: `ai-layer/tools/partner/network/tools.py` and `onboarding.py`; helpers `network_metrics.py`, `network_totals.py` (and the shared `order_scan.py`); tests `ai-layer/tests/tools/partner/test_partner_network.py` and `test_partner_network_questions.py` with the fixture `partner_network_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
 
 ## 1. Goal and scope
 
@@ -280,7 +280,7 @@ How to read an entry: **Total fields** is what the backend sends for one row. **
 
 ## 7. Questions
 
-58 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_network_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A Counts and size, B Finding dealers, C Credit, D Geography and territory, E Activity, F Onboarding, G Audit, H Portal users, I Privacy and edges. Not covered: writes and file exports.
+58 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_network_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A Counts and size, B Finding dealers, C Credit, D Geography and territory, E Activity, F Onboarding, G Audit, H Portal users, I Privacy and edges. Not covered: writes and file exports.
 
 **Result: 58 questions. 50 valid, 4 partial, 4 gap, 0 wrong.**
 
@@ -362,7 +362,7 @@ Found by reading the routers and repositories; none is checked against the live 
 | PN7 | `GET /dealers/` | No filter by state, risk level, credit limit, parent, or last order | Medium | Open |
 | PN8 | `GET /dealers/network-users` | No paging and no total: every user in the network comes back at once | Medium | Open |
 | PN9 | `GET /dealers/audit-logs` | No filter by dealer; `performed_by` is a name in the repo code but the deployed backend sends an object on other audit routes (as B32 of the orders module); document events are left out (they log a slot id, not a dealer) | Medium | To verify |
-| PN10 | `/dealers/` (`primary_contact_*`), `/network-map/entities` (`contact_mobile`, `contact_email`), `/dealer/approvals/list` (`dealer_email`) | Contact fields have key names the AI layer's trimmer does not mask (it masks only `mobile`, `email`, `phone` and `contact_number` exactly), so they reached the model raw. The tools now drop them. Fix for the lead: widen the mask in `app/trimmer.py` to any key ending in `mobile`, `phone` or `email`. The onboarding dates are text such as "05 Nov 2026", and progress is a list of dots | Medium | Open |
+| PN10 | `/dealers/` (`primary_contact_*`), `/network-map/entities` (`contact_mobile`, `contact_email`), `/dealer/approvals/list` (`dealer_email`) | Contact fields have key names the AI layer's trimmer does not mask (it masks only `mobile`, `email`, `phone` and `contact_number` exactly), so they reached the model raw. The tools now drop them. Fix for the lead: widen the mask in `app/core/trimmer.py` to any key ending in `mobile`, `phone` or `email`. The onboarding dates are text such as "05 Nov 2026", and progress is a list of dots | Medium | Open |
 | PN11 | `GET /dealers/` | `limit` allows 200 here, 100 on the audit route and the approvals, and the old tool text said 20; defaults are 10 and 20 | Low | Open |
 | PN12 | `GET /dealers/network-map/state-distribution` | Entities whose state is not in the state master are counted in `unmatched_count` but listed nowhere | Low | Open |
 | PN13 | `GET /dealers/partner/{id}/summary` | `growth_pct` is 0 when there was nothing last month, which reads as "no change" | Low | Open |
@@ -382,7 +382,7 @@ Found by reading the routers and repositories; none is checked against the live 
 
 ### Needs for the lead (shared files, not changed by this work)
 
-- `app/trimmer.py`: widen `_MASK_KEYS` to any key ending in `mobile`, `phone` or `email` (PN10). This module no longer depends on it, but other modules may return such keys.
+- `app/core/trimmer.py`: widen `_MASK_KEYS` to any key ending in `mobile`, `phone` or `email` (PN10). This module no longer depends on it, but other modules may return such keys.
 - `tools/partner/TOOLS.md`: the rows for the nine tools are in `tools-md-rows.md` in this folder, for the lead to merge.
 
 ## 9. Checklist

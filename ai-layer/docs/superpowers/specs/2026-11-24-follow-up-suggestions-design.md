@@ -21,7 +21,7 @@ After each answer the assistant offers up to 3 follow-up questions as tappable c
 3. `suggest_followups` tool: rejected (extra round trip, uses the tool-call budget).
 
 ## Design
-Backend (`app/chat.py`, `app/main.py`):
+Backend (`app/chat/engine.py`, `app/main.py`):
 - System prompt: replace the "end with one short follow-up question" line with: after the answer, add `<followups>` + 2-3 lines starting `- ` + `</followups>`; each a short question (under 60 chars) the user can ask next, answerable with the tools available, in the user's own phrasing ("my orders", not "your orders"); omit the block when the answer is an error or nothing sensible follows.
 - A small stream filter holds back text from a possible `<followups` start and drops everything after it, so no marker characters reach `token` events. Text before a tool call is discarded anyway (existing behavior).
 - `done.result` keeps `answer` clean (block removed, trimmed) and gains `followups: string[]` (max 3, de-duplicated, empty list when none or unparsable). History stores only the clean answer.
@@ -33,7 +33,7 @@ Frontend (`frontend-multi`; the native app reuses the same event later):
 
 ## Builder's calls (mine, not asked)
 - Max 3 chips; plain `- ` lines inside the tag, not JSON (more forgiving of model slips).
-- Tests: unit tests for the stream filter (tag split across chunks, no tag, unclosed tag) and parsing; extend `tests/test_chat.py`.
+- Tests: unit tests for the stream filter (tag split across chunks, no tag, unclosed tag) and parsing; extend `tests/app/test_chat.py`.
 
 ## Left to the builder
 Chip styling, wrapping and horizontal scroll behavior, exact prompt wording.

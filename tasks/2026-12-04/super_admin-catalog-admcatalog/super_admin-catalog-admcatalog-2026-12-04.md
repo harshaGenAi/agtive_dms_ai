@@ -2,7 +2,7 @@
 
 ## 1. Goal and scope
 
-Product Catalog Setup for the platform: every tool keeps only the fields a question needs, adds worked-out fields (shares, flags, status today) and totals tools read every page. In: stat cards, seasonal offers (all partners and one partner), one partner's summary and products, the catalogue audit trail, plus new totals tools. Out: all writes (create, update, delete, approve), edit-form fetches, the shared `/products` and `/products/{sku_id}` reads (any sku id works for any caller). Backend-fix prefix **AD-C**. Files: `ai-layer/tools/super_admin/catalog.py`, `super_admin_catalog_metrics.py`, `super_admin_catalog_totals.py`; tests `tests/test_super_admin_catalog.py`, `tests/super_admin_catalog_fixture.py`.
+Product Catalog Setup for the platform: every tool keeps only the fields a question needs, adds worked-out fields (shares, flags, status today) and totals tools read every page. In: stat cards, seasonal offers (all partners and one partner), one partner's summary and products, the catalogue audit trail, plus new totals tools. Out: all writes (create, update, delete, approve), edit-form fetches, the shared `/products` and `/products/{sku_id}` reads (any sku id works for any caller). Backend-fix prefix **AD-C**. Files: `ai-layer/tools/super_admin/catalog/tools.py`, `super_admin_catalog_metrics.py`, `super_admin_catalog_totals.py`; tests `tests/tools/super_admin/test_super_admin_catalog.py`, `tests/fixtures/super_admin/catalog.py`.
 
 Scoping: every route is Super Admin / Platform Admin / Admin (`SUPER_ADMIN_ROLES`, product_service/router.py:43); the tools are gated to Super Admin. The partner-scoped routes take a partner id from the model. That is acceptable only because the whole portal is Super Admin only and every partner is in scope. The category list (`/categories/`, any logged-in user) is global master data with no ownership, read for names.
 
@@ -122,4 +122,4 @@ Entry for each: inputs `partner_id` (required for the first), optional filters; 
 
 ## 10. Offline question check
 
-`tests/test_super_admin_catalog.py`: 77 tests pass (expected values worked out from the fixture in plain code: shares, flags, status today by date, totals over 230 rows across 3 pages, audit counts for 7 and 30 days). One bug found and fixed by the check: audit `change_details` showed storage links; links are now hidden. No WRONG left. Gaps listed in section 7.
+`tests/tools/super_admin/test_super_admin_catalog.py`: 77 tests pass (expected values worked out from the fixture in plain code: shares, flags, status today by date, totals over 230 rows across 3 pages, audit counts for 7 and 30 days). One bug found and fixed by the check: audit `change_details` showed storage links; links are now hidden. No WRONG left. Gaps listed in section 7.

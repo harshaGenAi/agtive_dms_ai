@@ -1,6 +1,6 @@
 # Influencer notifications (no menu code: `infnotifications`, backend-fix prefix IN-N)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`). Code: `ai-layer/tools/influencer/notifications.py`; helper `influencer_notifications_metrics.py` (field lists, `body` to `message`, masking, totals) built on `tools/farmer/farmer_account_metrics.py` (per-row age, totals), `farmer_account_totals.py` (`scan_list`), `tools/fpo/fpo_support_metrics.py` (`within`, `scan_note`) and `tools/partner/support_metrics.py` (`clean_text`), imported and not changed. Tests: `ai-layer/tests/test_influencer_notifications.py`, fixture `ai-layer/tests/influencer_notifications_fixture.py` (9 tests). Twin: `tasks/2026-12-04/fpo-activities-fpoactivities/` (notifications part), `tasks/2026-12-04/farmer-account-frmaccount/`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`). Code: `ai-layer/tools/influencer/notifications/tools.py`; helper `influencer_notifications_metrics.py` (field lists, `body` to `message`, masking, totals) built on `tools/farmer/account/metrics.py` (per-row age, totals), `farmer_account_totals.py` (`scan_list`), `tools/fpo/content_support/metrics.py` (`within`, `scan_note`) and `tools/partner/support/metrics.py` (`clean_text`), imported and not changed. Tests: `ai-layer/tests/tools/influencer/test_influencer_notifications.py`, fixture `ai-layer/tests/fixtures/influencer/notifications.py` (9 tests). Twin: `tasks/2026-12-04/fpo-activities-fpoactivities/` (notifications part), `tasks/2026-12-04/farmer-account-frmaccount/`.
 
 ## 1. Goal and scope
 
@@ -96,4 +96,4 @@ Both scope to the caller's own user_id; nothing the caller sends picks another u
 
 ## 9. Offline question check
 
-`tests/test_influencer_notifications.py`: 9 tests; counts by source, unread by source, oldest unread age, last 7 days, today, a date range and a source filter on 130 notifications over 2 pages (own feed) and 60 (combined feed) are compared with plain-code counts. No WRONG found.
+`tests/tools/influencer/test_influencer_notifications.py`: 9 tests; counts by source, unread by source, oldest unread age, last 7 days, today, a date range and a source filter on 130 notifications over 2 pages (own feed) and 60 (combined feed) are compared with plain-code counts. No WRONG found.

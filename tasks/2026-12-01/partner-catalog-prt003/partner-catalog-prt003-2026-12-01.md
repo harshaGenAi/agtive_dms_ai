@@ -1,6 +1,6 @@
 # Partner catalog management (PRT003): module file (2026-12-01)
 
-Menu module PRT003 "Catalog Management". Backend: the partner's own products in `partner_service` (`product_router.py`, `product_service.py`), the categories and brands in `product_service` (`router.py`, `catalog_master_service.py`). Tools: `ai-layer/tools/partner/catalog_mgmt.py`; helpers `catalog_metrics.py`, `catalog_totals.py`; tests `ai-layer/tests/test_partner_catalog.py` and `test_partner_catalog_questions.py`, fixture `partner_catalog_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`; the worked example is `tasks/2026-12-01/partner-invoices-prt004/`.
+Menu module PRT003 "Catalog Management". Backend: the partner's own products in `partner_service` (`product_router.py`, `product_service.py`), the categories and brands in `product_service` (`router.py`, `catalog_master_service.py`). Tools: `ai-layer/tools/partner/catalog/tools.py`; helpers `catalog_metrics.py`, `catalog_totals.py`; tests `ai-layer/tests/tools/partner/test_partner_catalog.py` and `test_partner_catalog_questions.py`, fixture `partner_catalog_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`; the worked example is `tasks/2026-12-01/partner-invoices-prt004/`.
 
 ## 1. Goal and scope
 
@@ -321,7 +321,7 @@ Worked-out fields on every product: `category`, `subcategory`, `child_category` 
 
 ## 7. Questions
 
-60 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_catalog_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A Counts, B Finding products, C One product, D Pricing, E Stock, F Data quality, G Categories and brands, H Seasonal offers, I Structure and recent change. Not asked, because they are writes or files: create, edit, publish or archive a product, bulk upload, export the catalog.
+60 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_catalog_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A Counts, B Finding products, C One product, D Pricing, E Stock, F Data quality, G Categories and brands, H Seasonal offers, I Structure and recent change. Not asked, because they are writes or files: create, edit, publish or archive a product, bulk upload, export the catalog.
 
 **Result: 60 questions. 56 valid, 3 partial, 1 gap, 0 wrong.**
 

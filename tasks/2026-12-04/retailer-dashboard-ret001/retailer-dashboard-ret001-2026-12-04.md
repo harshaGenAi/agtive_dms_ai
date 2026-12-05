@@ -33,7 +33,7 @@ The retailer's own dashboard and notification questions ("how is my shop doing",
 
 ## 6. Tool by tool
 
-Helpers: `tools/retailer/retailer_dashboard_metrics.py` (wraps `dealer_dashboard_metrics.add_dashboard_figures`) and `retailer_dashboard_totals.py` (a safe wrapper of partner `scan_orders`).
+Helpers: `tools/retailer/dashboard/metrics.py` (wraps `dealer_dashboard_metrics.add_dashboard_figures`) and `retailer_dashboard_totals.py` (a safe wrapper of partner `scan_orders`).
 
 ### `get_retailer_dashboard`
 - **Endpoint and inputs:** `GET /dealers/{org_id}/dashboard-overview`. Input: period (7 to 365, default 30). **Removed input:** `indent_limit` (the block it sizes is always empty for a retailer). Not exposed: child_id, state, territory_id, indent_skip.
@@ -91,5 +91,5 @@ Helpers: `tools/retailer/retailer_dashboard_metrics.py` (wraps `dealer_dashboard
 - [x] Both routes the retailer uses are tools; the writes and the id-taking routes are skipped.
 - [x] Computed fields in the output; removed fields listed above.
 - [x] `TOOLS.md` rows in `tools-md-rows.md`.
-- [x] Tests: `tests/test_retailer_dashboard.py`, 8 pass (expected values worked out in plain code from made-up payloads: previous value 120,000, change -30,000, shares 70 and 30, unread 3 of 4, by source, ages). Odd payloads (list, None, text) do not raise.
+- [x] Tests: `tests/tools/retailer/test_retailer_dashboard.py`, 8 pass (expected values worked out in plain code from made-up payloads: previous value 120,000, change -30,000, shares 70 and 30, unread 3 of 4, by source, ages). Odd payloads (list, None, text) do not raise.
 - [ ] No live check; not run against a real retailer login. RD1 should be confirmed against real orders.

@@ -19,12 +19,12 @@ from typing import Any
 
 import httpx
 
-from . import report
-from .checks import FAIL, INFO, SKIP, judge
-from .client import Backend, Chat, load_account, login
-from .context import build
-from .judge import fact_lines, second_opinion
-from .questions import QUESTIONS, Q
+from live_check import report
+from live_check.checks import FAIL, INFO, SKIP, judge
+from live_check.client import Backend, Chat, load_account, login
+from live_check.context import build
+from live_check.judge import fact_lines, second_opinion
+from live_check.questions import QUESTIONS, Q
 
 RESULTS = Path(__file__).resolve().parent / "results"
 
@@ -93,7 +93,7 @@ async def main(args: argparse.Namespace) -> int:
             token = await login(args.chat_url, acct, http)
         backend_url = args.backend_url
         if not backend_url:
-            from app.config import settings
+            from app.core.config import settings
             backend_url = settings.BACKEND_BASE_URL
         print(f"Reading the live orders ({backend_url}) ...", flush=True)
         ctx = await build(Backend(backend_url, token, http))

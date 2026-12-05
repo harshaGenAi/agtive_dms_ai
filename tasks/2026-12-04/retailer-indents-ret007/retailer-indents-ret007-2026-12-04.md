@@ -40,7 +40,7 @@ The retailer's own indents (its purchase requests to a dealer or sub-dealer): co
 
 ## 6. Tool by tool
 
-Helpers: `tools/retailer/retailer_indents_metrics.py` (builds on `partner/indent_metrics.py` and `dealer/dealer_indent_metrics.py`) and `retailer_dashboard_totals.py` (a safe wrapper of partner `scan_orders`, which raises on a reply with no rows).
+Helpers: `tools/retailer/indents/metrics.py` (builds on `partner/indents/metrics.py` and `dealer/indents/metrics.py`) and `retailer_dashboard_totals.py` (a safe wrapper of partner `scan_orders`, which raises on a reply with no rows).
 
 ### `get_retailer_indent_summary`
 - **Endpoint and inputs:** `GET /indents/indent-summary`. Inputs: date_from, date_to.
@@ -127,6 +127,6 @@ Helpers: `tools/retailer/retailer_indents_metrics.py` (builds on `partner/indent
 - [x] Every retailer GET route of the module is a tool, in the reports module, or skipped with a reason.
 - [x] Computed fields are in the output; removed fields are listed above.
 - [x] `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them).
-- [x] Tests: `tests/test_retailer_indents.py`, 17 pass. Expected values are worked out in plain code from a seven-indent book (open 3, waiting on me 1, aging 1/0/2/0, oldest 22 days, approved without order 2, 40% fulfilment, margin, own credit 40%, compare of two periods, cap reported). Odd replies (list, None, text, wrong types) do not raise.
+- [x] Tests: `tests/tools/retailer/test_retailer_indents.py`, 17 pass. Expected values are worked out in plain code from a seven-indent book (open 3, waiting on me 1, aging 1/0/2/0, oldest 22 days, approved without order 2, 40% fulfilment, margin, own credit 40%, compare of two periods, cap reported). Odd replies (list, None, text, wrong types) do not raise.
 - [ ] No live check; not run against a real retailer login.
 - Needs from the lead: the duplicate tool name `get_retailer_indent_analytics` is only in `reports.py` (this module does not define it).

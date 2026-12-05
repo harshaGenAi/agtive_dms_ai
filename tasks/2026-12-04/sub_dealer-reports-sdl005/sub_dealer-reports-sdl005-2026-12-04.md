@@ -32,7 +32,7 @@ In: the four existing tools (reworked) and `get_sub_dealer_business_overview` (n
 
 ## 5. Tool by tool
 
-All four take `date_from` and `date_to` (the backend uses the last 30 days with none; the answer says which dates it covered in `period`). Figures are added by `sub_dealer_reports_metrics.py`, reusing `partner/order_metrics.py`, `partner/invoice_metrics.py` and `partner/stock_metrics.py` arithmetic and the retailer module's indent figures.
+All four take `date_from` and `date_to` (the backend uses the last 30 days with none; the answer says which dates it covered in `period`). Figures are added by `sub_dealer_reports_metrics.py`, reusing `partner/orders/metrics.py`, `partner/invoices/metrics.py` and `partner/inventory/metrics.py` arithmetic and the retailer module's indent figures.
 
 ### `get_sub_dealer_order_analytics` (reworked)
 - **Endpoint and inputs:** `GET /orders/analytics`; date_from, date_to, category_id, territory, top_products_limit (1 to 50, default 5). Not exposed: dealer_id, geography filters.
@@ -97,7 +97,7 @@ Reason: "how is my business doing this month" needs the four analytics together.
 | Give me a summary of this month | Combine | get_sub_dealer_business_overview |
 | Export a report | Skipped | file download |
 
-Offline question check: `tests/test_sub_dealer_reports.py` (12 tests) runs the real tools against a fake backend with payloads in the shape the repositories build; expected figures (averages per day, busiest week, shares, turnover days, the overview's picks, a failed section) are worked out in plain code. All pass, no WRONG.
+Offline question check: `tests/tools/sub_dealer/test_sub_dealer_reports.py` (12 tests) runs the real tools against a fake backend with payloads in the shape the repositories build; expected figures (averages per day, busiest week, shares, turnover days, the overview's picks, a failed section) are worked out in plain code. All pass, no WRONG.
 
 ## 8. Backend fixes (recorded, not made)
 
@@ -113,7 +113,7 @@ Offline question check: `tests/test_sub_dealer_reports.py` (12 tests) runs the r
 
 - [x] Endpoints collected; the scope of each route checked for SUB_DEALER.
 - [x] Every tool reworked with its entry above; one new tool (5 tools, was 4).
-- [x] Tests: `tests/test_sub_dealer_reports.py` (12 passing), plus `tests/test_core.py`, `tests/test_new_reads.py` and `tests/test_sub_dealer_tools.py`.
+- [x] Tests: `tests/tools/sub_dealer/test_sub_dealer_reports.py` (12 passing), plus `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` and `tests/tools/sub_dealer/test_sub_dealer_tools.py`.
 - [x] `tools-md-rows.md` written (5 rows, real field lists) for the lead to merge into `tools/sub_dealer/TOOLS.md`.
 - [x] Backend fixes written (SD-P1 to SD-P5). Duplicate-name watch: `get_sub_dealer_indent_analytics` and `get_sub_dealer_inventory_analytics` stay here; the indents and inventory modules must not add a tool of the same name.
 - [ ] Live check: not part of the flow. Nothing committed.

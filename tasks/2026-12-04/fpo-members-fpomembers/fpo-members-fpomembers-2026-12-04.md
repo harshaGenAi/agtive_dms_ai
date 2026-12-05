@@ -1,6 +1,6 @@
 # FPO members: farmers, join requests and farmer groups (no menu code: `fpomembers`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Files: `ai-layer/tools/fpo/members.py`; helpers `fpo_members_metrics.py` (slim rows and figures), `fpo_members_totals.py` (page reading and totals) and, shared with the profile module, `fpo_profile_metrics.py` (`record_call`, small text helpers). Tests: `ai-layer/tests/test_fpo_members.py` (+ `fpo_members_fixture.py`). Farmer land and crop figures reuse `tools/farmer/farmer_profile_metrics.py` (imported, not changed).
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Files: `ai-layer/tools/fpo/members/tools.py`; helpers `fpo_members_metrics.py` (slim rows and figures), `fpo_members_totals.py` (page reading and totals) and, shared with the profile module, `fpo_profile_metrics.py` (`record_call`, small text helpers). Tests: `ai-layer/tests/tools/fpo/test_fpo_members.py` (+ `fpo_members_fixture.py`). Farmer land and crop figures reuse `tools/farmer/profile/metrics.py` (imported, not changed).
 
 ## 1. Goal and scope
 
@@ -158,5 +158,5 @@ Answer what an FPO asks about its member farmers and groups: how many members, h
 - [x] All 7 tools reworked from whitelists; one new tool (`get_my_fpo_member_totals`); no phone, email, PAN, Aadhaar, bank detail, document link or GPS point in any answer (asserted in the tests, also for list, text and wrong-typed replies).
 - [x] List tools ask for 25 rows by default; totals read every page up to a cap of 2,000 members and say when it is hit (tested with 2,100).
 - [x] Totals checked against plain-code sums over 230 made-up members, 4 groups and 12 join requests: members by status and group, land, bands, per village, new this month, requests waiting, group land.
-- [x] Offline check: `tests/test_fpo_members.py`, 13 tests passed. `test_core.py`, `test_new_reads.py`, `test_fpo_tools.py`, `test_order_list_fields.py` and the other fpo tests pass; `python -c "import tools"` works.
+- [x] Offline check: `tests/tools/fpo/test_fpo_members.py`, 13 tests passed. `test_core.py`, `test_new_reads.py`, `test_fpo_tools.py`, `test_order_list_fields.py` and the other fpo tests pass; `python -c "import tools"` works.
 - [ ] `TOOLS.md` rows: in `tools-md-rows.md` for the lead to merge (also change the module count and tool count line at the top of `tools/fpo/TOOLS.md`: one new tool, 38 in all).

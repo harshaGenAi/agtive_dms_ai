@@ -88,7 +88,7 @@ Reason: "how many sub-dealers are pending", "which territory has most" and "how 
 | Which sub-dealers have not ordered lately / owe me money? | Combine | Gap here: orders and invoices modules (list_my_orders direction sold, get_my_invoice_totals by counterparty) |
 | Approve or reject a request | Skipped | write |
 
-Offline question check: `tests/test_dealer_network.py` (8 tests) runs the real tools against a fake backend with six children and three requests; expected figures (days pending, counts by status and territory, new in 30 and 90 days) are worked out in plain code. All pass, no WRONG.
+Offline question check: `tests/tools/dealer/test_dealer_network.py` (8 tests) runs the real tools against a fake backend with six children and three requests; expected figures (days pending, counts by status and territory, new in 30 and 90 days) are worked out in plain code. All pass, no WRONG.
 
 ## 8. Backend fixes (recorded, not made)
 
@@ -107,7 +107,7 @@ Offline question check: `tests/test_dealer_network.py` (8 tests) runs the real t
 
 - [x] Endpoints collected and sorted.
 - [x] Every tool reworked with its entry above; one new tool.
-- [x] Tests: `tests/test_dealer_network.py` (8 passing), plus `tests/test_core.py` and `tests/test_new_reads.py` pass.
+- [x] Tests: `tests/tools/dealer/test_dealer_network.py` (8 passing), plus `tests/tools/test_core.py` and `tests/tools/test_new_reads.py` pass.
 - [x] `tools-md-rows.md` written for the lead to merge into `tools/dealer/TOOLS.md`.
 - [x] Backend fixes written (DN1 to DN8).
 - [ ] Live check: not part of the flow. Nothing committed.

@@ -15,15 +15,15 @@ from langchain_core.runnables import RunnableConfig
 
 import re
 
-from app.attachments import safe_name
-import app.bulk as bulk  # module import: app.bulk imports tools._base, which loads this package
-from app.config import settings
-from app.files import FileNotFound
-from app.sheets import Sheet, SheetError, mask_cell, parse_sheet
+from app.files.attachments import safe_name
+import app.files.bulk as bulk  # module import: app.bulk imports tools._base, which loads this package
+from app.core.config import settings
+from app.files.store import FileNotFound
+from app.files.sheets import Sheet, SheetError, mask_cell, parse_sheet
 
-from .._base import Num, Required, Text, _fail, _result
-from . import sheet_kind_allowed, sheet_tool
-from .uploads import file_context
+from tools._base import Num, Required, Text, _fail, _result
+from tools.files import sheet_kind_allowed, sheet_tool
+from tools.files.uploads import file_context
 
 _SOURCE = {"endpoint": "uploaded sheet (no backend request)"}
 _NOT_INSPECTED = "This file has not been inspected as a dealer or product sheet."

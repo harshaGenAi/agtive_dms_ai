@@ -1,6 +1,6 @@
 # Dealer Indents (DLR004, analytics DLR010): module file (2026-12-01)
 
-Method: `tasks/MODULE_WORKFLOW.md`. Mirrors the partner work in `tasks/2026-12-01/partner-indent-stock-prt005/` (same routes). Helpers: `ai-layer/tools/dealer/dealer_indent_metrics.py` (builds on `tools/partner/indent_metrics.py`). Tests: `tests/test_dealer_indents.py` with `tests/dealer_indents_fixture.py`.
+Method: `tasks/MODULE_WORKFLOW.md`. Mirrors the partner work in `tasks/2026-12-01/partner-indent-stock-prt005/` (same routes). Helpers: `ai-layer/tools/dealer/indents/metrics.py` (builds on `tools/partner/indents/metrics.py`). Tests: `tests/tools/dealer/test_dealer_indents.py` with `tests/fixtures/dealer/indents.py`.
 
 ## 1. Goal and scope
 
@@ -105,7 +105,7 @@ Words: **direction** (Raised by me / Raised to me), **counterparty** (the partne
 
 ## 7. Check of the questions (offline)
 
-Run with `tests/test_dealer_indents.py` (fake backend with 12 made-up indents, 5 raised by the dealer and 7 raised to it, truth worked out in plain code from the rows): counts by direction, waiting_on_me (4: 201, 202, 203 raised to me and 102 raised by me), the oldest one (21 days), by-product and by-counterparty totals, aging buckets, compare, empty book, odd reply shapes. 48 tests, all pass. No WRONG.
+Run with `tests/tools/dealer/test_dealer_indents.py` (fake backend with 12 made-up indents, 5 raised by the dealer and 7 raised to it, truth worked out in plain code from the rows): counts by direction, waiting_on_me (4: 201, 202, 203 raised to me and 102 raised by me), the oldest one (21 days), by-product and by-counterparty totals, aging buckets, compare, empty book, odd reply shapes. 48 tests, all pass. No WRONG.
 
 ## 8. Backend fixes found
 
@@ -122,7 +122,7 @@ Run with `tests/test_dealer_indents.py` (fake backend with 12 made-up indents, 5
 
 - [x] Tools changed: 7 existing, 2 new (get_my_indent_totals, list_my_indent_audit_logs). 9 tools in all.
 - [x] Computed fields in the output; removed fields listed above.
-- [x] Tests written and passing (`tests/test_dealer_indents.py`); core and new_reads tests run, no shared test broken by this module.
+- [x] Tests written and passing (`tests/tools/dealer/test_dealer_indents.py`); core and new_reads tests run, no shared test broken by this module.
 - [x] `tools-md-rows.md` written in this folder (the lead merges it into `tools/dealer/TOOLS.md`).
 - [ ] Live check: not part of the flow.
 - [ ] `tools/dealer/TOOLS.md` itself not edited (lead).

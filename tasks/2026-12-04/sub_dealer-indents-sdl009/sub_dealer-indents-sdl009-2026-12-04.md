@@ -120,5 +120,5 @@ None is flagged High; SD-D4 is the one to fix first.
 - [x] Direction checked on every row; own id from login.
 - [x] Phones and emails masked in remarks and audit text; no contacts in notes.
 - [x] 25 rows by default for list tools.
-- [x] Tests: `ai-layer/tests/test_sub_dealer_indents.py` (23 pass).
+- [x] Tests: `ai-layer/tests/tools/sub_dealer/test_sub_dealer_indents.py` (23 pass).
 - [x] Offline question check: every question in section 8 is answerable by the mapped tool(s) against the fixture backend; Gap rows need a backend or other module.

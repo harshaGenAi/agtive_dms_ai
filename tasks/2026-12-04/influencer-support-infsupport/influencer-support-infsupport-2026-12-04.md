@@ -1,6 +1,6 @@
 # Influencer support (no menu code: `infsupport`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`), so the folder uses `inf` + module name. Backend-fix id prefix: **IN-S**. Helpers reused, not copied: `tools/partner/support_metrics.py` (figures, masking, totals), `tools/partner/support.py` (`_lookups`, `_resolve`), `tools/fpo/fpo_support_metrics.py` (field lists for a caller's own tickets, scan note, day filter) and `tools/farmer/farmer_account_totals.py` (`scan_list`). Tests: `ai-layer/tests/test_influencer_support.py` (+ `influencer_support_fixture.py`, which adapts the FPO fixture). Tools: `ai-layer/tools/influencer/support.py`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`), so the folder uses `inf` + module name. Backend-fix id prefix: **IN-S**. Helpers reused, not copied: `tools/partner/support/metrics.py` (figures, masking, totals), `tools/partner/support/tools.py` (`_lookups`, `_resolve`), `tools/fpo/content_support/metrics.py` (field lists for a caller's own tickets, scan note, day filter) and `tools/farmer/account/totals.py` (`scan_list`). Tests: `ai-layer/tests/tools/influencer/test_influencer_support.py` (+ `influencer_support_fixture.py`, which adapts the FPO fixture). Tools: `ai-layer/tools/influencer/support/tools.py`.
 
 ## 1. Goal and scope
 
@@ -124,6 +124,6 @@ Answer what an influencer asks about their own support tickets: how many are ope
 - [x] All 4 tools reworked; 2 new tools (totals, support contact).
 - [x] No raised-by, org id, assigned org id, assigned user object, attachment link or FreeScout id in any answer; ticket text masked (asserted in the tests, including contacts hidden in the text and a person's name).
 - [x] Totals read every page (130 tickets) and say when the page cap is hit.
-- [x] Offline check on a fake backend with plain-code expected values: `tests/test_influencer_support.py`, 8 tests passed.
+- [x] Offline check on a fake backend with plain-code expected values: `tests/tools/influencer/test_influencer_support.py`, 8 tests passed.
 - [x] Odd shapes and backend errors do not raise.
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

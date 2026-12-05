@@ -77,5 +77,5 @@ Totals over every notification: total, unread, read, unread_pct, by_source (tota
 - [x] Odd shapes tested.
 - [x] Own id from login; the model's org_id is ignored; contacts masked.
 - [x] 25 rows default for the list tool.
-- [x] Tests: `ai-layer/tests/test_sub_dealer_dashboard.py` (15 pass).
+- [x] Tests: `ai-layer/tests/tools/sub_dealer/test_sub_dealer_dashboard.py` (15 pass).
 - [x] Offline question check against the fixture payloads: all non-Gap questions answered.

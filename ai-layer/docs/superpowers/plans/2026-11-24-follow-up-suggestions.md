@@ -30,31 +30,31 @@
 ### Task 1: Follow-up splitting helpers
 
 **Files:**
-- Create: `app/followups.py`
-- Test: `tests/test_followups.py`
+- Create: `app/chat/followups.py`
+- Test: `tests/app/test_followups.py`
 
 **Interfaces:**
 - Produces: `split_followups(text: str) -> tuple[str, list[str]]` (clean answer, questions); `class FollowupFilter` with `feed(chunk: str) -> str` (text safe to show) and `flush() -> str`.
 
-- [ ] **Step 1: Write failing tests** in `tests/test_followups.py`: `split_followups("Hi\n<followups>\n- A?\n- B?\n- A?\n- C?\n- D?\n</followups>")` returns `("Hi", ["A?","B?","C?"])`; no block returns `(text, [])`; unclosed block `"Hi<followups>\n- A?"` returns `("Hi", ["A?"])` is NOT required, it returns `("Hi", [])`; lone `"stock < 10"` unchanged. Filter: feeding `"Hi <foll"`, `"owups>\n- A?\n</followups>"` then `flush()` yields concatenated output `"Hi"` (trailing whitespace trimmed at flush); feeding `"stock <"`, `" 10"` then flush yields `"stock < 10"`.
-- [ ] **Step 2: Run** `.venv\Scripts\python -m pytest tests/test_followups.py -v`; expect FAIL (module missing).
-- [ ] **Step 3: Implement** both in `app/followups.py`. Filter holds back from the last `<` only while the held text is a prefix of `<followups>`; once the full open tag appears it swallows everything after.
+- [ ] **Step 1: Write failing tests** in `tests/app/test_followups.py`: `split_followups("Hi\n<followups>\n- A?\n- B?\n- A?\n- C?\n- D?\n</followups>")` returns `("Hi", ["A?","B?","C?"])`; no block returns `(text, [])`; unclosed block `"Hi<followups>\n- A?"` returns `("Hi", ["A?"])` is NOT required, it returns `("Hi", [])`; lone `"stock < 10"` unchanged. Filter: feeding `"Hi <foll"`, `"owups>\n- A?\n</followups>"` then `flush()` yields concatenated output `"Hi"` (trailing whitespace trimmed at flush); feeding `"stock <"`, `" 10"` then flush yields `"stock < 10"`.
+- [ ] **Step 2: Run** `.venv\Scripts\python -m pytest tests/app/test_followups.py -v`; expect FAIL (module missing).
+- [ ] **Step 3: Implement** both in `app/chat/followups.py`. Filter holds back from the last `<` only while the held text is a prefix of `<followups>`; once the full open tag appears it swallows everything after.
 - [ ] **Step 4: Run** the same command; expect PASS.
 - [ ] **Step 5: Commit** `feat: follow-up block splitting helpers`.
 
 ### Task 2: Engine, prompt and endpoints
 
 **Files:**
-- Modify: `app/chat.py` (SYSTEM_PROMPT last bullet; `_events`), `app/main.py` (`chat_stream`)
-- Test: `tests/test_chat.py`
+- Modify: `app/chat/engine.py` (SYSTEM_PROMPT last bullet; `_events`), `app/main.py` (`chat_stream`)
+- Test: `tests/app/test_chat.py`
 
 **Interfaces:**
 - Consumes: `split_followups`, `FollowupFilter` from Task 1.
 - Produces: `done` result gains `followups: list[str]`; SSE event `followups` with `{"questions": [...]}` sent right after `done`; `/chat` result includes `followups`.
 
-- [ ] **Step 1: Write failing tests** in `tests/test_chat.py` using `FakeChat` and `run(...)`: reply `AIMessage("42 orders.\n<followups>\n- Show pending?\n- Top items?\n</followups>")` gives `res["answer"] == "42 orders."` and `res["followups"] == ["Show pending?","Top items?"]`; a plain reply gives `followups == []`; a stream test collects `token` texts and asserts none contains `"<"` or `"followups"` and joined tokens equal the answer; an unclosed block gives clean answer and `[]`; a block-only reply gives `EMPTY_ANSWER`.
-- [ ] **Step 2: Run** `pytest tests/test_chat.py -v`; expect new tests FAIL.
-- [ ] **Step 3: Implement.** In `app/chat.py` replace the "If the question is vague..." bullet with the follow-up instruction (spec "Design → Backend"). In `_events`, create a `FollowupFilter` per model turn, yield `token` only for `feed()` output, and on the final turn build the result from `split_followups(answer_text(ai))` (answer = clean text or `EMPTY_ANSWER`). In `main.py`, after yielding `done`, yield `sse("followups", {"questions": ev["result"]["followups"]})`; remember only the clean answer.
+- [ ] **Step 1: Write failing tests** in `tests/app/test_chat.py` using `FakeChat` and `run(...)`: reply `AIMessage("42 orders.\n<followups>\n- Show pending?\n- Top items?\n</followups>")` gives `res["answer"] == "42 orders."` and `res["followups"] == ["Show pending?","Top items?"]`; a plain reply gives `followups == []`; a stream test collects `token` texts and asserts none contains `"<"` or `"followups"` and joined tokens equal the answer; an unclosed block gives clean answer and `[]`; a block-only reply gives `EMPTY_ANSWER`.
+- [ ] **Step 2: Run** `pytest tests/app/test_chat.py -v`; expect new tests FAIL.
+- [ ] **Step 3: Implement.** In `app/chat/engine.py` replace the "If the question is vague..." bullet with the follow-up instruction (spec "Design → Backend"). In `_events`, create a `FollowupFilter` per model turn, yield `token` only for `feed()` output, and on the final turn build the result from `split_followups(answer_text(ai))` (answer = clean text or `EMPTY_ANSWER`). In `main.py`, after yielding `done`, yield `sse("followups", {"questions": ev["result"]["followups"]})`; remember only the clean answer.
 - [ ] **Step 4: Run** `pytest tests -v` (excluding the two known-uncollectable files); expect PASS.
 - [ ] **Step 5: Commit** `feat: model-written follow-up suggestions over SSE`.
 

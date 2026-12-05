@@ -1,6 +1,6 @@
 # Partner purchase returns (PRT008): module file (2026-12-01)
 
-Menu module PRT008 "Purchase Return". Backend: `returns_service` (`router.py`, `audit_log_router.py`, mounted at `/api/v1/returns`); the credit note a return can have lives in `credit_note_service` (PRT004). Tools: `ai-layer/tools/partner/returns.py`; helpers `return_metrics.py`, `return_totals.py`; tests `ai-layer/tests/test_partner_returns.py` and `test_partner_return_questions.py`, with the fixture `partner_returns_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
+Menu module PRT008 "Purchase Return". Backend: `returns_service` (`router.py`, `audit_log_router.py`, mounted at `/api/v1/returns`); the credit note a return can have lives in `credit_note_service` (PRT004). Tools: `ai-layer/tools/partner/returns/tools.py`; helpers `return_metrics.py`, `return_totals.py`; tests `ai-layer/tests/tools/partner/test_partner_returns.py` and `test_partner_return_questions.py`, with the fixture `partner_returns_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
 
 ## 1. Goal and scope
 
@@ -226,7 +226,7 @@ Worked-out fields on a return: `is_open`, `is_waiting_for_decision`, `days_since
 
 ## 7. Questions
 
-56 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_return_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A counts and status 9, B finding returns 12, C one return 8, D money and totals 9, E dealers, products, orders 10, F audit 5, G not answerable 3. Not covered: writes, file exports, and guard rails (another partner's return, an unknown id), which are checked in the tool tests.
+56 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_return_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A counts and status 9, B finding returns 12, C one return 8, D money and totals 9, E dealers, products, orders 10, F audit 5, G not answerable 3. Not covered: writes, file exports, and guard rails (another partner's return, an unknown id), which are checked in the tool tests.
 
 **Result: 56 questions. 52 valid, 1 partial, 3 gap, 0 wrong.**
 

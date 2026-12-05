@@ -1,6 +1,6 @@
 # Retailer support (RET009): 2026-12-04
 
-Method: `tasks/MODULE_WORKFLOW.md`. Same routes as dealer support (`tasks/2026-12-01/dealer-support-dlr014/`) and partner support (PRT015). Helpers: partner `support_metrics.py`, `support.py` (`_lookups`, `_resolve`, `_matches`), `order_scan.py`; new `tools/retailer/retailer_support_metrics.py` (direction, safe_scan).
+Method: `tasks/MODULE_WORKFLOW.md`. Same routes as dealer support (`tasks/2026-12-01/dealer-support-dlr014/`) and partner support (PRT015). Helpers: partner `support_metrics.py`, `support.py` (`_lookups`, `_resolve`, `_matches`), `order_scan.py`; new `tools/retailer/support/metrics.py` (direction, safe_scan).
 
 ## 1. Goal and scope
 Every question a retailer asks about the tickets it raised to its supplier AND the tickets farmers/influencers raised to it. Writes are out.
@@ -61,5 +61,5 @@ Five pass-through tools: dashboard, lookups, list (three raw ids), detail, conta
 | RS5 | Low | Open | Shared `partner/order_scan.scan_orders` raises on a reply with no rows; wrapped by `retailer_support_metrics.safe_scan`. |
 
 ## 10. Checklist and result
-- 5 reworked + 1 new tool. Tests `tests/test_retailer_support.py` (8 pass): direction, name to id, wrong name, direction filter with full read, age, raiser, totals by direction, empty reply, dashboard, masked text.
+- 5 reworked + 1 new tool. Tests `tests/tools/retailer/test_retailer_support.py` (8 pass): direction, name to id, wrong name, direction filter with full read, age, raiser, totals by direction, empty reply, dashboard, masked text.
 - Privacy: no phone/email/PAN in rows; free text only in detail, masked.

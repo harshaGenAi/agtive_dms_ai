@@ -29,9 +29,9 @@ from langchain_core.tools import StructuredTool
 from langchain_core.tools import tool as lc_tool
 from pydantic import Field
 
-from app.config import settings
-from app.session import UserContext
-from app.trimmer import _rows_of, trim
+from app.core.config import settings
+from app.session.context import UserContext
+from app.core.trimmer import _rows_of, trim
 
 logger = logging.getLogger(__name__)
 
@@ -393,7 +393,7 @@ def _error_detail(resp: httpx.Response) -> str | None:
     for key in ("message", "detail"):
         value = body.get(key)
         if isinstance(value, str) and value.strip():
-            from app.bulk import scrub  # local import: app.bulk imports this module
+            from app.files.bulk import scrub  # local import: app.bulk imports this module
             return scrub(value.strip())[:_DETAIL_MAX]
     return None
 

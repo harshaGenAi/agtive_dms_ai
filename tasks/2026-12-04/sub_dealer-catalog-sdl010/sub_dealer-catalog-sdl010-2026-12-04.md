@@ -70,5 +70,5 @@ None is High.
 - [x] Odd shapes tested.
 - [x] Own id from login; no contacts.
 - [x] 25 rows default.
-- [x] Tests: `ai-layer/tests/test_sub_dealer_catalog.py` (9 pass).
+- [x] Tests: `ai-layer/tests/tools/sub_dealer/test_sub_dealer_catalog.py` (9 pass).
 - [x] Offline question check against the fixture backend: all non-Gap questions answered.

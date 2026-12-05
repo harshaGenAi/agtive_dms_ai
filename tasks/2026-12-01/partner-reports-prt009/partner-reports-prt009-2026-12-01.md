@@ -1,6 +1,6 @@
 # Partner reports and analytics (PRT009): module file (2026-12-01)
 
-Menu module PRT009 "Reports & Analytics". Backend: `reports_service` (`router.py`, `service.py`, `reward_analytics.py`, `lookup.py`, `schema.py`, `scope.py`, mounted at `/api/v1/reports`). Tools: `ai-layer/tools/partner/reports.py`; helper `report_metrics.py`; tests `ai-layer/tests/test_partner_reports.py` (unit tests and the questions), fixture `partner_reports_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`. Order, invoice, indent and stock analytics live with their own modules.
+Menu module PRT009 "Reports & Analytics". Backend: `reports_service` (`router.py`, `service.py`, `reward_analytics.py`, `lookup.py`, `schema.py`, `scope.py`, mounted at `/api/v1/reports`). Tools: `ai-layer/tools/partner/reports/tools.py`; helper `report_metrics.py`; tests `ai-layer/tests/tools/partner/test_partner_reports.py` (unit tests and the questions), fixture `partner_reports_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`. Order, invoice, indent and stock analytics live with their own modules.
 
 ## 1. Goal and scope
 
@@ -89,7 +89,7 @@ The payloads are nested and built for a screen, so the counts below are by block
 
 ## 6. Questions
 
-27 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_reports.py`, a fake backend, the true answer worked out by plain code). Groups: inventory 1 to 15, rewards 16 to 24, not answerable 25 to 27.
+27 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_reports.py`, a fake backend, the true answer worked out by plain code). Groups: inventory 1 to 15, rewards 16 to 24, not answerable 25 to 27.
 
 **Result: 27 questions. 24 valid, 1 partial, 2 gap, 0 wrong.**
 

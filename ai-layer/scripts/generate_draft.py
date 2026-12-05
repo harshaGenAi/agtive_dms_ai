@@ -21,7 +21,7 @@ import httpx
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.config import settings  # noqa: E402
+from app.core.config import settings  # noqa: E402
 
 RISKY = re.compile(
     r"(debug|download|export|image|/qr|qr-codes|retailer-parent-orders|audit-logs|"

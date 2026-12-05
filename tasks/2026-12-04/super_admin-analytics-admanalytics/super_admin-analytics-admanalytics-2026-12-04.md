@@ -1,6 +1,6 @@
 # Super Admin analytics (no menu code: `admanalytics`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Super Admin (org type PLATFORM, role "Super Admin") has no menu modules, so tools are role-gated with `super_admin_tool()`. Backend-fix id prefix: **AD-A**. Helpers: `ai-layer/tools/super_admin/super_admin_analytics_metrics.py` (field lists and figures; reuses the partner order, invoice, stock and campaign analytics helpers by import). Tests: `ai-layer/tests/test_super_admin_analytics.py` (+ `super_admin_analytics_fixture.py`). Tools: `ai-layer/tools/super_admin/analytics.py`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Super Admin (org type PLATFORM, role "Super Admin") has no menu modules, so tools are role-gated with `super_admin_tool()`. Backend-fix id prefix: **AD-A**. Helpers: `ai-layer/tools/super_admin/analytics/metrics.py` (field lists and figures; reuses the partner order, invoice, stock and campaign analytics helpers by import). Tests: `ai-layer/tests/tools/super_admin/test_super_admin_analytics.py` (+ `super_admin_analytics_fixture.py`). Tools: `ai-layer/tools/super_admin/analytics/tools.py`.
 
 ## 1. Goal and scope
 
@@ -134,5 +134,5 @@ Shared figures come from the partner helpers (`om`, `im`, `sm`, `cm`); each tool
 - [x] Shares, ranks and totals over the partner breakdown; totals tool reads all four breakdowns.
 - [x] No raw error text, billed-to block, internal id or colour in any answer (asserted: owner contacts, GST, street address, database error, host, login name).
 - [x] Top-N lists ask for 10 when no limit is given; the scorecard asks for 25 rows.
-- [x] Offline check on a fake backend with plain-code expected values: `tests/test_super_admin_analytics.py`, 58 tests passed (including every tool against 8 odd reply shapes).
+- [x] Offline check on a fake backend with plain-code expected values: `tests/tools/super_admin/test_super_admin_analytics.py`, 58 tests passed (including every tool against 8 odd reply shapes).
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

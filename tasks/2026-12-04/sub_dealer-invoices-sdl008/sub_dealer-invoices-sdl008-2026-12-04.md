@@ -157,7 +157,7 @@ Reason: "can a credit note be used on invoice X". `GET /orders/invoices/{invoice
 | Record a payment, issue or cancel a note | Skipped | write |
 | Download an invoice | Skipped | file |
 
-Offline question check: `tests/test_sub_dealer_invoices.py` (31 tests) runs the real tools against a fake backend with seven invoices (three received, four issued), five credit notes and four debit notes; every expected figure (outstanding per side, past due days, settled by credit notes, position, compare, page totals, flags) is worked out in plain code from the fixture rows. All pass, no WRONG. Gaps: the received side of the book has no analytics route (SD-I7), so ageing of what I owe comes from the totals tool only.
+Offline question check: `tests/tools/sub_dealer/test_sub_dealer_invoices.py` (31 tests) runs the real tools against a fake backend with seven invoices (three received, four issued), five credit notes and four debit notes; every expected figure (outstanding per side, past due days, settled by credit notes, position, compare, page totals, flags) is worked out in plain code from the fixture rows. All pass, no WRONG. Gaps: the received side of the book has no analytics route (SD-I7), so ageing of what I owe comes from the totals tool only.
 
 ## 8. Backend fixes (recorded, not made)
 
@@ -177,7 +177,7 @@ Offline question check: `tests/test_sub_dealer_invoices.py` (31 tests) runs the 
 
 - [x] Endpoints collected and sorted; direction checked against `invoice_repository._scope_query` for SUB_DEALER.
 - [x] Every tool reworked with its entry above; three new tools (13 tools, was 10).
-- [x] Tests: `tests/test_sub_dealer_invoices.py` (31 passing), plus `tests/test_core.py`, `tests/test_new_reads.py` and `tests/test_sub_dealer_tools.py`.
+- [x] Tests: `tests/tools/sub_dealer/test_sub_dealer_invoices.py` (31 passing), plus `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` and `tests/tools/sub_dealer/test_sub_dealer_tools.py`.
 - [x] `tools-md-rows.md` written (13 rows, real field lists) for the lead to merge into `tools/sub_dealer/TOOLS.md`.
 - [x] Backend fixes written (SD-I1 to SD-I9). Privacy: no phone, GST, address or id reaches the output; free text masked.
 - [ ] Live check: not part of the flow. Nothing committed.

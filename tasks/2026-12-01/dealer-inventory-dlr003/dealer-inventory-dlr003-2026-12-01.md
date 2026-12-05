@@ -1,6 +1,6 @@
 # Dealer Inventory (DLR003, analytics DLR010): module file (2026-12-01)
 
-Method: `tasks/MODULE_WORKFLOW.md`. The dealer's inventory routes are the same routes, with the same field shapes, as the partner's, so this module reuses `tools/partner/stock_metrics.py` and `order_scan.py` for the field lists and arithmetic. **The per-tool field lists (total, kept, removed, added, numbers) are therefore the entries of `tasks/2026-12-01/partner-indent-stock-prt005/partner-indent-stock-prt005-2026-12-01.md`, section 4, for the twin tool**; this file records what is different for a dealer. Tests: `tests/test_dealer_inventory.py` (27), which runs every dealer tool on the partner stock fixture and checks it gives its partner twin's answer, with the path built from the dealer's own id.
+Method: `tasks/MODULE_WORKFLOW.md`. The dealer's inventory routes are the same routes, with the same field shapes, as the partner's, so this module reuses `tools/partner/inventory/metrics.py` and `order_scan.py` for the field lists and arithmetic. **The per-tool field lists (total, kept, removed, added, numbers) are therefore the entries of `tasks/2026-12-01/partner-indent-stock-prt005/partner-indent-stock-prt005-2026-12-01.md`, section 4, for the twin tool**; this file records what is different for a dealer. Tests: `tests/tools/dealer/test_dealer_inventory.py` (27), which runs every dealer tool on the partner stock fixture and checks it gives its partner twin's answer, with the path built from the dealer's own id.
 
 ## 1. Goal and scope
 
@@ -71,7 +71,7 @@ Removed fields, in short (full lists in the partner entries): internal ids (sku_
 
 ## 7. Check of the questions (offline)
 
-`tests/test_dealer_inventory.py`: 19 twin checks (each tool, with and without filters, on the partner stock fixture whose true answers the partner question check already verified), the dealer id in every entity path whatever the model sends, the geography inputs absent, the analytics caution present, odd reply shapes. 27 tests, all pass. No WRONG. Not checked against a real dealer login (Open: DS3).
+`tests/tools/dealer/test_dealer_inventory.py`: 19 twin checks (each tool, with and without filters, on the partner stock fixture whose true answers the partner question check already verified), the dealer id in every entity path whatever the model sends, the geography inputs absent, the analytics caution present, odd reply shapes. 27 tests, all pass. No WRONG. Not checked against a real dealer login (Open: DS3).
 
 ## 8. Backend fixes found
 
@@ -87,11 +87,11 @@ Removed fields, in short (full lists in the partner entries): internal ids (sku_
 ## 9. Notes for the lead
 
 - **`tools/_base.py`**: the partner inventory work used two private raw-read helpers; this module imports only the public `scan_orders` and `package_result` and the partner `read_all`, so nothing in `_base.py` is needed. Open decision 3 of the handoff (a public raw-read helper) still stands.
-- Stock helpers are imported from `tools/partner/stock_metrics.py`; this module changes no partner file.
+- Stock helpers are imported from `tools/partner/inventory/metrics.py`; this module changes no partner file.
 
 ## 10. Checklist
 
 - [x] Tools: 8 existing reworked, 2 new (get_my_stock_totals, get_my_inventory_audit_logs). 10 in all.
-- [x] Tests written and passing (`tests/test_dealer_inventory.py`); core and new_reads tests run, no shared test broken by this module.
+- [x] Tests written and passing (`tests/tools/dealer/test_dealer_inventory.py`); core and new_reads tests run, no shared test broken by this module.
 - [x] `tools-md-rows.md` in this folder (the lead merges it into `tools/dealer/TOOLS.md`).
 - [ ] Live check: not part of the flow.

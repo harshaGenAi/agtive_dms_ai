@@ -98,7 +98,7 @@ Reason: "how many of my products have no farmer price", "what is my average marg
 | Stock of a product in my warehouse | Gap here | belongs to inventory (get_my_stock_totals) |
 | Change a farmer price | Skipped | write |
 
-Offline question check: `tests/test_dealer_catalog.py` (7 tests) runs the real tools against a fake backend with six made-up products; the expected margins, counts and averages are worked out in plain code in the test. All pass, no WRONG.
+Offline question check: `tests/tools/dealer/test_dealer_catalog.py` (7 tests) runs the real tools against a fake backend with six made-up products; the expected margins, counts and averages are worked out in plain code in the test. All pass, no WRONG.
 
 ## 8. Backend fixes (recorded, not made)
 
@@ -115,7 +115,7 @@ Offline question check: `tests/test_dealer_catalog.py` (7 tests) runs the real t
 
 - [x] Endpoints collected and sorted.
 - [x] Every tool reworked with its entry above; one new tool.
-- [x] Tests: `tests/test_dealer_catalog.py` (7 passing), plus `tests/test_core.py` and `tests/test_new_reads.py` pass.
+- [x] Tests: `tests/tools/dealer/test_dealer_catalog.py` (7 passing), plus `tests/tools/test_core.py` and `tests/tools/test_new_reads.py` pass.
 - [x] `tools-md-rows.md` written for the lead to merge into `tools/dealer/TOOLS.md`.
 - [x] Backend fixes written (DC1 to DC6).
 - [ ] Live check: not part of the flow. Nothing committed.

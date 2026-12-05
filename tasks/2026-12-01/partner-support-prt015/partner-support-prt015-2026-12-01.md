@@ -1,6 +1,6 @@
 # Partner support tickets (PRT015): module file (2026-12-01)
 
-Menu module PRT015 "Support Tickets". Backend: `support_service` (`router.py`, `service.py`, `repository.py`, mounted at `/api/v1/support`). Tools: `ai-layer/tools/partner/support.py`; helper `support_metrics.py`; tests `ai-layer/tests/test_partner_support.py` and `test_partner_support_questions.py`, fixture `partner_support_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
+Menu module PRT015 "Support Tickets". Backend: `support_service` (`router.py`, `service.py`, `repository.py`, mounted at `/api/v1/support`). Tools: `ai-layer/tools/partner/support/tools.py`; helper `support_metrics.py`; tests `ai-layer/tests/tools/partner/test_partner_support.py` and `test_partner_support_questions.py`, fixture `partner_support_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
 
 ## 1. Goal and scope
 
@@ -162,7 +162,7 @@ Shared definitions: *open* is any status except Resolved (IS05) and Closed (IS06
 
 ## 7. Questions
 
-69 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_support_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A counts 9, B finding tickets 19, C one ticket 12, D totals 19, E contact and lookups 5, F not answerable 5. Not covered: writes, and guard rails (an unknown ticket id, wrong names), which are in `test_partner_support.py`.
+69 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_support_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A counts 9, B finding tickets 19, C one ticket 12, D totals 19, E contact and lookups 5, F not answerable 5. Not covered: writes, and guard rails (an unknown ticket id, wrong names), which are in `test_partner_support.py`.
 
 **Result: 69 questions. 60 valid, 5 partial, 4 gap, 0 wrong.**
 
@@ -269,8 +269,8 @@ Found by reading `support_service` (`router.py`, `service.py`, `repository.py`).
 
 ## 9. Shared-file needs (not changed by this work)
 
-- `app/trimmer.py`: masks only keys named exactly mobile, email, phone, contact_number. A key such as `raised_by_phone` or an object under `email` is not masked, or (for the public support contact) is masked when it should not be. Masking by key suffix would be safer; until then the tools keep contact details out by their field lists, and `get_support_contact` copies the public number and email to other key names.
-- `app/bulk.py` `scrub()`: misses phone numbers written in groups (`98765 43210`, `98765-43210`). `support_metrics.clean_text` adds its own mask; fixing `scrub` would help every tool that returns text.
+- `app/core/trimmer.py`: masks only keys named exactly mobile, email, phone, contact_number. A key such as `raised_by_phone` or an object under `email` is not masked, or (for the public support contact) is masked when it should not be. Masking by key suffix would be safer; until then the tools keep contact details out by their field lists, and `get_support_contact` copies the public number and email to other key names.
+- `app/files/bulk.py` `scrub()`: misses phone numbers written in groups (`98765 43210`, `98765-43210`). `support_metrics.clean_text` adds its own mask; fixing `scrub` would help every tool that returns text.
 
 ## 10. Checklist
 

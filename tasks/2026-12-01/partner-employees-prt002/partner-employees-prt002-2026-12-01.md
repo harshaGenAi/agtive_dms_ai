@@ -1,6 +1,6 @@
 # Partner employee management (PRT002): module file (2026-12-01)
 
-Menu module PRT002 "Employee Management". Backend: `user_service` (`router.py`, `service.py`, `repository.py`, `partner_employee_service.py`, `audit_log_*`) and the login history in `auth_service`. Tools: `ai-layer/tools/partner/employees.py`; helpers `employee_metrics.py`, `employee_totals.py`; tests `ai-layer/tests/test_partner_employees.py` and `test_partner_employee_questions.py`, fixture `partner_employees_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
+Menu module PRT002 "Employee Management". Backend: `user_service` (`router.py`, `service.py`, `repository.py`, `partner_employee_service.py`, `audit_log_*`) and the login history in `auth_service`. Tools: `ai-layer/tools/partner/employees/tools.py`; helpers `employee_metrics.py`, `employee_totals.py`; tests `ai-layer/tests/tools/partner/test_partner_employees.py` and `test_partner_employee_questions.py`, fixture `partner_employees_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
 
 ## 1. Goal and scope
 
@@ -310,7 +310,7 @@ Worked-out fields on an employee: `role_name`, `team_name`, `manager_name` (the 
 
 ## 8. Questions
 
-55 questions a partner would ask about its staff, each run against the real tool on made-up data in both backend shapes (`ai-layer/tests/test_partner_employee_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A headcount and status, B finding people, C logins, D security and audit, E roles, teams and my profile, F what the tools must never give out.
+55 questions a partner would ask about its staff, each run against the real tool on made-up data in both backend shapes (`ai-layer/tests/tools/partner/test_partner_employee_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A headcount and status, B finding people, C logins, D security and audit, E roles, teams and my profile, F what the tools must never give out.
 
 **Result: 55 questions. 48 valid, 2 partial, 5 gap, 0 wrong.** The gaps are deliberate: a full email or mobile, a password or hash, an ID or bank number, and an IP address are never answered, and the check confirms that nothing private leaks.
 
@@ -407,7 +407,7 @@ Found by reading the routers, services and repositories. None is checked against
 
 ## 10. Shared-file needs (not changed)
 
-- `app/trimmer.py` masks a contact only when the key is exactly `email`, `mobile`, `phone` or `contact_number`, and drops any key containing `password`. Masking any key that ends in `mobile`, `phone` or `email` would protect every module. This module no longer depends on it.
+- `app/core/trimmer.py` masks a contact only when the key is exactly `email`, `mobile`, `phone` or `contact_number`, and drops any key containing `password`. Masking any key that ends in `mobile`, `phone` or `email` would protect every module. This module no longer depends on it.
 - `tools/_base.py` could offer a public way to read without the 100-row cap; this module uses `order_scan.scan_orders`.
 
 ## 11. Checklist

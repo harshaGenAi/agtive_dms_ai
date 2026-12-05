@@ -1,6 +1,6 @@
 # Partner orders: question check (2026-11-30)
 
-Every order-management read question from the questions file (groups A to G and I, 59 questions) was asked of the real tools, running against a made-up partner order book and a fake backend (`ai-layer/tests/partner_orders_fixture.py`). The answer taken from the tool output was compared with the truth, worked out directly from the data. The checks are in `ai-layer/tests/test_partner_order_questions.py`.
+Every order-management read question from the questions file (groups A to G and I, 59 questions) was asked of the real tools, running against a made-up partner order book and a fake backend (`ai-layer/tests/fixtures/partner/orders.py`). The answer taken from the tool output was compared with the truth, worked out directly from the data. The checks are in `ai-layer/tests/tools/partner/test_partner_order_questions.py`.
 
 **Not covered by this check:** the live backend and real data, and the model's own wording of the answer. The invoice questions (group H), writes (J), exports (K) and guard rails (L) are outside it.
 

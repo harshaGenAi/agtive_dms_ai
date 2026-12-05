@@ -1,6 +1,6 @@
 # Dealer orders (DLR006, DLR010 analytics): 2026-12-01
 
-Method: `tasks/MODULE_WORKFLOW.md`. Mirrors the partner orders module (PRT011, `tasks/2026-11-30/`). The dealer tools reuse the partner field lists and arithmetic (`tools/partner/order_metrics.py`, `order_scan.py`, `order_totals.py`) and add `direction` in `tools/dealer/dealer_order_metrics.py`. The kept and removed field lists are the partner's (see `partner-orders-task-2026-11-30.md`); this file records what differs for a dealer.
+Method: `tasks/MODULE_WORKFLOW.md`. Mirrors the partner orders module (PRT011, `tasks/2026-11-30/`). The dealer tools reuse the partner field lists and arithmetic (`tools/partner/orders/metrics.py`, `order_scan.py`, `order_totals.py`) and add `direction` in `tools/dealer/orders/metrics.py`. The kept and removed field lists are the partner's (see `partner-orders-task-2026-11-30.md`); this file records what differs for a dealer.
 
 ## 1. Goal and scope
 
@@ -83,7 +83,7 @@ Field counts and the full removed lists are the partner's (same backend rows). H
 
 ## 10. Checklist and result
 
-- Tools reworked: 5, added 3 (8 in the file). Tests: `tests/test_dealer_orders.py` (6 pass). `tests/test_core.py` and `tests/test_new_reads.py` pass.
-- Shared test broken, not edited: `tests/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` asserts `fields=ORDER_LIST_FIELDS` in `tools/dealer/orders.py`; the dealer now uses `DEALER_ORDER_LIST_FIELDS` (the partner list plus `direction`). The lead should drop `dealer` from that list.
+- Tools reworked: 5, added 3 (8 in the file). Tests: `tests/tools/dealer/test_dealer_orders.py` (6 pass). `tests/tools/test_core.py` and `tests/tools/test_new_reads.py` pass.
+- Shared test broken, not edited: `tests/tools/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` asserts `fields=ORDER_LIST_FIELDS` in `tools/dealer/orders/tools.py`; the dealer now uses `DEALER_ORDER_LIST_FIELDS` (the partner list plus `direction`). The lead should drop `dealer` from that list.
 - Question check on made-up data: covered by the tests above (direction, split totals, compare, history filter). No live check.
 - Open: field-by-field counts against a real dealer's rows were not re-run; the partner counts are used.

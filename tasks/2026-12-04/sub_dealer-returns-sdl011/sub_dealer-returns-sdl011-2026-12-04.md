@@ -1,6 +1,6 @@
 # Sub-dealer returns (SDL011): 2026-12-04
 
-Method: `tasks/MODULE_WORKFLOW.md`. Mirrors dealer returns (`tasks/2026-12-01/dealer-returns-dlr007/`) and retailer returns (`tasks/2026-12-04/retailer-returns-ret008/`). Helpers reused (imported): partner `return_metrics`, `return_totals`, `returns` (`_through`, `_name_the_orders`, DEFAULT_PAGE), `support_metrics.clean_text` (mask), retailer `safe_scan` through `sub_dealer_scan.scan_dicts`. New: `tools/sub_dealer/sub_dealer_returns_metrics.py` (direction, counterparty, awaiting_my_decision, returnable-order figures, free-text masking).
+Method: `tasks/MODULE_WORKFLOW.md`. Mirrors dealer returns (`tasks/2026-12-01/dealer-returns-dlr007/`) and retailer returns (`tasks/2026-12-04/retailer-returns-ret008/`). Helpers reused (imported): partner `return_metrics`, `return_totals`, `returns` (`_through`, `_name_the_orders`, DEFAULT_PAGE), `support_metrics.clean_text` (mask), retailer `safe_scan` through `sub_dealer_scan.scan_dicts`. New: `tools/sub_dealer/returns/metrics.py` (direction, counterparty, awaiting_my_decision, returnable-order figures, free-text masking).
 
 ## 1. Goal and scope
 Every question about returns the sub-dealer raised to its dealer AND returns its retailers raised to it (it approves or rejects those), plus the returnable-orders picker pair. Writes (create, approve, reject, complete, evidence) are out.
@@ -71,6 +71,6 @@ Four pass-through tools: `list_sub_dealer_returns` (10 rows by default, all fiel
 | SD-R6 | Low | Open | Evidence uploads expose storage links in `attachments[].file_path` / `url`; not kept. |
 
 ## 10. Checklist and result
-- 4 tools before, 5 after (1 new). Tests `tests/test_sub_dealer_returns.py` (10 pass), fixture `tests/sub_dealer_returns_fixture.py`: direction and counterparty, 25 default, awaiting my decision, filters over every page, totals apart by direction (raised 1,500, received 1,600, waiting 1,300, oldest 12 days), 120-return read, compare, inclusive end day, privacy (phones, email, PAN, ids, links), odd replies.
+- 4 tools before, 5 after (1 new). Tests `tests/tools/sub_dealer/test_sub_dealer_returns.py` (10 pass), fixture `tests/fixtures/sub_dealer/returns.py`: direction and counterparty, 25 default, awaiting my decision, filters over every page, totals apart by direction (raised 1,500, received 1,600, waiting 1,300, oldest 12 days), 120-return read, compare, inclusive end day, privacy (phones, email, PAN, ids, links), odd replies.
 - Offline question check: all Tool and Compute questions matched the plain-code answers. No WRONG found.
 - Privacy: no phone, email, ids or storage links; remarks masked.

@@ -98,5 +98,5 @@ Distinct products in stock, fewest units first, 25 default, reads past 100. **In
 - [x] Both response shapes handled; odd shapes tested.
 - [x] Own id from login; phones and emails masked in remarks.
 - [x] 25 rows default.
-- [x] Tests: `ai-layer/tests/test_sub_dealer_inventory.py` (18 pass).
+- [x] Tests: `ai-layer/tests/tools/sub_dealer/test_sub_dealer_inventory.py` (18 pass).
 - [x] Offline question check: each Tool/Compute question is answered by its mapped tool against the fixture; Gap rows need other modules or backend work.

@@ -1,7 +1,7 @@
 # Partner · Activity Management (PRT006) — rework, 2026-12-01
 
 Offline only: no live backend, no LLM. Backend untouched; problems are listed in "Backend fixes" (AC ids).
-Code: `ai-layer/tools/partner/activities.py`, helpers `activity_metrics.py`, `activity_totals.py`. Tests: `tests/test_partner_activities.py` (47), `tests/test_partner_activity_questions.py` (60 questions + count check). Fixture: `tests/partner_activities_fixture.py` (made-up data).
+Code: `ai-layer/tools/partner/activities/tools.py`, helpers `activity_metrics.py`, `activity_totals.py`. Tests: `tests/tools/partner/test_partner_activities.py` (47), `tests/tools/partner/test_partner_activity_questions.py` (60 questions + count check). Fixture: `tests/fixtures/partner/activities.py` (made-up data).
 The analytics tool (PRT017) is described in `../partner-activity-dashboard-prt017/partner-activity-dashboard-prt017-2026-12-01.md`.
 
 ## Backend routes (base `/api/v1/activities`, service `activity_service`)
@@ -100,7 +100,7 @@ Each is a test in `test_partner_activity_questions.py`; the true answer is worke
 Analytics items AC12–AC14 are in the PRT017 file.
 
 ## Shared-file needs
-- `app/trimmer.py`: should mask any key ending in mobile/phone/email (today only exact names). The activity tools work around it with their own field lists.
+- `app/core/trimmer.py`: should mask any key ending in mobile/phone/email (today only exact names). The activity tools work around it with their own field lists.
 - Nothing needed in `tools/partner/__init__.py` or `_base.py`. Two new tool names clashed with dealer tools (`get_my_activity_summary`, `list_my_activities`) and were renamed to `get_assigned_activity_summary` and `list_assigned_activities`.
 - TOOLS.md rows are in `tools-md-rows.md` for the lead to merge.
 

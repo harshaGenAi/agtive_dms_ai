@@ -1,6 +1,6 @@
 # Influencer activities and events (no menu code: `infactivities`, backend-fix prefix IN-A)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`). Code: `ai-layer/tools/influencer/activities.py`; helpers `influencer_activities_metrics.py` (field lists, free-text masking, summary scope) and `influencer_activities_totals.py`, built on `tools/dealer/dealer_activity_metrics.py`, `tools/farmer/farmer_learn_metrics.py` and `farmer_learn_scan.py` (imported, not changed). Tests: `ai-layer/tests/test_influencer_activities.py` (10 tests; reuses `dealer_activities_fixture.py`, because the influencer calls the same routes). Twins: `tasks/2026-12-04/fpo-activities-fpoactivities/`, `tasks/2026-12-04/farmer-learn-frmlearn/`, `tasks/2026-12-01/dealer-activities-dlr012/`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`). Code: `ai-layer/tools/influencer/activities/tools.py`; helpers `influencer_activities_metrics.py` (field lists, free-text masking, summary scope) and `influencer_activities_totals.py`, built on `tools/dealer/activities/metrics.py`, `tools/farmer/learn/metrics.py` and `farmer_learn_scan.py` (imported, not changed). Tests: `ai-layer/tests/tools/influencer/test_influencer_activities.py` (10 tests; reuses `dealer_activities_fixture.py`, because the influencer calls the same routes). Twins: `tasks/2026-12-04/fpo-activities-fpoactivities/`, `tasks/2026-12-04/farmer-learn-frmlearn/`, `tasks/2026-12-01/dealer-activities-dlr012/`.
 
 ## 1. Goal and scope
 
@@ -114,4 +114,4 @@ How `org_type == INFLUENCER` is scoped (read, not assumed): `_require_dealer` al
 
 ## 9. Offline question check
 
-`tests/test_influencer_activities.py`: 10 tests; the totals (status counts, attendance percentage, by type, period, 230-row calendar over 3 pages, needs-action list, this-week filters) are compared with plain-code counts. No WRONG found. Gap: attendance restricted to influencer-targeted activities (IN-A1).
+`tests/tools/influencer/test_influencer_activities.py`: 10 tests; the totals (status counts, attendance percentage, by type, period, 230-row calendar over 3 pages, needs-action list, this-week filters) are compared with plain-code counts. No WRONG found. Gap: attendance restricted to influencer-targeted activities (IN-A1).

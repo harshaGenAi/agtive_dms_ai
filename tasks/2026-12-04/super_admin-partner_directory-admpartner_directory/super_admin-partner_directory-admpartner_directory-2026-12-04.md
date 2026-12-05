@@ -1,6 +1,6 @@
 # Super Admin partner directory (no menu code: `admpartner_directory`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Role-gated with `super_admin_tool()` (org type PLATFORM, role "Super Admin"). Backend-fix id prefix: **AD-P**. Helpers: `ai-layer/tools/super_admin/super_admin_partner_directory_metrics.py` (field lists and figures; reuses the partner catalog flags and `summarise_catalog` by import). Tests: `ai-layer/tests/test_super_admin_partner_directory.py` (+ `super_admin_partner_directory_fixture.py`). Tools: `ai-layer/tools/super_admin/partner_directory.py`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Role-gated with `super_admin_tool()` (org type PLATFORM, role "Super Admin"). Backend-fix id prefix: **AD-P**. Helpers: `ai-layer/tools/super_admin/partner_directory/metrics.py` (field lists and figures; reuses the partner catalog flags and `summarise_catalog` by import). Tests: `ai-layer/tests/tools/super_admin/test_super_admin_partner_directory.py` (+ `super_admin_partner_directory_fixture.py`). Tools: `ai-layer/tools/super_admin/partner_directory/tools.py`.
 
 ## 1. Goal and scope
 
@@ -110,5 +110,5 @@ Answer where each partner's own database lives, which are free, failed, inactive
 - [x] No database login, port, secret provider, staff id, farmer address or document link in any answer (asserted).
 - [x] Totals read every page (130 entries, 130 products) and match plain counts; the cap is reported in the note.
 - [x] List tools ask for 25 rows when no limit is given.
-- [x] Offline check: `tests/test_super_admin_partner_directory.py`, 64 tests passed (including every tool against 8 odd reply shapes).
+- [x] Offline check: `tests/tools/super_admin/test_super_admin_partner_directory.py`, 64 tests passed (including every tool against 8 odd reply shapes).
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

@@ -1,6 +1,6 @@
 # Farmer profile (no menu code: `frmprofile`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Farmers have no menu modules (`@farmer_tool(roles=("Farmer",))`), so the folder uses `frm` + module name. Helper: `ai-layer/tools/farmer/farmer_profile_metrics.py`. Tests: `ai-layer/tests/test_farmer_profile.py` (+ `farmer_profile_fixture.py`).
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Farmers have no menu modules (`@farmer_tool(roles=("Farmer",))`), so the folder uses `frm` + module name. Helper: `ai-layer/tools/farmer/profile/metrics.py`. Tests: `ai-layer/tests/tools/farmer/test_farmer_profile.py` (+ `farmer_profile_fixture.py`).
 
 ## 1. Goal and scope
 
@@ -84,6 +84,6 @@ None. Land totals and crop groupings are in the existing land tool, so no extra 
 
 - [x] Both tools reworked, no phone, email, ids, bank, PAN, Aadhaar, GPS or document links in the answer (asserted in the tests).
 - [x] Land totals worked out in acres; leases checked against today (IST).
-- [x] Offline check on a fake backend with plain-code expected values: `tests/test_farmer_profile.py`, 6 tests passed.
+- [x] Offline check on a fake backend with plain-code expected values: `tests/tools/farmer/test_farmer_profile.py`, 6 tests passed.
 - [x] Odd shapes (empty list, text, empty body, wrong types) do not raise.
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

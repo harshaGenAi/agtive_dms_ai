@@ -31,7 +31,7 @@ The dealer's own dashboard and performance questions ("how is my business doing"
 
 ## 6. Tool by tool
 
-Helper: `tools/dealer/dealer_dashboard_metrics.py`. The dealer's `{org_id}` comes from the login.
+Helper: `tools/dealer/dashboard/metrics.py`. The dealer's `{org_id}` comes from the login.
 
 ### `get_my_dashboard`
 - **Endpoint and inputs:** `GET /dealers/{org_id}/dashboard-overview`. Inputs: period (7 to 365, default 30), child_id, state, territory_id, indent_limit (1 to 50, default 5). Not exposed: `indent_skip`.
@@ -94,5 +94,5 @@ None. Sales to the network is a Combine that `get_my_order_totals` (orders modul
 - [x] Both dealer dashboard routes are tools; the sub-dealer requests route belongs to the network module.
 - [x] Computed fields are in the output; every renamed and removed field is listed above.
 - [x] `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them).
-- [x] Tests: `tests/test_dealer_dashboard.py`, 15 pass. Expected values are worked out in plain code from the made-up payloads (previous values 100,000 and 15, trend total 120,000 equal to the KPI, receivables 40,000 past due and 13,000 over 60 days, indent waits 10 and 2 days, product trends up, down, new, stopped and flat). Odd payloads (empty, null, wrong type) do not raise.
+- [x] Tests: `tests/tools/dealer/test_dealer_dashboard.py`, 15 pass. Expected values are worked out in plain code from the made-up payloads (previous values 100,000 and 15, trend total 120,000 equal to the KPI, receivables 40,000 past due and 13,000 over 60 days, indent waits 10 and 2 days, product trends up, down, new, stopped and flat). Odd payloads (empty, null, wrong type) do not raise.
 - [ ] No live check, and nothing checked against a real dealer login. DD1 should be confirmed against real orders before the rename is relied on.

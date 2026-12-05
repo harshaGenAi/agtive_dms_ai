@@ -32,7 +32,7 @@ The same routes serve farmers, FPOs and influencers; this module is the dealer, 
 
 ## 5. Tool by tool
 
-Calendar status (worked out by the backend per row, IST days): UPCOMING, ONGOING, FEEDBACK_PENDING (over, attended, no feedback), COMPLETED (over, attended, feedback given), MISSED (over, never attended). `attended` = FEEDBACK_PENDING + COMPLETED; the attendance percentage is attended of (attended + missed). Helper: `tools/dealer/dealer_activity_metrics.py`.
+Calendar status (worked out by the backend per row, IST days): UPCOMING, ONGOING, FEEDBACK_PENDING (over, attended, no feedback), COMPLETED (over, attended, feedback given), MISSED (over, never attended). `attended` = FEEDBACK_PENDING + COMPLETED; the attendance percentage is attended of (attended + missed). Helper: `tools/dealer/activities/metrics.py`.
 
 ### `get_my_activity_summary`
 - **Endpoint and inputs:** `GET /activities/dealer/my-activities/summary`. No inputs.
@@ -130,6 +130,6 @@ Calendar status (worked out by the backend per row, IST days): UPCOMING, ONGOING
 - [x] Every dealer activity route is a tool or skipped with a reason.
 - [x] Computed fields are in the output; every removed field is listed above.
 - [x] `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them).
-- [x] Tests: `tests/test_dealer_activities.py`, 18 pass. Expected values are worked out in plain code from `tests/dealer_activities_fixture.py` (8 calendar rows, 3 events, "today" 2026-11-30).
+- [x] Tests: `tests/tools/dealer/test_dealer_activities.py`, 18 pass. Expected values are worked out in plain code from `tests/fixtures/dealer/activities.py` (8 calendar rows, 3 events, "today" 2026-11-30).
 - [x] Offline question check: the fake backend answered each Tool and Compute question above and the values matched the plain-code answers (summary shares, needs_action rows, start-date filters, attended hours 18.0, attendance 60.0 percent, by type 33.3 percent for training, by month, the 230-row multi-page read).
 - [ ] No live check (not part of the flow). Not checked against a real dealer login (DA4).

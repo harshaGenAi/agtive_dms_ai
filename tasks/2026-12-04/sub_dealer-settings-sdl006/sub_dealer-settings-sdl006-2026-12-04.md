@@ -84,7 +84,7 @@ In: the two existing tools (reworked) and four new ones. Out (Skipped): all writ
 | Show my phone number, email or the one-time code | Skipped | credentials and contacts are never returned |
 | My organisation profile, GST, bank details | Skipped | no safe route (SD-T1) |
 
-Offline question check: `tests/test_sub_dealer_settings.py` (13 tests) runs the real tools against the partner settings fixture (sessions with ids and IPs, devices with ids) plus payloads with a phone and an email added; counts and flags are worked out in plain code and the output is searched for every id, IP, phone and email. All pass, no WRONG.
+Offline question check: `tests/tools/sub_dealer/test_sub_dealer_settings.py` (13 tests) runs the real tools against the partner settings fixture (sessions with ids and IPs, devices with ids) plus payloads with a phone and an email added; counts and flags are worked out in plain code and the output is searched for every id, IP, phone and email. All pass, no WRONG.
 
 ## 7. Backend fixes (recorded, not made)
 
@@ -99,7 +99,7 @@ Offline question check: `tests/test_sub_dealer_settings.py` (13 tests) runs the 
 
 - [x] Endpoints collected; every route confirmed to read only the caller's own account (user id from the login).
 - [x] Every tool reworked or added with its entry above (6 tools, was 2).
-- [x] Tests: `tests/test_sub_dealer_settings.py` (13 passing), plus `tests/test_core.py`, `tests/test_new_reads.py` and `tests/test_sub_dealer_tools.py`.
+- [x] Tests: `tests/tools/sub_dealer/test_sub_dealer_settings.py` (13 passing), plus `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` and `tests/tools/sub_dealer/test_sub_dealer_tools.py`.
 - [x] `tools-md-rows.md` written (6 rows, real field lists) for the lead to merge into `tools/sub_dealer/TOOLS.md`.
 - [x] Backend fixes written (SD-T1 to SD-T4). Privacy: no phone, email, code, device id, session id or IP reaches the output; tests assert it.
 - [ ] Live check: not part of the flow. Nothing committed.

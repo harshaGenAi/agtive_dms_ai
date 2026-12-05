@@ -1,6 +1,6 @@
 # Super Admin user activity (no menu code: `admuser_activity`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Role-gated with `super_admin_tool()` (org type PLATFORM, role "Super Admin"). Backend-fix id prefix: **AD-U**. Helpers: `ai-layer/tools/super_admin/super_admin_user_activity_metrics.py` (field lists, figures, name masking) and `super_admin_user_activity_totals.py` (reads every page of the live route, whose rows sit one level down). Tests: `ai-layer/tests/test_super_admin_user_activity.py` (+ `super_admin_user_activity_fixture.py`). Tools: `ai-layer/tools/super_admin/user_activity.py`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Role-gated with `super_admin_tool()` (org type PLATFORM, role "Super Admin"). Backend-fix id prefix: **AD-U**. Helpers: `ai-layer/tools/super_admin/user_activity/metrics.py` (field lists, figures, name masking) and `super_admin_user_activity_totals.py` (reads every page of the live route, whose rows sit one level down). Tests: `ai-layer/tests/tools/super_admin/test_super_admin_user_activity.py` (+ `super_admin_user_activity_fixture.py`). Tools: `ai-layer/tools/super_admin/user_activity/tools.py`.
 
 ## 1. Goal and scope
 
@@ -104,5 +104,5 @@ Filters: `window_minutes` (1 to 1440, default 15), `user_type` (dealers, sub_dea
 - [x] No session id, user id, IP address, raw login location, registered address or phone in any answer (asserted).
 - [x] Totals read every page (130 sessions from 110 people in the fixture) and match plain counts; the page cap is reported in the note.
 - [x] List and geography tools ask for 25 rows when no limit is given.
-- [x] Offline check: `tests/test_super_admin_user_activity.py`, 42 tests passed (including every tool against 7 odd reply shapes).
+- [x] Offline check: `tests/tools/super_admin/test_super_admin_user_activity.py`, 42 tests passed (including every tool against 7 odd reply shapes).
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

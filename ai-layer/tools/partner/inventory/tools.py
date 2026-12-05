@@ -1,0 +1,289 @@
+"""Inventory and warehouses: inventory_service/routers.
+
+These use module PRT005 (Indent & Stock). The Inventory module PRT014 and Warehouse module
+PRT023 have no permission rows, so the menu never marks them viewable (doc 20).
+{org_id} paths are filled from the logged-in partner, never from the model.
+Warehouse management tools (detailed list, managers) are in warehouse.py.
+
+Every tool keeps only the fields a question needs and adds worked-out ones (see stock_metrics.py). The fields left out, and
+why, are listed in tasks/2026-12-01/partner-indent-stock-prt005/.
+
+Not exposed:
+- /inventories/entity/{id}/export and /analytics/export: file downloads.
+- /inventories/{partner,dealer}/{id}/turnover: login-only with a caller-supplied partner/dealer id
+  and no ownership check (IDOR); get_inventory_analytics already reports turnover.
+- /inventories/warehouse/{warehouse_id}/products and .../product/{sku_id}/batches(/all): the
+  warehouse id is caller-supplied and the shared-DB path does no ownership check (IDOR).
+- /inventories/my-products: product picker that only feeds the adjustment/transfer forms.
+- POST /transfer, /adjustment, /purchase-stock-in: writes.
+- analytics geography ids (territory_id, zone_id, custom_zone_id, division_id, state_id): the model cannot know them.
+"""
+import json
+from typing import Any
+
+from langchain_core.runnables import RunnableConfig
+
+from tools._base import Choice, DateFrom, DateTo, Limit, Num, Skip, SortDir, Text, _result, call, package_result, partner_tool
+from tools.partner.orders import metrics as om
+from tools.partner.orders.scan import scan_orders
+from tools.partner.inventory.metrics import (ADJUSTMENT_FIELDS, ADJUSTMENT_SCAN_FIELDS, AGING_FIELDS, ALERT_FIELDS, ALERT_SCAN_FIELDS,
+                            INVENTORY_ANALYTICS_FIELDS, INVENTORY_AUDIT_FIELDS, INVENTORY_AUDIT_SCAN_FIELDS, REASON_LABELS,
+                            STOCK_REPORT_FIELDS, STOCK_SCAN_FIELDS, STOCK_STATUSES, TRANSFER_FIELDS, TRANSFER_SCAN_FIELDS,
+                            WAREHOUSE_STOCK_FIELDS, add_adjustment_figures, add_aging_flags, add_alert_page_figures,
+                            add_dashboard_figures, add_inventory_analytics_figures, add_inventory_audit_figures,
+                            add_stock_report_figures, add_transfer_figures, add_warehouse_stock_figures, collapse_alerts, has,
+                            in_range, page, read_all, rows_of, summarise_aging, summarise_alerts, summarise_stock)
+
+# Rows a list tool asks for when the model gives no limit. The backend's own default is 10 (20 for the audit log).
+DEFAULT_PAGE = 25
+
+_REASON_CODES = {label: code for code, label in REASON_LABELS.items()}
+_ADJUSTMENT_SCAN = [f for f in ADJUSTMENT_FIELDS if f not in ("reason_label", "direction", "units", "created_on", "days_ago")]
+_STOCK_SCAN = STOCK_SCAN_FIELDS
+
+
+@partner_tool(module="PRT005")
+async def get_inventory_dashboard(config: RunnableConfig):
+    """Returns the partner's own stock headline figures: total SKUs, in stock, low or out of stock and active warehouses,
+    with in_stock_pct, low_out_of_stock_pct and skus_per_warehouse worked out. It also reads the alerts, so `alerts` splits
+    the low-and-out figure: lines out of stock and lines low on stock (a line is one product in one warehouse), the products
+    and the warehouses affected. Use for broad questions like "how is my stock". For which products are low use
+    get_critical_stock_alerts."""
+    first = await call(config, "/inventories/dashboard", enrich=add_dashboard_figures, record=True)
+    body = json.loads(first[0])
+    if not body.get("ok") or not isinstance(body.get("data"), dict):
+        return first
+    scan, _failed = await scan_orders(config, "/inventories/entity/{org_id}/critical-alerts", {}, fields=ALERT_SCAN_FIELDS)
+    if scan is None:
+        body["note"]["alerts"] = "the alerts could not be read, so the split of low and out of stock is not here"
+        return _result(body)
+    body["data"]["alerts"] = summarise_alerts(scan.rows)
+    body["note"].update(scan.note())
+    return _result(body)
+
+
+@partner_tool(module="PRT005")
+async def get_critical_stock_alerts(
+    config: RunnableConfig,
+    warehouse_id: Text("Only this warehouse") = None,
+    alert_type: Choice("Only this kind of alert", "Out of Stock", "Low Stock") = None,
+    search: Text("Part of a product name") = None,
+    skip: Skip = None,
+    limit: Limit = None,
+):
+    """Lists the products that are out of stock or low on stock, one alert per product per warehouse (the backend sends one
+    row per batch and counts a product once for each batch, so the tool collapses them and the total is the real number of
+    alerts), most urgent first, 25 unless you pass a limit. Each has product, category, warehouse, quantities (on hand,
+    reserved, damaged, expired, available), reorder_level, alert_type, status, shortfall (units to reach the reorder level),
+    batch_count and batch_numbers. The note has page_totals (alerts, out of stock, low stock, products, warehouses, total
+    shortfall) for this page only. Use for "what is running out" or "what should I reorder". For only the counts use
+    get_inventory_dashboard."""
+    scan, failure = await scan_orders(config, "/inventories/entity/{org_id}/critical-alerts", dict(warehouse_id=warehouse_id),
+                                      fields=ALERT_SCAN_FIELDS)
+    if failure:
+        return failure
+    alerts = [a for a in collapse_alerts(scan.rows)
+              if (not alert_type or a.get("alert_type") == alert_type) and has(a, search, "product_name")]
+    return package_result({"data": page(alerts, skip, limit, DEFAULT_PAGE), "total": len(alerts)}, scan.source,
+                          ALERT_FIELDS, add_alert_page_figures, note=scan.note())
+
+
+@partner_tool(module="PRT005")
+async def get_stock_aging(
+    config: RunnableConfig,
+    search: Text("Product name, batch number, warehouse name or city") = None,
+    status: Choice("Batch status", "GOOD", "EXPIRING SOON", "EXPIRED", "OUT OF STOCK") = None,
+    expiring_within_days: Num("Only batches that expire within this many days (not already expired)", ge=0, le=3650) = None,
+    warehouse: Text("Part of a warehouse name") = None,
+    skip: Skip = None,
+    limit: Limit = None,
+):
+    """Lists batch-wise stock ageing for the partner's own entity, earliest expiry first, 25 batches unless you pass a limit
+    (the backend sends every batch at once, so the tool reads them all and the total is exact): product, batch, category,
+    warehouse, available and expired quantity, stock value, expiry date, days to expiry, stock status (GOOD, EXPIRING SOON
+    within 30 days, EXPIRED, OUT OF STOCK), needs_action and value_at_risk. The note has `totals` over every batch that
+    matches: batches and value by status, what expires within 30, 60 and 90 days, and the value at risk by warehouse. Use for
+    "what is near expiry", "which batches expired" or "how much stock value is at risk"."""
+    got, failure = await read_all(config, "/inventories/entity/{org_id}/stock-aging", dict(search=search))
+    if failure:
+        return failure
+    payload, source = got
+    batches = rows_of(payload)
+    for b in batches:
+        add_aging_flags(b)
+    kept = [b for b in batches
+            if (not status or str(b.get("stock_status")) == status) and has(b, warehouse, "warehouse_name")
+            and (expiring_within_days is None
+                 or (b.get("days_to_expiry") is not None and 0 <= float(b["days_to_expiry"]) <= expiring_within_days
+                     and str(b.get("stock_status")) != "EXPIRED"))]
+    return package_result({"data": page(kept, skip, limit, DEFAULT_PAGE), "total": len(kept)}, source, AGING_FIELDS,
+                          note={"totals": summarise_aging(kept)})
+
+
+@partner_tool(module="PRT005")
+async def list_warehouses(config: RunnableConfig):
+    """Lists the partner's own active warehouses: warehouse id, name and whether each holds stock, with the note's totals (how
+    many warehouses, how many hold stock, how many are empty). Use for "which warehouses do I have" or "which warehouse is
+    empty". For address, capacity, manager or inactive warehouses use list_warehouse_details."""
+    return await call(config, "/inventories/warehouses", fields=WAREHOUSE_STOCK_FIELDS, enrich=add_warehouse_stock_figures)
+
+
+@partner_tool(module="PRT005")
+async def get_stock_report(
+    config: RunnableConfig,
+    search: Text("Product name or code") = None,
+    status: Choice("Stock status of the line", *STOCK_STATUSES) = None,
+    warehouse: Text("Part of a warehouse name") = None,
+    sort_by: Choice("Sort column", "product_name", "category", "warehouse_name", "total", "reserved_qty", "damaged_qty",
+                    "expired_qty", "available_qty") = None,
+    sort_dir: SortDir = None,
+    skip: Skip = None,
+    limit: Limit = None,
+):
+    """Returns current stock by warehouse and product for the partner's own entity, one line per product per warehouse,
+    25 lines unless you pass a limit (at most 100, with the total): product, category, brand, warehouse, quantity on hand,
+    reserved, damaged, expired and available, the stock status (Out of Stock, Low Stock up to 25 units, Moderate Stock,
+    Healthy), unit, the available quantity in the sale unit, batch count, the worst batch status, reserved_pct and
+    unavailable_qty. The note has page_totals for this page only. status and warehouse make the tool read every line and
+    filter here, so the total is exact. Use for "how much of product X do I have" or "what is out of stock in warehouse Y".
+    For the total of a product across warehouses, or for stock by warehouse, use get_stock_totals."""
+    if status or warehouse:
+        scan, failure = await scan_orders(config, "/inventories/entity/{org_id}/stock-report", dict(search=search, sort_by=sort_by, sort_dir=sort_dir),
+                                          fields=_STOCK_SCAN)
+        if failure:
+            return failure
+        kept = [r for r in scan.rows if (not status or r.get("inventory_status") == status) and has(r, warehouse, "warehouse_name")]
+        return package_result({"data": page(kept, skip, limit, DEFAULT_PAGE), "total": len(kept)}, scan.source,
+                              STOCK_REPORT_FIELDS, add_stock_report_figures, note=scan.note())
+    return await call(config, "/inventories/entity/{org_id}/stock-report",
+                      dict(search=search, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit or DEFAULT_PAGE),
+                      fields=STOCK_REPORT_FIELDS, enrich=add_stock_report_figures)
+
+
+@partner_tool(module="PRT005")
+async def get_stock_totals(
+    config: RunnableConfig,
+    search: Text("Product name or code: narrows every figure to matching products") = None,
+    warehouse: Text("Part of a warehouse name") = None,
+):
+    """Totals over ALL the partner's stock lines, not one page: lines, products and warehouses; the products out of stock in
+    every warehouse and those out in some; stock lines by status; by warehouse (product lines, out of stock, low stock); by
+    category (products, lines); and by product (top 15 by available quantity and the 15 lowest), each summed across its
+    warehouses. Quantities of different products are never added together (different units). With `search` the matching
+    products also get their per-warehouse lines. Use for "how much of product X do I have in total", "which products are out
+    of stock everywhere", "stock by warehouse" or "how many products do I stock". If the note says scan.complete is false, only
+    the first lines were read."""
+    scan, failure = await scan_orders(config, "/inventories/entity/{org_id}/stock-report", dict(search=search), fields=_STOCK_SCAN)
+    if failure:
+        return failure
+    rows = [r for r in scan.rows if has(r, warehouse, "warehouse_name")]
+    data = {"scope": {k: v for k, v in dict(search=search, warehouse=warehouse).items() if v}, **summarise_stock(rows, search)}
+    return package_result({"data": data}, scan.source, record=True, note=scan.note())
+
+
+@partner_tool(module="PRT005")
+async def get_stock_adjustments(
+    config: RunnableConfig,
+    product: Text("Part of a product name") = None,
+    reason: Choice("Why the stock changed", "Damaged", "Expired", "Manual increase") = None,
+    date_from: DateFrom = None,
+    date_to: DateTo = None,
+    skip: Skip = None,
+    limit: Limit = None,
+):
+    """Lists the history of manual stock adjustments for the partner's own entity, newest first, 25 unless you pass a limit:
+    product, warehouse, batch, the change (adjustment, with direction and units), the reason (Damaged, Expired or Manual
+    increase), who did it, remarks and the date. The note has page_totals (count, units added and removed, by reason and
+    person) for this page only. product, reason and the dates make the tool read every adjustment and filter here, so the
+    total is exact (the backend has no such filters). Use for "what stock corrections were made" or "how much was written off
+    as damaged". For moves between warehouses use get_stock_transfers."""
+    if product or reason or date_from or date_to:
+        scan, failure = await scan_orders(config, "/inventories/entity/{org_id}/stock-adjustments", {}, fields=ADJUSTMENT_SCAN_FIELDS)
+        if failure:
+            return failure
+        code = _REASON_CODES.get(reason or "")
+        kept = [r for r in scan.rows if has(r, product, "product_name") and (not code or r.get("reason") == code) and in_range(r, date_from, date_to)]
+        return package_result({"data": page(kept, skip, limit, DEFAULT_PAGE), "total": len(kept)}, scan.source, ADJUSTMENT_FIELDS,
+                              add_adjustment_figures, note=scan.note())
+    return await call(config, "/inventories/entity/{org_id}/stock-adjustments", dict(skip=skip, limit=limit or DEFAULT_PAGE),
+                      fields=ADJUSTMENT_FIELDS, enrich=add_adjustment_figures)
+
+
+@partner_tool(module="PRT005")
+async def get_stock_transfers(
+    config: RunnableConfig,
+    product: Text("Part of a product name") = None,
+    warehouse: Text("Part of the name of the warehouse it left or reached") = None,
+    date_from: DateFrom = None,
+    date_to: DateTo = None,
+    skip: Skip = None,
+    limit: Limit = None,
+):
+    """Lists the history of stock transfers between the partner's own warehouses, newest first, 25 unless you pass a limit:
+    product, from and to warehouse, quantity, batch, who did it, the source warehouse's stock before and after, the route and
+    the date. The note has page_totals (count, by route, units by product, by person) for this page only. product, warehouse
+    and the dates make the tool read every transfer and filter here, so the total is exact (the backend has no such filters).
+    Use for "what stock was moved between warehouses" or "what did warehouse X send out". For manual corrections use
+    get_stock_adjustments."""
+    if product or warehouse or date_from or date_to:
+        scan, failure = await scan_orders(config, "/inventories/entity/{org_id}/stock-transfers", {}, fields=TRANSFER_SCAN_FIELDS)
+        if failure:
+            return failure
+        kept = [r for r in scan.rows if has(r, product, "product_name") and in_range(r, date_from, date_to)
+                and (not warehouse or has(r, warehouse, "from_warehouse") or has(r, warehouse, "to_warehouse"))]
+        return package_result({"data": page(kept, skip, limit, DEFAULT_PAGE), "total": len(kept)}, scan.source, TRANSFER_FIELDS,
+                              add_transfer_figures, note=scan.note())
+    return await call(config, "/inventories/entity/{org_id}/stock-transfers", dict(skip=skip, limit=limit or DEFAULT_PAGE),
+                      fields=TRANSFER_FIELDS, enrich=add_transfer_figures)
+
+
+@partner_tool(module="PRT009")
+async def get_inventory_analytics(
+    config: RunnableConfig,
+    date_from: DateFrom = None,
+    date_to: DateTo = None,
+    category_id: Text("Only this product category id") = None,
+    fast_moving_limit: Num("How many fast movers to list, 1 to 50 (default 5)", ge=1, le=50) = None,
+    slow_moving_limit: Num("How many slow movers to list, 1 to 50 (default 5)", ge=1, le=50) = None,
+    territory_name: Text("Territory name") = None,
+    zone_name: Text("Zone: North, South, East, West or Central") = None,
+):
+    """Returns inventory analytics, with the dates in `period`: summary (stock value, SKUs, low and out of stock, turnover and
+    turnover in days, each against the period before), fast and slow moving products (ranked), stock availability, stock value
+    by category (with shares and the largest) and stock aging by value. CAUTION: for a partner the figures cover its own
+    warehouses AND those of all its dealers, sub-dealers and retailers, not only the partner's own stock (use get_stock_totals
+    for that). Stock figures are a snapshot of today, or as of date_to; turnover and movers use the dates (the last 30 days
+    with none). Use for "which products move slowly", "what is my network's stock worth" or "what is my stock turnover". For
+    current quantities use get_stock_report."""
+    return await call(config, "/inventories/analytics", dict(
+            date_from=date_from, date_to=date_to, category_id=category_id, fast_moving_limit=fast_moving_limit,
+            slow_moving_limit=slow_moving_limit, territory_name=territory_name, zone_name=zone_name),
+            fields=INVENTORY_ANALYTICS_FIELDS, record=True,
+            enrich=lambda rows: add_inventory_analytics_figures(rows, date_from, date_to))
+
+
+@partner_tool(module="PRT005")
+async def get_inventory_audit_logs(
+    config: RunnableConfig,
+    action_type: Text("Only this action, e.g. TRANSFER, ADJUSTMENT or STOCK_IN") = None,
+    product: Text("Part of a product name") = None,
+    date_from: DateFrom = None,
+    date_to: DateTo = None,
+    skip: Skip = None,
+    limit: Limit = None,
+):
+    """Lists the audit trail of inventory actions (stock transfers, adjustments, stock-in) for the partner's own entity, newest
+    first, 25 unless you pass a limit: action, product, from and to warehouse, quantity, batch, remark, who did it (a name) and
+    the date, with created_on and days_ago. The note has page_totals (entries, by action and person) for this page only.
+    product and the dates make the tool read every entry and filter here, so the total is exact (the backend has no such
+    filters). Use for "who adjusted stock" or "what stock movements happened this week". For plain stock levels use
+    get_stock_report."""
+    if product or date_from or date_to:
+        scan, failure = await scan_orders(config, "/inventories/audit-logs", dict(action_type=action_type), fields=INVENTORY_AUDIT_SCAN_FIELDS)
+        if failure:
+            return failure
+        kept = [r for r in scan.rows if has(r, product, "product_name") and in_range(r, date_from, date_to)]
+        return package_result({"data": page(kept, skip, limit, DEFAULT_PAGE), "total": len(kept)}, scan.source, INVENTORY_AUDIT_FIELDS,
+                              add_inventory_audit_figures, note=scan.note())
+    return await call(config, "/inventories/audit-logs", dict(action_type=action_type, skip=skip, limit=limit or DEFAULT_PAGE),
+                      fields=INVENTORY_AUDIT_FIELDS, enrich=add_inventory_audit_figures)

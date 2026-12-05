@@ -1,6 +1,6 @@
 # Partner geography and territory (PRT013): module file (2026-12-01)
 
-Menu module PRT013 "Geography and Territory". Backend: `admin_service` (`/admin/territory`, `/admin/custom-zone`, `/admin/division`, `/admin/state`, `/admin/district`). Tools: `ai-layer/tools/partner/territory.py`, `geography.py`, helpers `geography_metrics.py`. Tests: `tests/test_partner_geography.py` (22), `tests/test_partner_geography_questions.py` (56 questions, 58 tests), fixture `tests/partner_geography_fixture.py`. Offline only, no live check.
+Menu module PRT013 "Geography and Territory". Backend: `admin_service` (`/admin/territory`, `/admin/custom-zone`, `/admin/division`, `/admin/state`, `/admin/district`). Tools: `ai-layer/tools/partner/territory/tools.py`, `geography.py`, helpers `geography_metrics.py`. Tests: `tests/tools/partner/test_partner_geography.py` (22), `tests/tools/partner/test_partner_geography_questions.py` (56 questions, 58 tests), fixture `tests/fixtures/partner/geography.py`. Offline only, no live check.
 
 ## 1. Goal and scope
 
@@ -96,9 +96,9 @@ Reads every page (100 per page, cap 2,000 rows; the note says when hit). Inputs 
 
 ## 6. Questions and results
 
-56 questions in `tests/test_partner_geography_questions.py`, checked offline against the fake backend with the true answer worked out in plain Python (a WRONG is a bug and fails the test). Groups: A counts and coverage (16), B finding territories (14), C performance (7), D zones, divisions, states, districts (16), E other (3).
+56 questions in `tests/tools/partner/test_partner_geography_questions.py`, checked offline against the fake backend with the true answer worked out in plain Python (a WRONG is a bug and fails the test). Groups: A counts and coverage (16), B finding territories (14), C performance (7), D zones, divisions, states, districts (16), E other (3).
 
-**Result: 53 VALID, 0 PARTIAL, 3 GAP, 0 WRONG.** Gaps: C7 sales for a past quarter (the backend ranks the current period only), E2 pincodes inside a territory (route unscoped), E3 creating a territory (write). Run with `python -m pytest -q tests/test_partner_geography_questions.py`. One check found a real gap on its way (zone totals had no village count); it was added.
+**Result: 53 VALID, 0 PARTIAL, 3 GAP, 0 WRONG.** Gaps: C7 sales for a past quarter (the backend ranks the current period only), E2 pincodes inside a territory (route unscoped), E3 creating a territory (write). Run with `python -m pytest -q tests/tools/partner/test_partner_geography_questions.py`. One check found a real gap on its way (zone totals had no village count); it was added.
 
 ## 7. Backend problems and fixes for later
 
@@ -114,4 +114,4 @@ Reads every page (100 per page, cap 2,000 rows; the note says when hit). Inputs 
 
 ## 8. Shared-file needs
 
-None for this module. (`app/trimmer.py` and `tools/partner/TOOLS.md` are noted in the settings file and the rows file.)
+None for this module. (`app/core/trimmer.py` and `tools/partner/TOOLS.md` are noted in the settings file and the rows file.)

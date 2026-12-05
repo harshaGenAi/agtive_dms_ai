@@ -123,7 +123,7 @@ Caller-supplied `influencer_id` is accepted: all routes are gated Super Admin / 
 ## Checklist
 
 - [x] Tool files, helpers, 2 new tools (16 total)
-- [x] Tests `tests/test_super_admin_influencers.py` (47 pass) with `tests/super_admin_influencers_fixture.py`
+- [x] Tests `tests/tools/super_admin/test_super_admin_influencers.py` (47 pass) with `tests/fixtures/super_admin/influencers.py`
 - [x] Rows file with real field lists
 - [x] Every removed field listed; backend fixes logged
 - [x] `import tools` ok

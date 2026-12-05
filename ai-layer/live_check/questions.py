@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Callable
 
-from . import truth as T
-from .checks import Fact
-from .context import Context
+from live_check import truth as T
+from live_check.checks import Fact
+from live_check.context import Context
 
 STATUS_WORDS = {
     "Sales Order Created": ("sales order created", "request submitted", "awaiting approval", "pending approval", "new"),

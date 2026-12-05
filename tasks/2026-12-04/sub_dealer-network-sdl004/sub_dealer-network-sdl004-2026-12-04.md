@@ -75,7 +75,7 @@ Reason: "how many retailers are pending", "which territory has most retailers", 
 | Show a retailer's phone, GST or bank details | Skipped | contacts and tax ids are never returned; the detail route has no ownership check |
 | Approve or reject a retailer | Skipped | write |
 
-Offline question check: `tests/test_sub_dealer_network.py` (8 tests) runs the real tools against a fake backend with six retailers (one with a contact given as an object); expected figures (days pending, counts by status and territory, new in 30 and 90 days, shares, 250 rows over three pages) are worked out in plain code. All pass, no WRONG.
+Offline question check: `tests/tools/sub_dealer/test_sub_dealer_network.py` (8 tests) runs the real tools against a fake backend with six retailers (one with a contact given as an object); expected figures (days pending, counts by status and territory, new in 30 and 90 days, shares, 250 rows over three pages) are worked out in plain code. All pass, no WRONG.
 
 ## 8. Backend fixes (recorded, not made)
 
@@ -91,7 +91,7 @@ Offline question check: `tests/test_sub_dealer_network.py` (8 tests) runs the re
 
 - [x] Endpoints collected and sorted; the sub-dealer branch of `get_dealer_network_summary` read (retailers are direct children).
 - [x] Every tool reworked with its entry above; one new tool (3 tools, was 2).
-- [x] Tests: `tests/test_sub_dealer_network.py` (8 passing), plus `tests/test_core.py`, `tests/test_new_reads.py` and `tests/test_sub_dealer_tools.py`.
+- [x] Tests: `tests/tools/sub_dealer/test_sub_dealer_network.py` (8 passing), plus `tests/tools/test_core.py`, `tests/tools/test_new_reads.py` and `tests/tools/sub_dealer/test_sub_dealer_tools.py`.
 - [x] `tools-md-rows.md` written (3 rows, real field lists) for the lead to merge into `tools/sub_dealer/TOOLS.md`.
 - [x] Backend fixes written (SD-N1 to SD-N5). Privacy: no retailer mobile or email reaches the output; tests assert it.
 - [ ] Live check: not part of the flow. Nothing committed.

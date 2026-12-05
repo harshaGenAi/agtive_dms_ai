@@ -1,6 +1,6 @@
 # Partner content (PRT020): module file (2026-12-01)
 
-Menu module PRT020 "Content". Backend: `admin_service` (`routers/content_routers.py`, `routers/faq_routers.py`, services `content_service.py`, `faq_service.py`, mounted at `/api/v1/content`). Tools: `ai-layer/tools/partner/content.py`; helper `content_metrics.py`; tests `ai-layer/tests/test_partner_content.py` and `test_partner_content_questions.py`, fixture `partner_content_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
+Menu module PRT020 "Content". Backend: `admin_service` (`routers/content_routers.py`, `routers/faq_routers.py`, services `content_service.py`, `faq_service.py`, mounted at `/api/v1/content`). Tools: `ai-layer/tools/partner/content/tools.py`; helper `content_metrics.py`; tests `ai-layer/tests/tools/partner/test_partner_content.py` and `test_partner_content_questions.py`, fixture `partner_content_fixture.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
 
 ## 1. Goal and scope
 
@@ -172,7 +172,7 @@ Worked-out fields on a content row: `category_name`, `tag_names`, `crop_names`, 
 
 ## 7. Questions
 
-58 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_content_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A counts and reach 17, B finding content 16, C one item 12, D lookups and FAQs 10, E not answerable 3.
+58 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_content_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A counts and reach 17, B finding content 16, C one item 12, D lookups and FAQs 10, E not answerable 3.
 
 **Result: 58 questions. 47 valid, 7 partial, 4 gap, 0 wrong.**
 

@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
-from . import truth as T
-from .client import Backend
+from live_check import truth as T
+from live_check.client import Backend
 
 MAX_TRACKED = 60
 

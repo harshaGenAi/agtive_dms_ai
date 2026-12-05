@@ -14,8 +14,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from .checks import FAIL, INFO, PARTIAL, PASS, SKIP
-from .report import ORDER
+from live_check.checks import FAIL, INFO, PARTIAL, PASS, SKIP
+from live_check.report import ORDER
 
 FLAKY = "FLAKY"
 

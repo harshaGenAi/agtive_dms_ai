@@ -14,7 +14,7 @@ Reply with one line: CORRECT, PARTLY or WRONG, a dash, and one short reason."""
 async def second_opinion(question: str, facts: list[str], answer: str) -> str:
     """One line from the configured chat model. Never raises: a failure is reported as text."""
     try:
-        from app.llm import create_llm       # the same model the chat service uses
+        from app.core.llm import create_llm       # the same model the chat service uses
         reply = await create_llm().ainvoke(PROMPT.format(question=question, facts="; ".join(facts) or "none", answer=answer[:3000]))
         return " ".join(str(reply.content).split())[:240]
     except Exception as e:                    # noqa: BLE001 - a judge failure must not stop the run

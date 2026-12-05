@@ -2,7 +2,7 @@
 
 Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Twins: `tasks/2026-12-04/farmer-orders-frmorders/`, `retailer-orders-ret002/`, `retailer-indents-ret007/`, `tasks/2026-12-01/dealer-orders-dlr006/`, `dealer-indents-dlr004/`, `partner-indent-stock-prt005/`.
 
-Code: `ai-layer/tools/fpo/orders.py` (16 tools), `fpo_orders_metrics.py` (field lists, flags), `fpo_orders_totals.py` (totals, fulfilment), `fpo_orders_scan.py` (page reading, supplier lookup). Tests: `ai-layer/tests/test_fpo_orders.py` (168 cases), fixture `ai-layer/tests/fpo_orders_fixture.py`.
+Code: `ai-layer/tools/fpo/orders/tools.py` (16 tools), `fpo_orders_metrics.py` (field lists, flags), `fpo_orders_totals.py` (totals, fulfilment), `fpo_orders_scan.py` (page reading, supplier lookup). Tests: `ai-layer/tests/tools/fpo/test_fpo_orders.py` (168 cases), fixture `ai-layer/tests/fixtures/fpo/orders.py`.
 
 ## 1. Goal and scope
 
@@ -248,4 +248,4 @@ Gaps and partials:
 - **Cap:** more than 2,000 orders, invoices or indents makes the totals partial (the note says so); an FPO is unlikely to reach it.
 - `get_my_fpo_order_summary` still reports `ready_for_pickup` and `collected` as 0; they cannot occur for an FPO.
 
-Tests that need the lead: `tests/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` asserts `fields=ORDER_LIST_FIELDS` in `tools/fpo/orders.py` (the FPO now has its own field lists), and `tests/test_fpo_tools.py::test_fpo_tools_exist` caps the FPO tool count at 45 (it is now 48 with the other FPO modules; raise it). Rows for `ai-layer/tools/fpo/TOOLS.md` are in `tools-md-rows.md`.
+Tests that need the lead: `tests/tools/test_order_list_fields.py::test_all_six_order_list_tools_use_a_field_list` asserts `fields=ORDER_LIST_FIELDS` in `tools/fpo/orders/tools.py` (the FPO now has its own field lists), and `tests/tools/fpo/test_fpo_tools.py::test_fpo_tools_exist` caps the FPO tool count at 45 (it is now 48 with the other FPO modules; raise it). Rows for `ai-layer/tools/fpo/TOOLS.md` are in `tools-md-rows.md`.

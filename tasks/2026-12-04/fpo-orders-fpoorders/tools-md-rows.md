@@ -1,6 +1,6 @@
 # Rows for `ai-layer/tools/fpo/TOOLS.md`, Orders section (FPO orders, invoices and indents)
 
-Replace the rows of the 10 existing tools by name (`get_my_fpo_order_summary`, `list_my_fpo_orders`, `list_my_fpo_order_history`, `get_my_fpo_order`, `get_my_fpo_order_tracking`, `list_my_fpo_invoices`, `get_my_fpo_invoice`, `get_my_fpo_indent_summary`, `list_my_fpo_indents`, `get_my_fpo_indent`) and add the 6 new ones (`get_my_fpo_order_totals`, `get_my_fpo_invoice_summary`, `get_my_fpo_invoice_totals`, `get_my_fpo_indent_totals`, `get_my_fpo_indent_fulfilment`, `list_my_fpo_indent_audit_logs`) after the last row of the Orders section. Same column format as the existing rows. The field lists are the real ones from `ai-layer/tools/fpo/fpo_orders_metrics.py`.
+Replace the rows of the 10 existing tools by name (`get_my_fpo_order_summary`, `list_my_fpo_orders`, `list_my_fpo_order_history`, `get_my_fpo_order`, `get_my_fpo_order_tracking`, `list_my_fpo_invoices`, `get_my_fpo_invoice`, `get_my_fpo_indent_summary`, `list_my_fpo_indents`, `get_my_fpo_indent`) and add the 6 new ones (`get_my_fpo_order_totals`, `get_my_fpo_invoice_summary`, `get_my_fpo_invoice_totals`, `get_my_fpo_indent_totals`, `get_my_fpo_indent_fulfilment`, `list_my_fpo_indent_audit_logs`) after the last row of the Orders section. Same column format as the existing rows. The field lists are the real ones from `ai-layer/tools/fpo/orders/metrics.py`.
 
 | Tool | What it does | Inputs | Output | Backend endpoint |
 |---|---|---|---|---|

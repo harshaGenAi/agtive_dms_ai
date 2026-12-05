@@ -1,6 +1,6 @@
 # Influencer campaigns (no menu code: `infcampaigns`, backend-fix prefix IN-C)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`). Code: `ai-layer/tools/influencer/campaigns.py`; helpers `influencer_campaigns_metrics.py` (field lists, per-row figures, link and order totals) built on `tools/partner/campaign_metrics.py` (flags, `read_all`, attribution page totals) and `tools/farmer/farmer_learn_scan.py` (`safe_scan`), imported and not changed. Tests: `ai-layer/tests/test_influencer_campaigns.py`, fixture `ai-layer/tests/influencer_campaigns_fixture.py` (19 tests). Twin: `tasks/2026-12-01/partner-campaigns-prt019/` (the partner side of the same attribution rows).
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`). Code: `ai-layer/tools/influencer/campaigns/tools.py`; helpers `influencer_campaigns_metrics.py` (field lists, per-row figures, link and order totals) built on `tools/partner/campaigns/metrics.py` (flags, `read_all`, attribution page totals) and `tools/farmer/learn/scan.py` (`safe_scan`), imported and not changed. Tests: `ai-layer/tests/tools/influencer/test_influencer_campaigns.py`, fixture `ai-layer/tests/fixtures/influencer/campaigns.py` (19 tests). Twin: `tasks/2026-12-01/partner-campaigns-prt019/` (the partner side of the same attribution rows).
 
 ## 1. Goal and scope
 
@@ -162,4 +162,4 @@ After: 9 tools (2 new).
 
 ## 9. Offline question check
 
-`tests/test_influencer_campaigns.py`: 19 tests against a fake backend with made-up data (5 joined campaigns, 130 new ones, 60 links, 230 attributed orders, 3 pages). Each total is compared with a sum worked out in plain code: joined totals, partner figures, link clicks and shares, commission by status, month, order status, campaign and farmer, pending age, filters sent to the backend, the 20-page cap warning. No WRONG found. Partial: the partner name of a new campaign (gap IN-C3).
+`tests/tools/influencer/test_influencer_campaigns.py`: 19 tests against a fake backend with made-up data (5 joined campaigns, 130 new ones, 60 links, 230 attributed orders, 3 pages). Each total is compared with a sum worked out in plain code: joined totals, partner figures, link clicks and shares, commission by status, month, order status, campaign and farmer, pending age, filters sent to the backend, the 20-page cap warning. No WRONG found. Partial: the partner name of a new campaign (gap IN-C3).

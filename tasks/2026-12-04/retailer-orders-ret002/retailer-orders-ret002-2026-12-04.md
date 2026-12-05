@@ -79,5 +79,5 @@ Four pass-through tools: `get_retailer_order_summary`, `list_retailer_orders` (s
 | RO8 | Low | Open | Shared `scan_orders` raises on a reply with no rows; wrapped by `safe_scan`. |
 
 ## 10. Checklist and result
-- 4 reworked + 3 new tools. Tests `tests/test_retailer_orders.py` (11 pass): both directions, supplier/product filters, purchase totals against plain code, customer list flags, filters, customer totals against plain code (including by buyer, buyer type, product with cancelled left out), compare, summary with both flows, detail and tracking privacy (phone, GST, PIN, email, address, walk-in phone), empty and odd replies.
-- Shared tests: `tests/test_order_list_fields.py` now fails for retailer (it asserts `fields=ORDER_LIST_FIELDS` in `tools/retailer/orders.py`; the tool uses its own field lists). The lead must update that test.
+- 4 reworked + 3 new tools. Tests `tests/tools/retailer/test_retailer_orders.py` (11 pass): both directions, supplier/product filters, purchase totals against plain code, customer list flags, filters, customer totals against plain code (including by buyer, buyer type, product with cancelled left out), compare, summary with both flows, detail and tracking privacy (phone, GST, PIN, email, address, walk-in phone), empty and odd replies.
+- Shared tests: `tests/tools/test_order_list_fields.py` now fails for retailer (it asserts `fields=ORDER_LIST_FIELDS` in `tools/retailer/orders/tools.py`; the tool uses its own field lists). The lead must update that test.

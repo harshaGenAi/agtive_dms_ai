@@ -1,6 +1,6 @@
 # Influencer profile (no menu code: `infprofile`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`), so the folder uses `inf` + module name. Backend-fix id prefix: **IN-P**. Helper: `ai-layer/tools/influencer/influencer_profile_metrics.py`. Tests: `ai-layer/tests/test_influencer_profile.py` (+ `influencer_profile_fixture.py`). Tools: `ai-layer/tools/influencer/profile.py`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Influencers have no menu modules (`@influencer_tool(roles=("Influencer",))`), so the folder uses `inf` + module name. Backend-fix id prefix: **IN-P**. Helper: `ai-layer/tools/influencer/profile/metrics.py`. Tests: `ai-layer/tests/tools/influencer/test_influencer_profile.py` (+ `influencer_profile_fixture.py`). Tools: `ai-layer/tools/influencer/profile/tools.py`.
 
 ## 1. Goal and scope
 
@@ -133,6 +133,6 @@ None. Counts and totals are computed inside the existing tools.
 - [x] All 6 tools reworked; no phone, email, address, GPS, Aadhaar, PAN, bank, UPI, signature or document link in any answer (asserted in the tests with a fixture holding every one).
 - [x] Facts worked out in code (KYC complete, on file, age, member days, steps left, awarded share, points, days to reward).
 - [x] Member list capped and its counts cover every member; history totals cover every record.
-- [x] Offline check on a fake backend with plain-code expected values: `tests/test_influencer_profile.py`, 7 tests passed.
+- [x] Offline check on a fake backend with plain-code expected values: `tests/tools/influencer/test_influencer_profile.py`, 7 tests passed.
 - [x] Odd shapes (empty list, text, empty body, wrong types) and backend errors do not raise.
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

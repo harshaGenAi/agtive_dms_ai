@@ -1,6 +1,6 @@
 # Farmer catalog (no menu code: `frmcatalog`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Farmers have no menu modules (`@farmer_tool(roles=("Farmer",))`). Helper: `ai-layer/tools/farmer/farmer_catalog_metrics.py`. Tests: `ai-layer/tests/test_farmer_catalog.py` (+ `farmer_catalog_fixture.py`). Dealer twin for the field-list idea: `tasks/2026-12-01/dealer-catalog-dlr005/`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. Farmers have no menu modules (`@farmer_tool(roles=("Farmer",))`). Helper: `ai-layer/tools/farmer/catalog/metrics.py`. Tests: `ai-layer/tests/tools/farmer/test_farmer_catalog.py` (+ `farmer_catalog_fixture.py`). Dealer twin for the field-list idea: `tasks/2026-12-01/dealer-catalog-dlr005/`.
 
 ## 1. Goal and scope
 
@@ -138,6 +138,6 @@ Answer what a farmer asks while browsing: which product for which crop, what doe
 
 - [x] All 6 tools reworked and 1 added; no ids, links, phone numbers or emails in the answers (asserted in the tests).
 - [x] Totals over every retailer and every review (paged inside the tool, the cap is reported).
-- [x] Offline check with a fake backend, expected values from plain code: `tests/test_farmer_catalog.py`, 14 tests passed.
+- [x] Offline check with a fake backend, expected values from plain code: `tests/tools/farmer/test_farmer_catalog.py`, 14 tests passed.
 - [x] Odd shapes (empty list, text, wrong types, 500) do not raise.
 - [ ] `TOOLS.md` rows: written to `tools-md-rows.md` for the lead to merge.

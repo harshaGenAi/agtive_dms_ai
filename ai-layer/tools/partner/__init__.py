@@ -3,7 +3,7 @@ from . import (  # noqa: F401  (imported for their side effect: registering the 
     activities,
     audit,
     campaigns,
-    catalog_mgmt,
+    catalog,
     content,
     dashboard,
     employees,

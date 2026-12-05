@@ -1,6 +1,6 @@
 # Partner settings (PRT010): module file (2026-12-01)
 
-Menu module PRT010 "Settings". Backend: `user_service` and `auth_service` (`/settings/*`, `/auth/sessions`, `/legal/*`). Tools: `ai-layer/tools/partner/settings.py`, helpers `settings_metrics.py`. Tests: `tests/test_partner_settings.py` (19), `tests/test_partner_settings_questions.py` (44 questions, 46 tests), fixture `tests/partner_settings_fixture.py`. Offline only, no live check.
+Menu module PRT010 "Settings". Backend: `user_service` and `auth_service` (`/settings/*`, `/auth/sessions`, `/legal/*`). Tools: `ai-layer/tools/partner/settings/tools.py`, helpers `settings_metrics.py`. Tests: `tests/tools/partner/test_partner_settings.py` (19), `tests/tools/partner/test_partner_settings_questions.py` (44 questions, 46 tests), fixture `tests/fixtures/partner/settings.py`. Offline only, no live check.
 
 ## 1. Goal and scope
 
@@ -72,7 +72,7 @@ Reads the five endpoints in parallel and answers "what are my settings" and "is 
 
 ## 6. Questions and results
 
-44 questions in `tests/test_partner_settings_questions.py`: A notifications (12), B language (5), C two-step verification (8), D sessions (9), E legal, stock alerts, overview (10).
+44 questions in `tests/tools/partner/test_partner_settings_questions.py`: A notifications (12), B language (5), C two-step verification (8), D sessions (9), E legal, stock alerts, overview (10).
 
 **Result: 37 VALID, 3 PARTIAL, 4 GAP, 0 WRONG.** Partial: B5 native-script language names (left out on purpose), C8 device ids (never shown), D8 IP addresses (never shown). Gaps: A12 turn off a channel, D9 log out other sessions, E9 change password, E10 organisation profile settings (no such partner route). The email-switch bug was found and fixed while writing the tests (see ST1).
 
@@ -80,7 +80,7 @@ Reads the five endpoints in parallel and answers "what are my settings" and "is 
 
 | Id | Problem | Why it matters | Suggested fix |
 |---|---|---|---|
-| ST1 | **High (shared file, not backend).** `app/trimmer.py` masks only keys named exactly `mobile`, `email`, `phone`, `contact_number` and replaces the value with text, so a boolean `email` switch becomes "True" or blank | Wrong answers about the email notification channel | Do not touch boolean values; also mask keys that end in mobile, phone or email |
+| ST1 | **High (shared file, not backend).** `app/core/trimmer.py` masks only keys named exactly `mobile`, `email`, `phone`, `contact_number` and replaces the value with text, so a boolean `email` switch becomes "True" or blank | Wrong answers about the email notification channel | Do not touch boolean values; also mask keys that end in mobile, phone or email |
 | ST2 | A trusted device id is a session id, and sessions carry IP addresses | Ids and IPs must not reach the model | Return a separate device id; leave out the IP for the portal |
 | ST3 | `GET /settings/inventory-preferences` had no tool | A gap | Done: new tool |
 | ST4 | No partner organisation-settings route exists | The portal has none to read | Add one if it is wanted |
@@ -88,4 +88,4 @@ Reads the five endpoints in parallel and answers "what are my settings" and "is 
 
 ## 8. Shared-file needs
 
-`app/trimmer.py`: see ST1 (not touched; the tool works around it by dropping the raw `channels` map).
+`app/core/trimmer.py`: see ST1 (not touched; the tool works around it by dropping the raw `channels` map).

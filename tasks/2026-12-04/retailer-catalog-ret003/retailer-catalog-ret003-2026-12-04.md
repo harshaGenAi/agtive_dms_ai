@@ -38,7 +38,7 @@ What a retailer carries (the products its supplier mapped to it, at a buying pri
 
 ## 6. Tool by tool
 
-Helpers: `tools/retailer/retailer_catalog_metrics.py` (builds on `dealer/dealer_catalog_metrics.py` and `dealer_catalog_totals.py`) and `retailer_catalog_totals.py` (a safe wrapper of the dealer `read_pages`).
+Helpers: `tools/retailer/catalog/metrics.py` (builds on `dealer/catalog/metrics.py` and `dealer_catalog_totals.py`) and `retailer_catalog_totals.py` (a safe wrapper of the dealer `read_pages`).
 
 ### `list_retailer_catalog_categories`
 - **Endpoint:** `GET /dealers/{org_id}/my-catalog`. No inputs.
@@ -116,5 +116,5 @@ Helpers: `tools/retailer/retailer_catalog_metrics.py` (builds on `dealer/dealer_
 - [x] Every retailer read route of the module is a tool or skipped with a reason; the write (set price) is skipped.
 - [x] Computed fields are in the output; removed fields are listed above. Product ids, mapping ids and image links never reach the model.
 - [x] `TOOLS.md` rows are in `tools-md-rows.md` (the lead merges them).
-- [x] Tests: `tests/test_retailer_catalog.py`, 17 pass. Expected values are worked out in plain code from a six-product catalog and five stocked products (margins, flags, ceiling, totals over every page with a page size of 2, the cap reported, stock value 7,780 at buying and 7,860 at selling price, potential margin 680, low stock, products not in the catalog). Odd replies do not raise.
+- [x] Tests: `tests/tools/retailer/test_retailer_catalog.py`, 17 pass. Expected values are worked out in plain code from a six-product catalog and five stocked products (margins, flags, ceiling, totals over every page with a page size of 2, the cap reported, stock value 7,780 at buying and 7,860 at selling price, potential margin 680, low stock, products not in the catalog). Odd replies do not raise.
 - [ ] No live check; not run against a real retailer login. The stock join assumes `sku_code` is the same on both routes (both are the product's item code in the backend).

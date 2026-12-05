@@ -1,6 +1,6 @@
 # Partner invoice management (PRT004): module file (2026-12-01)
 
-Menu module PRT004 "Invoice Management", with the invoice analytics tool that sits under PRT009. Backend: invoices in `order_service` (`invoice_router.py`), credit notes in `credit_note_service`, debit notes in `debit_note_service`. Tools: `ai-layer/tools/partner/invoices.py`; helpers `invoice_metrics.py`, `invoice_totals.py`; tests `ai-layer/tests/test_partner_invoices.py` and `test_partner_invoice_questions.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
+Menu module PRT004 "Invoice Management", with the invoice analytics tool that sits under PRT009. Backend: invoices in `order_service` (`invoice_router.py`), credit notes in `credit_note_service`, debit notes in `debit_note_service`. Tools: `ai-layer/tools/partner/invoices/tools.py`; helpers `invoice_metrics.py`, `invoice_totals.py`; tests `ai-layer/tests/tools/partner/test_partner_invoices.py` and `test_partner_invoice_questions.py`. The method is in `tasks/MODULE_WORKFLOW.md`.
 
 ## 1. Goal and scope
 
@@ -482,7 +482,7 @@ Worked-out fields used on invoices: `is_unpaid`, `is_past_due`, `days_overdue` (
 
 ## 7. Questions
 
-52 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/test_partner_invoice_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A Counts, B Finding invoices, C One invoice, D Money, E Credit notes, F Debit notes, G Audit. Not covered: writes, file exports, and guard rails (another partner's invoice, an unknown id), which are checked in the tool tests.
+52 questions a partner would ask, each run against the real tool on made-up data (`ai-layer/tests/tools/partner/test_partner_invoice_questions.py`, a fake backend, the true answer worked out by plain code). Groups: A Counts, B Finding invoices, C One invoice, D Money, E Credit notes, F Debit notes, G Audit. Not covered: writes, file exports, and guard rails (another partner's invoice, an unknown id), which are checked in the tool tests.
 
 **Result: 52 questions. 48 valid, 4 partial, 0 gap, 0 wrong.**
 

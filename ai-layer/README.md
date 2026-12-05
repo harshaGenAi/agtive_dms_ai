@@ -2,6 +2,41 @@
 
 A separate FastAPI app that answers partner questions in chat. It answers questions with read-only tools (the DMS backend's GET endpoints as LangChain tools), can upload a spreadsheet the user attached and confirmed, and can propose fixes to that spreadsheet which the user approves. It is outside `dms_backend-main` and changes nothing there.
 
+## Project layout
+
+```
+ai-layer/
+  app/                    the FastAPI service
+    main.py                 routes and start-up (run it: uvicorn app.main:app)
+    core/                   config, LLM client, Langfuse tracing, result trimmer
+    chat/                   chat engine (tool loop), follow-ups, text-call parsing
+    session/                who is asking (context.py) and the conversation history (store.py: memory or Redis)
+    files/                  attachments, sheet parsing, templates, bulk upload, edits, file store
+  tools/                  the read tools the model may call
+    _base.py                decorators and the one function that calls the backend
+    <portal>/               partner, dealer, sub_dealer, retailer, farmer, fpo, influencer, super_admin
+      TOOLS.md                every tool of the portal: endpoint, fields kept, fields added
+      <module>/               one folder per menu module (orders, invoices, ...)
+        tools.py                the tool functions
+        metrics.py              field lists and per-row calculations
+        totals.py               totals over every page (only where the module needs them)
+        scan.py                 reading every page of a list route (only where needed)
+    shared/                 helpers used by more than one portal
+    files/                  template download and confirmed bulk upload tools
+  tests/
+    helpers.py              shared test helpers (default user, run one tool)
+    app/                    service tests
+    tools/<portal>/         tool tests per portal; tools/files/ for the upload tools
+    fixtures/<portal>/      made-up backend replies used by the tool tests
+    live_check/             tests of the live-check harness
+  live_check/             question check against the real LLM (see its README)
+  scripts/                one-off helpers
+  docs/                   references and design notes
+  frontend-multi/         the React web app
+```
+
+Other portals reuse the partner helpers (for example `tools/partner/orders/metrics.py`), so import them instead of copying.
+
 ## Run
 
 ```
@@ -103,9 +138,9 @@ The file store keeps every file in memory and has no global memory cap: each use
 
 ## Adding a tool
 
-1. Pick the module file in `tools/partner/` or `tools/dealer/` (for example `tools/partner/orders.py`), or add a new file and import it in that folder's `__init__.py`.
+1. Pick the module folder in `tools/<portal>/` (for example `tools/partner/orders/tools.py`), or add a new folder with a `tools.py` and an `__init__.py` that imports it, then list the folder in the portal's `__init__.py`.
 2. Write an async function, decorate it with `@partner_tool(module="PRTxxx")` or `@dealer_tool(module="DLRxxx")`, and end it with `return await call(config, "/backend/path", dict(param=param, ...))`, listing the function's own parameters (never `locals()`: anything else in scope would leak into the query). The function name is the tool name, the docstring is what the model reads, and the type hints (`Text`, `Num`, `Choice`, `Required`, ...) become the argument schema. A `{placeholder}` in the path is filled from an argument of the same name; `{org_id}` comes from the logged-in user and must not be an argument. If a route takes the caller's own id as a query parameter, pass `context_query={"param": "org_id"}` to `call`. Tool names must be unique across both portals.
-3. Run `pytest`. It calls every tool with a value for every argument and checks it sends exactly one GET with the user's token. Do not add the routes listed in the module docstrings (`orders.py`, `network.py`, ...) until the backend scopes them (doc 21).
+3. Run `pytest`. It calls every tool with a value for every argument and checks it sends exactly one GET with the user's token. Do not add the routes listed in the module docstrings (`orders/tools.py`, `network/tools.py`, ...) until the backend scopes them (doc 21).
 
 `python scripts/generate_draft.py` lists the gateway's GET endpoints with a risk flag, as a checklist.
 
@@ -113,7 +148,7 @@ The file store keeps every file in memory and has no global memory cap: each use
 
 Optional. Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in `.env` (and `LANGFUSE_BASE_URL` for a self-hosted server) and every `/chat` question becomes one trace: the model calls and each tool call nested under it, with timings, token counts and the tool results. The chat session id becomes the Langfuse session and the user's id the Langfuse user. With the keys empty, tracing is off and nothing changes.
 
-- Not sent: the user's bearer token and the LLM API key. Everything is masked first (`app/observability.py`): secret-looking fields are dropped and mobiles and emails are masked.
+- Not sent: the user's bearer token and the LLM API key. Everything is masked first (`app/core/observability.py`): secret-looking fields are dropped and mobiles and emails are masked.
 - Still sent: the question, the answer and the trimmed tool results, which are business data (orders, invoices, dealer names). Use a self-hosted Langfuse if that data must stay in your network.
 - A tracing failure is logged and never breaks a chat.
 

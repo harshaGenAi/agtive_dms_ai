@@ -2,7 +2,7 @@
 
 ## 1. Goal and scope
 
-Make the partner's indent, inventory and warehouse tools answer real questions from real numbers: each tool keeps only the fields a question needs, adds worked-out fields (open or not, who is waiting, days open, shortfall, value at risk), reads every page where a question needs all rows (scan mode, at most 2,000 rows, said in the note when hit), and pages 25 rows by default. Files: `ai-layer/tools/partner/indents.py`, `inventory.py`, `warehouse.py`, with the shared figures in `indent_metrics.py` and `stock_metrics.py`. Read only: no writes, no exports. Nothing is committed. Nothing was checked against the live backend (no live calls were made).
+Make the partner's indent, inventory and warehouse tools answer real questions from real numbers: each tool keeps only the fields a question needs, adds worked-out fields (open or not, who is waiting, days open, shortfall, value at risk), reads every page where a question needs all rows (scan mode, at most 2,000 rows, said in the note when hit), and pages 25 rows by default. Files: `ai-layer/tools/partner/indents/tools.py`, `inventory.py`, `warehouse.py`, with the shared figures in `indent_metrics.py` and `stock_metrics.py`. Read only: no writes, no exports. Nothing is committed. Nothing was checked against the live backend (no live calls were made).
 
 ## 2. Base endpoints
 
@@ -44,11 +44,11 @@ Field counts: "backend" is the number of fields in a row of the fixture, which i
 
 ## 5. Totals at a glance
 
-17 tools in total: 16 reworked and 1 new. Tests: `tests/test_partner_indents.py` 22, `tests/test_partner_inventory.py` 33, `tests/test_partner_stock_questions.py` 49 (46 questions plus 3 sanity checks). All pass offline.
+17 tools in total: 16 reworked and 1 new. Tests: `tests/tools/partner/test_partner_indents.py` 22, `tests/tools/partner/test_partner_inventory.py` 33, `tests/tools/partner/test_partner_stock_questions.py` 49 (46 questions plus 3 sanity checks). All pass offline.
 
 ## 6. Questions
 
-46 questions across the 16 tools were put to the real tools against the fake backend (`tests/partner_indents_fixture.py`, `tests/partner_stock_fixture.py`) and compared with plain-Python truth. Result: **46 VALID, 0 GAP, 0 WRONG**, plus 1 known PARTIAL found while writing them.
+46 questions across the 16 tools were put to the real tools against the fake backend (`tests/fixtures/partner/indents.py`, `tests/fixtures/partner/stock.py`) and compared with plain-Python truth. Result: **46 VALID, 0 GAP, 0 WRONG**, plus 1 known PARTIAL found while writing them.
 
 - PARTIAL (not one of the 46): "How many indents are open?" `get_indent_summary` gives 5 and `list_indents(open_only)` gives 6, because the backend summary has no Draft bucket. The tool says so (`not_in_a_bucket`) and the question is answered by the list.
 - A mutation check runs every question against a deliberately wrong truth and requires all to fail, so the check does bite.
@@ -87,7 +87,7 @@ Found by reading the routers and repositories; none checked live. Impact: High w
 ## 8. Notes for the lead
 
 - `stock_metrics.read_all` reads a route with no 100-row cap by using `_base._prepare` and `_response_failure` (private helpers). A public raw-read helper in `_base.py` would be cleaner.
-- `tests/test_core.py::test_org_id_comes_from_context_not_model` now fails: it calls `get_critical_stock_alerts` with `limit=5` and expects only `{"limit": "5"}` on the request. The tool now scans (`limit=100&skip=0`) to collapse batches, which is PS3. I was told not to edit test_core.py; the expected params need to change to `{"limit": "100", "skip": "0"}` or the test should use another tool.
+- `tests/tools/test_core.py::test_org_id_comes_from_context_not_model` now fails: it calls `get_critical_stock_alerts` with `limit=5` and expects only `{"limit": "5"}` on the request. The tool now scans (`limit=100&skip=0`) to collapse batches, which is PS3. I was told not to edit test_core.py; the expected params need to change to `{"limit": "100", "skip": "0"}` or the test should use another tool.
 
 ## 9. Checklist
 

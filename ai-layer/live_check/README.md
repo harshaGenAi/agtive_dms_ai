@@ -78,7 +78,7 @@ to the report or the results file.
 | `judge.py` | the optional second opinion |
 | `report.py` | the markdown and JSON report |
 
-The harness itself is tested offline in `tests/test_live_check.py` (a perfect answer passes every question, a wrong one fails).
+The harness itself is tested offline in `tests/live_check/test_live_check.py` (a perfect answer passes every question, a wrong one fails).
 
 ## Adding a question
 

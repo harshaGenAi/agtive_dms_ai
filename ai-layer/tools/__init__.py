@@ -1,6 +1,8 @@
 """The portal tools, written as LangChain tools.
 
     tools/_base.py     decorators and the one function that calls the backend
+    tools/<portal>/<module>/   one folder per menu module: tools.py (the tools), metrics.py, totals.py, scan.py (helpers)
+    tools/shared/      helpers used by more than one portal
     tools/partner/     Partner portal tools   (@partner_tool, menu modules PRTxxx)
     tools/dealer/      Dealer portal tools    (@dealer_tool,  menu modules DLRxxx)
     tools/sub_dealer/, tools/retailer/   (@sub_dealer_tool / @retailer_tool, menu modules SDLxxx / RETxxx, optional roles)

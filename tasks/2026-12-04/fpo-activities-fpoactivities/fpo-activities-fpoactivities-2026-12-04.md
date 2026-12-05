@@ -1,6 +1,6 @@
 # FPO activities and notifications (no menu code: `fpoactivities`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Code: `ai-layer/tools/fpo/activities.py`, helper `ai-layer/tools/fpo/fpo_activities_metrics.py` (masks free text, drops participant contacts, FPO wording for notification hints); the arithmetic is reused from `tools/dealer/dealer_activity_metrics.py`, `tools/farmer/farmer_learn_metrics.py`, `farmer_learn_scan.py`, `farmer_account_metrics.py`, `farmer_account_totals.py` (imported, not changed). Tests: `ai-layer/tests/test_fpo_activities.py` (reuses `dealer_activities_fixture.py` and `farmer_account_fixture.py`). Twins: `tasks/2026-12-04/farmer-learn-frmlearn/` (activities and events), `tasks/2026-12-04/farmer-account-frmaccount/` (notifications), `tasks/2026-12-01/dealer-activities-dlr012/`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Code: `ai-layer/tools/fpo/activities/tools.py`, helper `ai-layer/tools/fpo/activities/metrics.py` (masks free text, drops participant contacts, FPO wording for notification hints); the arithmetic is reused from `tools/dealer/activities/metrics.py`, `tools/farmer/learn/metrics.py`, `farmer_learn_scan.py`, `farmer_account_metrics.py`, `farmer_account_totals.py` (imported, not changed). Tests: `ai-layer/tests/tools/fpo/test_fpo_activities.py` (reuses `dealer_activities_fixture.py` and `farmer_account_fixture.py`). Twins: `tasks/2026-12-04/farmer-learn-frmlearn/` (activities and events), `tasks/2026-12-04/farmer-account-frmaccount/` (notifications), `tasks/2026-12-01/dealer-activities-dlr012/`.
 
 ## 1. Goal and scope
 
@@ -118,7 +118,7 @@ How `org_type == FPO` is scoped (read, not assumed): `activity_service/router.py
 | 13 | Show my latest notifications | `list_my_fpo_notifications` | Tool | masked, 25 rows |
 | 14 | Enrol us in the training / mark attendance / give feedback | none | Skipped (write) | out of scope |
 
-Result of the offline check (`tests/test_fpo_activities.py`, 13 tests): no WRONG.
+Result of the offline check (`tests/tools/fpo/test_fpo_activities.py`, 13 tests): no WRONG.
 
 ## 8. Backend fixes
 
@@ -137,6 +137,6 @@ Result of the offline check (`tests/test_fpo_activities.py`, 13 tests): no WRONG
 - [x] 3 new tools (activity totals, open event, notification totals)
 - [x] List tools ask for 25 rows; totals read every page up to the cap and say when it is hit
 - [x] Privacy: participant mobile and email, GPS, links dropped; free text masked
-- [x] Tests: `tests/test_fpo_activities.py` 13 passed; `test_core.py`, `test_new_reads.py` pass
+- [x] Tests: `tests/tools/fpo/test_fpo_activities.py` 13 passed; `test_core.py`, `test_new_reads.py` pass
 - [x] `tools-md-rows.md` written; `tools/fpo/TOOLS.md` not edited
 - [ ] Not committed (by instruction)

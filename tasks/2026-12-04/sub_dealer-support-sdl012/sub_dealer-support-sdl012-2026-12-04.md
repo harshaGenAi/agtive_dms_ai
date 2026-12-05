@@ -1,6 +1,6 @@
 # Sub-dealer support (SDL012): 2026-12-04
 
-Method: `tasks/MODULE_WORKFLOW.md`. Same routes as retailer support (`tasks/2026-12-04/retailer-support-ret009/`), dealer support (DLR014) and partner support (PRT015). Helpers reused (imported): partner `support_metrics.py`, `support.py` (`_lookups`, `_resolve`, `_matches`, DEFAULT_PAGE), `order_scan.py` via `sub_dealer_scan.scan_dicts`. New: `tools/sub_dealer/sub_dealer_support_metrics.py` (direction, with_me, totals by direction).
+Method: `tasks/MODULE_WORKFLOW.md`. Same routes as retailer support (`tasks/2026-12-04/retailer-support-ret009/`), dealer support (DLR014) and partner support (PRT015). Helpers reused (imported): partner `support_metrics.py`, `support.py` (`_lookups`, `_resolve`, `_matches`, DEFAULT_PAGE), `order_scan.py` via `sub_dealer_scan.scan_dicts`. New: `tools/sub_dealer/support/metrics.py` (direction, with_me, totals by direction).
 
 ## 1. Goal and scope
 Every question a sub-dealer asks about the tickets it raised to its dealer AND the tickets its retailers raised (or that are assigned to it). Writes are out.
@@ -69,6 +69,6 @@ Four pass-through tools: dashboard (6 counts), lookups (ids), list (ids only, 10
 | SD-S6 | Low | Open | Shared `scan_orders` raises on a reply with no rows; wrapped by `sub_dealer_scan.scan_dicts`. |
 
 ## 10. Checklist and result
-- 4 tools before, 6 after (2 new). Tests `tests/test_sub_dealer_support.py` (11 pass), fixture `tests/sub_dealer_support_fixture.py`: direction and with_me, 25-row default and name filters, every-page filters, dashboard split, totals by direction (4 retailer, 3 own, 3 open with me), 130-ticket read, compare, privacy (phone, email, PAN, storage links, org ids, the care line is exposed only by its own tool), odd replies.
+- 4 tools before, 6 after (2 new). Tests `tests/tools/sub_dealer/test_sub_dealer_support.py` (11 pass), fixture `tests/fixtures/sub_dealer/support.py`: direction and with_me, 25-row default and name filters, every-page filters, dashboard split, totals by direction (4 retailer, 3 own, 3 open with me), 130-ticket read, compare, privacy (phone, email, PAN, storage links, org ids, the care line is exposed only by its own tool), odd replies.
 - Offline question check: every Tool and Compute question matched the plain-code answers (one test expectation was corrected: a 6 day old ticket is not older than 7 days). No WRONG found.
 - Privacy: no phone, email, PAN or ids in rows; free text masked and cut.

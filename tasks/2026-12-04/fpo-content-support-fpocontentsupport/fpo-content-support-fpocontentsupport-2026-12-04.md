@@ -1,6 +1,6 @@
 # FPO content and support (no menu code: `fpocontentsupport`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Code: `ai-layer/tools/fpo/content_support.py`, helper `ai-layer/tools/fpo/fpo_support_metrics.py` (field lists, scan note, day filter); the arithmetic is reused from `tools/partner/support_metrics.py` and `tools/farmer/farmer_learn_metrics.py` (imported, not changed). Tests: `ai-layer/tests/test_fpo_content_support.py` (+ `fpo_content_support_fixture.py`). Twins: `tasks/2026-12-04/farmer-learn-frmlearn/` (content), `tasks/2026-12-04/farmer-account-frmaccount/` (support), `tasks/2026-12-01/partner-support-prt015/`.
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Code: `ai-layer/tools/fpo/content_support/tools.py`, helper `ai-layer/tools/fpo/content_support/metrics.py` (field lists, scan note, day filter); the arithmetic is reused from `tools/partner/support/metrics.py` and `tools/farmer/learn/metrics.py` (imported, not changed). Tests: `ai-layer/tests/tools/fpo/test_fpo_content_support.py` (+ `fpo_content_support_fixture.py`). Twins: `tasks/2026-12-04/farmer-learn-frmlearn/` (content), `tasks/2026-12-04/farmer-account-frmaccount/` (support), `tasks/2026-12-01/partner-support-prt015/`.
 
 ## 1. Goal and scope
 
@@ -124,7 +124,7 @@ Only `get_my_fpo_ticket_totals` (above). The dashboard was extended in place (tw
 | 13 | Show my tickets by a person who raised them | none | Gap (skipped) | the FPO is the only raiser |
 | 14 | Raise or reply to a ticket | none | Skipped (write) | out of scope |
 
-Result of the offline check (`tests/test_fpo_content_support.py`, 13 tests, plain-code ground truth over 130 tickets): no WRONG. The scan-cap test (2,205 tickets) shows `complete: false` with a warning.
+Result of the offline check (`tests/tools/fpo/test_fpo_content_support.py`, 13 tests, plain-code ground truth over 130 tickets): no WRONG. The scan-cap test (2,205 tickets) shows `complete: false` with a warning.
 
 ## 8. Backend fixes
 
@@ -143,8 +143,8 @@ Result of the offline check (`tests/test_fpo_content_support.py`, 13 tests, plai
 - [x] 1 new tool (ticket totals); dashboard completed in place
 - [x] List tools ask for 25 rows; totals read every page up to the cap and say when it is hit
 - [x] Privacy: no phone, email, PAN, bank or staff names; ticket text masked
-- [x] Tests: `tests/test_fpo_content_support.py` 13 passed; `test_core.py`, `test_new_reads.py` pass
+- [x] Tests: `tests/tools/fpo/test_fpo_content_support.py` 13 passed; `test_core.py`, `test_new_reads.py` pass
 - [x] `tools-md-rows.md` written (the lead merges it; `tools/fpo/TOOLS.md` not edited)
 - [ ] Not committed (by instruction)
 
-Note for the lead: `tests/test_fpo_tools.py::test_fpo_tools_exist` asserts at most 45 FPO tools; the count is now 48 with the other FPO modules, so the upper bound needs raising.
+Note for the lead: `tests/tools/fpo/test_fpo_tools.py::test_fpo_tools_exist` asserts at most 45 FPO tools; the count is now 48 with the other FPO modules, so the upper bound needs raising.

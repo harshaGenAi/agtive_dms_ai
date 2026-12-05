@@ -1,6 +1,6 @@
 # Partner audit (PRT021): module file (2026-12-01)
 
-Menu module PRT021 "Audit". Backend: `common/audit_log` (`GET /audit-logs/`). Tools: `ai-layer/tools/partner/audit.py`, helpers `audit_metrics.py`. Tests: `tests/test_partner_audit.py` (17), `tests/test_partner_audit_questions.py` (16 questions, 18 tests), fixture `tests/partner_audit_fixture.py`. Offline only, no live check.
+Menu module PRT021 "Audit". Backend: `common/audit_log` (`GET /audit-logs/`). Tools: `ai-layer/tools/partner/audit/tools.py`, helpers `audit_metrics.py`. Tests: `tests/tools/partner/test_partner_audit.py` (17), `tests/tools/partner/test_partner_audit_questions.py` (16 questions, 18 tests), fixture `tests/fixtures/partner/audit.py`. Offline only, no live check.
 
 ## 1. Goal and scope
 
@@ -49,7 +49,7 @@ Reads every page (100 per page, cap 2,000 rows, the note says when hit). Inputs:
 
 ## 6. Questions and results
 
-16 questions in `tests/test_partner_audit_questions.py` (counts, failures, per record, per period, login history, privacy, caveat).
+16 questions in `tests/tools/partner/test_partner_audit_questions.py` (counts, failures, per record, per period, login history, privacy, caveat).
 
 **Result: 13 VALID, 2 PARTIAL, 1 GAP, 0 WRONG.** Partial: A14 contact details of a person (scrubbed on purpose), A15 other staff's actions (backend shows only the user's own). Gap: A16 deleting an entry (read-only). A real bug was found by the tests: the shared scrubber left the last four digits of a phone number, so numbers are now masked first.
 

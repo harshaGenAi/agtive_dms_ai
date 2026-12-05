@@ -24,14 +24,14 @@ import httpx
 from langchain_core.runnables import RunnableConfig
 from pydantic import Field
 
-import app.bulk as bulk
-import app.templates as templates
-from app.files import FileNotFound, FileStore, FileStoreFull, StoredFile
-from app.session import UserContext
-from app.sheets import SheetError, build_rows_file, parse_sheet
+import app.files.bulk as bulk
+import app.files.templates as templates
+from app.files.store import FileNotFound, FileStore, FileStoreFull, StoredFile
+from app.session.context import UserContext
+from app.files.sheets import SheetError, build_rows_file, parse_sheet
 
-from .._base import BackendError, Flag, Required, Text, _fail, fetch_bytes, post_multipart
-from . import (DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, NON_PARTNER_UPLOAD_PORTALS, NON_PARTNER_UPLOAD_ROLES,
+from tools._base import BackendError, Flag, Required, Text, _fail, fetch_bytes, post_multipart
+from tools.files import (DEALER_UPLOAD_PORTALS, DEALER_UPLOAD_ROLES, NON_PARTNER_UPLOAD_PORTALS, NON_PARTNER_UPLOAD_ROLES,
                PARTNER_UPLOAD_PORTALS, PARTNER_UPLOAD_ROLES, PRODUCT_UPLOAD_MODULE, PRODUCT_UPLOAD_PORTALS, file_tool)
 
 logger = logging.getLogger(__name__)

@@ -29,17 +29,17 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from tools import tools_for
 from tools.files import upload_kinds
 
-from .attachments import question_for
-from .chat import ChatEngine
-from .config import settings
-from .edits import Edit, apply_edits
-from .files import FileNotFound, FileStore, FileStoreFull
-from .llm import create_llm
-from .observability import Tracing
-from .session import UserContext, build_context
-from .sessions import MemoryStore, SessionOwnerError, create_store
-from .sheets import SheetError, inspect_sheet, parse_sheet
-from .templates import template_headers, upload_limit_mb
+from app.files.attachments import question_for
+from app.chat.engine import ChatEngine
+from app.core.config import settings
+from app.files.edits import Edit, apply_edits
+from app.files.store import FileNotFound, FileStore, FileStoreFull
+from app.core.llm import create_llm
+from app.core.observability import Tracing
+from app.session.context import UserContext, build_context
+from app.session.store import MemoryStore, SessionOwnerError, create_store
+from app.files.sheets import SheetError, inspect_sheet, parse_sheet
+from app.files.templates import template_headers, upload_limit_mb
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

@@ -1,6 +1,6 @@
 # FPO catalog (no menu code: `fpocatalog`)
 
-Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Code: `ai-layer/tools/fpo/catalog.py`, helper `ai-layer/tools/fpo/fpo_catalog_metrics.py` (reuses small readers and the crop figures of `tools/farmer/farmer_catalog_metrics.py` and `plain_text` of `farmer_learn_metrics.py`, imported, not changed). Tests: `ai-layer/tests/test_fpo_catalog.py` (+ `fpo_catalog_fixture.py`). Twin: `tasks/2026-12-04/farmer-catalog-frmcatalog/`, but the pricing is different (below).
+Written 2026-12-04. Method: `tasks/MODULE_WORKFLOW.md`. FPOs have no menu modules (`@fpo_tool(roles=("Fpo", "FPO"))`). Code: `ai-layer/tools/fpo/catalog/tools.py`, helper `ai-layer/tools/fpo/catalog/metrics.py` (reuses small readers and the crop figures of `tools/farmer/catalog/metrics.py` and `plain_text` of `farmer_learn_metrics.py`, imported, not changed). Tests: `ai-layer/tests/tools/fpo/test_fpo_catalog.py` (+ `fpo_catalog_fixture.py`). Twin: `tasks/2026-12-04/farmer-catalog-frmcatalog/`, but the pricing is different (below).
 
 ## 1. Goal and scope
 
@@ -100,7 +100,7 @@ None. Retailer tools do not apply to an FPO. A catalogue search tool is a gap un
 | 13 | Where is the nearest shop or dealer and its phone? | none | Gap (skipped) | location based; dealer phones are not exposed |
 | 14 | Put it in my cart | none | Skipped (write) | out of scope |
 
-Result of the offline check (`tests/test_fpo_catalog.py`, 9 tests, a verified and an unverified backend): no WRONG after one fix (HTML in the product description was not converted; now plain text).
+Result of the offline check (`tests/tools/fpo/test_fpo_catalog.py`, 9 tests, a verified and an unverified backend): no WRONG after one fix (HTML in the product description was not converted; now plain text).
 
 ## 8. Backend fixes
 
@@ -120,6 +120,6 @@ Result of the offline check (`tests/test_fpo_catalog.py`, 9 tests, a verified an
 - [x] Field counts, kept and removed lists written for every tool
 - [x] No new tool; search gap recorded
 - [x] Privacy: dealer phone, email, address and GPS dropped; partner legal details dropped
-- [x] Tests: `tests/test_fpo_catalog.py` 9 passed; `test_core.py`, `test_new_reads.py` pass
+- [x] Tests: `tests/tools/fpo/test_fpo_catalog.py` 9 passed; `test_core.py`, `test_new_reads.py` pass
 - [x] `tools-md-rows.md` written; `tools/fpo/TOOLS.md` not edited
 - [ ] Not committed (by instruction)

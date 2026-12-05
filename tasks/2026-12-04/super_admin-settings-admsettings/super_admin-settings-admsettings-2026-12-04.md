@@ -2,7 +2,7 @@
 
 ## 1. Goal and scope
 
-System and app configuration. Tools keep only the fields a question needs, add worked-out fields and never show a secret: only whether something is configured. In: system settings, current, history and one version of the app config, referral settings, audit-log filter lists, plus two new tools. Out: writes (`PUT /admin/settings`, `POST /admin/app-config/publish`, referral update and reset), legal documents, `/admin/stats`, the public branding and upload-limit reads. Backend-fix prefix **AD-S**. Files: `ai-layer/tools/super_admin/settings.py`, `super_admin_settings_metrics.py`; tests `tests/test_super_admin_settings.py`, `tests/super_admin_settings_fixture.py`.
+System and app configuration. Tools keep only the fields a question needs, add worked-out fields and never show a secret: only whether something is configured. In: system settings, current, history and one version of the app config, referral settings, audit-log filter lists, plus two new tools. Out: writes (`PUT /admin/settings`, `POST /admin/app-config/publish`, referral update and reset), legal documents, `/admin/stats`, the public branding and upload-limit reads. Backend-fix prefix **AD-S**. Files: `ai-layer/tools/super_admin/settings/tools.py`, `super_admin_settings_metrics.py`; tests `tests/tools/super_admin/test_super_admin_settings.py`, `tests/fixtures/super_admin/settings.py`.
 
 Scoping: `/admin/settings` and `/referral/settings` are Super Admin only; app-config and audit-log filters allow Super Admin, Platform Admin and Admin. Tools are gated to Super Admin. `/audit-logs/filters` takes `actor_user_id` from the model: acceptable because the portal is Super Admin only and the answer is a list of filter values, not log rows.
 
@@ -101,4 +101,4 @@ Scoping: `/admin/settings` and `/referral/settings` are Super Admin only; app-co
 
 ## 10. Offline question check
 
-`tests/test_super_admin_settings.py`: 76 tests pass. Expected values worked out from the fixture (hours, flag sets, change between versions in both orders, referral totals, overview attention). One test fixed (it matched the key name `has_update_url`); no tool bug found. Gaps listed in section 7.
+`tests/tools/super_admin/test_super_admin_settings.py`: 76 tests pass. Expected values worked out from the fixture (hours, flag sets, change between versions in both orders, referral totals, overview attention). One test fixed (it matched the key name `has_update_url`); no tool bug found. Gaps listed in section 7.

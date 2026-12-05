@@ -115,7 +115,7 @@ All seven passed the backend answer through: `get_influencer_wallet_summary`, `l
 - [x] 7 tools reworked, 1 new, role gates kept
 - [x] every page read in the totals tool (cap 20 pages of 100, reported)
 - [x] removed fields listed
-- [x] tests: `ai-layer/tests/test_influencer_wallet.py` (15), fixture `influencer_wallet_fixture.py`
+- [x] tests: `ai-layer/tests/tools/influencer/test_influencer_wallet.py` (15), fixture `influencer_wallet_fixture.py`
 - [x] privacy asserted (bank account id, settlement reference, reviewer id, internal wallet and influencer ids, phones and emails in remarks)
 - [ ] `tools/influencer/TOOLS.md` rows: see `tools-md-rows.md`
 
