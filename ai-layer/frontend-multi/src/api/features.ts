@@ -32,6 +32,12 @@ export const sendFeedback = (token: string, sessionId: string, messageIndex: num
     body: { session_id: sessionId, message_index: messageIndex, rating, ...(reason ? { reason } : {}) },
   });
 
+/** The caller's votes in one chat, as message index to rating. */
+export async function myVotes(token: string, sessionId: string): Promise<Record<number, Rating>> {
+  const r = await call<{ items: { message_index: number; rating: Rating }[] }>(token, `/feedback/mine?session_id=${encodeURIComponent(sessionId)}`);
+  return Object.fromEntries(r.items.map((i) => [i.message_index, i.rating]));
+}
+
 /** Asks for an xlsx or pdf of one answer and saves it under the name the server gives it. */
 export async function exportAnswer(token: string, sessionId: string, messageIndex: number, format: ExportFormat): Promise<void> {
   const r = await fetch("/export", {

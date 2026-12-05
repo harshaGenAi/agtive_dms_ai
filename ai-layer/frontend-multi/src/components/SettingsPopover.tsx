@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePopover } from "../hooks/usePopover";
 import { LANGUAGES, PERIODS, type Preferences } from "../api/types";
 
 interface Props {
@@ -15,7 +16,7 @@ const MAX_FAVOURITES = 10;
 
 /** Language, default period and favourite questions. */
 export function SettingsPopover({ prefs, language, error, onLanguage, onSave }: Props) {
-  const [open, setOpen] = useState(false);
+  const { open, toggle, ref } = usePopover();
   const [draft, setDraft] = useState("");
 
   const favourites = prefs?.favourite_questions ?? [];
@@ -27,8 +28,8 @@ export function SettingsPopover({ prefs, language, error, onLanguage, onSave }: 
   }
 
   return (
-    <span className="menu-wrap">
-      <button type="button" className="ghost small" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+    <span className="menu-wrap" ref={ref}>
+      <button type="button" className="ghost small" aria-expanded={open} aria-haspopup="dialog" onClick={toggle}>
         Settings
       </button>
       {open && (

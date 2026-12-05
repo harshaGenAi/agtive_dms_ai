@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePopover } from "../hooks/usePopover";
 import type { Alert } from "../api/types";
 
 interface Props {
@@ -40,7 +41,7 @@ const WORD = { alert: "Alert", warning: "Warning", info: "Info" } as const;
 
 /** A bell with a count and a panel of alerts, each with Snooze (1 or 7 days) and Dismiss. */
 export function AlertsBell({ alerts, error, canHide, onHide, onAsk }: Props) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, toggle, ref } = usePopover();
   const [problem, setProblem] = useState<string | null>(null);
 
   async function hide(id: string, days: number | "dismiss") {
@@ -48,8 +49,8 @@ export function AlertsBell({ alerts, error, canHide, onHide, onAsk }: Props) {
   }
 
   return (
-    <span className="menu-wrap">
-      <button type="button" className="ghost small" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+    <span className="menu-wrap" ref={ref}>
+      <button type="button" className="ghost small" aria-expanded={open} aria-haspopup="dialog" onClick={toggle}>
         Alerts
         {alerts.length > 0 && <span className="count-badge" aria-label={`${alerts.length} alerts`}>{alerts.length}</span>}
       </button>

@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { exportAnswer, saveReport, sendFeedback } from "../api/features";
+import { useEffect, useState } from "react";
+import { usePopover } from "../hooks/usePopover";
+import { exportAnswer, saveReport, myVotes, sendFeedback } from "../api/features";
 import { ApiError, type ExportFormat, type Rating } from "../api/types";
 import { CopyButton } from "./CopyButton";
 
@@ -25,13 +26,23 @@ export function AnswerActions({ text, token, sessionId, messageIndex, historyOn,
   const [rating, setRating] = useState<Rating | null>(null);
   const [reasonOpen, setReasonOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [menu, setMenu] = useState(false);
+  const { open: menu, setOpen: setMenu, toggle: toggleMenu, ref: menuRef } = usePopover();
   const [titleOpen, setTitleOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
 
   const target = historyOn && sessionId !== null && messageIndex !== null ? { sessionId, messageIndex } : null;
+
+  // Show a vote saved earlier, e.g. after reopening the chat from history.
+  const targetSession = target?.sessionId;
+  const targetIndex = target?.messageIndex;
+  useEffect(() => {
+    if (targetSession === undefined || targetIndex === undefined) return;
+    let live = true;
+    myVotes(token, targetSession).then((v) => { if (live && v[targetIndex]) setRating(v[targetIndex]); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [token, targetSession, targetIndex]);
 
   async function run(job: () => Promise<void>, done?: string) {
     setBusy(true);
@@ -100,8 +111,8 @@ export function AnswerActions({ text, token, sessionId, messageIndex, historyOn,
             <button type="button" className={rating === "down" ? "ghost small on" : "ghost small"} disabled={!target || busy} aria-pressed={rating === "down"} onClick={thumbsDown}>
               Not helpful
             </button>
-            <span className="menu-wrap">
-              <button type="button" className="ghost small" disabled={!target || busy} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <span className="menu-wrap" ref={menuRef}>
+              <button type="button" className="ghost small" disabled={!target || busy} aria-haspopup="menu" aria-expanded={menu} onClick={toggleMenu}>
                 Export
               </button>
               {menu && (
