@@ -4,12 +4,14 @@ Two stores with the same interface:
 - MemoryStore: a dict in this process. The default; lost on restart, not shared between workers.
 - RedisStore: survives restarts and is shared by every worker. Used when REDIS_URL is set.
 
-A session is `{"user_id": ..., "turns": [{"role", "content"}, ...]}`. Only the last `max_turns`
+A session is `{"user_id": ..., "turns": [{"role", "content"}, ...], "focus": {...}}`. `focus` is the small
+period/entity note derived from the last answers (see app/chat/focus.py). Only the last `max_turns`
 question/answer pairs are kept, and every key expires `ttl` seconds after its last use.
 
 Redis layout (a session id is validated by the API, so it is safe in a key):
     {prefix}{sid}:owner   string  the user id that opened it (set once, SET NX)
     {prefix}{sid}:turns   list    one JSON turn per item, trimmed to the last 2 * max_turns
+    {prefix}{sid}:focus   string  the focus as JSON (replaced on each turn that sets one)
 
 Owner and turns are separate keys so that two requests of one session can append at the same time
 without overwriting each other (RPUSH + LTRIM in one transaction, no read-modify-write).
@@ -33,9 +35,11 @@ class SessionOwnerError(Exception):
 class SessionStore(Protocol):
     async def open(self, sid: str, user_id: str | None) -> dict[str, Any]: ...
 
-    async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str) -> None: ...
+    async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str,
+                       focus: dict[str, Any] | None = None) -> None: ...
 
-    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]]) -> None: ...
+    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]],
+                   focus: dict[str, Any] | None = None) -> None: ...
 
     async def forget(self, sid: str) -> None: ...
 
@@ -52,17 +56,23 @@ class MemoryStore:
         self.data: dict[str, dict[str, Any]] = {}
 
     async def open(self, sid: str, user_id: str | None) -> dict[str, Any]:
-        sess = self.data.setdefault(sid, {"user_id": user_id, "turns": []})
+        sess = self.data.setdefault(sid, {"user_id": user_id, "turns": [], "focus": {}})
         if sess["user_id"] != user_id:
             raise SessionOwnerError(sid)
         return sess
 
-    async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str) -> None:
+    async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str,
+                       focus: dict[str, Any] | None = None) -> None:
         sess["turns"] += _pair(question, answer)
         sess["turns"] = sess["turns"][-2 * self.max_turns:]
+        if focus is not None:
+            sess["focus"] = focus
 
-    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]]) -> None:
+    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]],
+                   focus: dict[str, Any] | None = None) -> None:
         sess["turns"] = turns[-2 * self.max_turns:]
+        if focus is not None:
+            sess["focus"] = focus
 
     async def forget(self, sid: str) -> None:
         self.data.pop(sid, None)
@@ -78,11 +88,11 @@ class RedisStore:
         self.max_turns = max_turns
         self.prefix = prefix
 
-    def _keys(self, sid: str) -> tuple[str, str]:
-        return f"{self.prefix}{sid}:owner", f"{self.prefix}{sid}:turns"
+    def _keys(self, sid: str) -> tuple[str, str, str]:
+        return f"{self.prefix}{sid}:owner", f"{self.prefix}{sid}:turns", f"{self.prefix}{sid}:focus"
 
     async def open(self, sid: str, user_id: str | None) -> dict[str, Any]:
-        owner_key, turns_key = self._keys(sid)
+        owner_key, turns_key, focus_key = self._keys(sid)
         who = user_id or ""
         try:
             created = await self.client.set(owner_key, who, nx=True, ex=self.ttl)
@@ -94,15 +104,26 @@ class RedisStore:
                     await self.client.set(owner_key, who, ex=self.ttl)
             async with self.client.pipeline(transaction=True) as pipe:
                 pipe.lrange(turns_key, 0, -1)
+                pipe.get(focus_key)
                 pipe.expire(owner_key, self.ttl)
                 pipe.expire(turns_key, self.ttl)
-                raw, *_ = await pipe.execute()
-            return {"user_id": user_id, "turns": [t for t in map(self._load, raw) if t]}
+                pipe.expire(focus_key, self.ttl)
+                raw, raw_focus, *_ = await pipe.execute()
+            return {"user_id": user_id, "turns": [t for t in map(self._load, raw) if t],
+                    "focus": self._load_focus(raw_focus)}
         except SessionOwnerError:
             raise
         except Exception:  # Redis down or slow: answer without history rather than fail
             logger.warning("session_store_unavailable", extra={"op": "open"}, exc_info=True)
-            return {"user_id": user_id, "turns": []}
+            return {"user_id": user_id, "turns": [], "focus": {}}
+
+    @staticmethod
+    def _load_focus(raw: str | None) -> dict[str, Any]:
+        try:
+            focus = json.loads(raw) if raw else {}
+        except (TypeError, ValueError):
+            return {}
+        return focus if isinstance(focus, dict) else {}
 
     @staticmethod
     def _load(raw: str) -> dict[str, str] | None:
@@ -112,25 +133,35 @@ class RedisStore:
             return None
         return turn if isinstance(turn, dict) and "role" in turn and "content" in turn else None
 
-    async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str) -> None:
-        owner_key, turns_key = self._keys(sid)
+    async def remember(self, sid: str, sess: dict[str, Any], question: str, answer: str,
+                       focus: dict[str, Any] | None = None) -> None:
+        owner_key, turns_key, focus_key = self._keys(sid)
         pair = _pair(question, answer)
         sess["turns"] = (sess["turns"] + pair)[-2 * self.max_turns:]  # keep this request's view current
+        if focus is not None:
+            sess["focus"] = focus
         try:
             async with self.client.pipeline(transaction=True) as pipe:
                 pipe.rpush(turns_key, *(json.dumps(t) for t in pair))
                 pipe.ltrim(turns_key, -2 * self.max_turns, -1)
                 pipe.expire(turns_key, self.ttl)
                 pipe.expire(owner_key, self.ttl)
+                if focus is not None:
+                    pipe.set(focus_key, json.dumps(focus), ex=self.ttl)
+                else:
+                    pipe.expire(focus_key, self.ttl)
                 await pipe.execute()
         except Exception:
             logger.warning("session_store_unavailable", extra={"op": "remember"}, exc_info=True)
 
-    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]]) -> None:
-        """Put turns loaded from the database back into the fast copy (it expired or was lost)."""
-        _, turns_key = self._keys(sid)
+    async def seed(self, sid: str, sess: dict[str, Any], turns: list[dict[str, str]],
+                   focus: dict[str, Any] | None = None) -> None:
+        """Put turns (and the focus, if the database kept one) back into the fast copy (it expired or was lost)."""
+        _, turns_key, focus_key = self._keys(sid)
         turns = turns[-2 * self.max_turns:]
         sess["turns"] = turns
+        if focus is not None:
+            sess["focus"] = focus
         if not turns:
             return
         try:
@@ -138,6 +169,8 @@ class RedisStore:
                 pipe.delete(turns_key)
                 pipe.rpush(turns_key, *(json.dumps(t) for t in turns))
                 pipe.expire(turns_key, self.ttl)
+                if focus is not None:
+                    pipe.set(focus_key, json.dumps(focus), ex=self.ttl)
                 await pipe.execute()
         except Exception:
             logger.warning("session_store_unavailable", extra={"op": "seed"}, exc_info=True)

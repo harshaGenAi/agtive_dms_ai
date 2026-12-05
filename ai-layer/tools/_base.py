@@ -12,13 +12,15 @@ signature, and any value put into a path is refused if it is "." or "..".
 
 Run-time inputs (the user and the HTTP client) travel in `config["configurable"]`, which the model
 never sees: {"user_ctx": UserContext, "http": httpx.AsyncClient}, and optionally "cache" and "flight"
-(app/core/cache.py), which `call` uses to reuse a result for a few seconds.
+(app/core/cache.py), which `call` uses to reuse a result for a few seconds, and "gate" (app/core/limits.py), which
+caps how many backend requests run at once.
 """
 from __future__ import annotations
 
 import json
 import logging
 import re
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from email.message import Message
 from typing import Annotated, Any, Callable, Literal, NamedTuple, Optional
@@ -32,6 +34,7 @@ from pydantic import Field
 
 from app.core.cache import cache_key
 from app.core.config import settings
+from app.core.limits import GateBusy
 from app.session.context import UserContext
 from app.core.trimmer import _rows_of, trim
 
@@ -225,6 +228,7 @@ class _Request(NamedTuple):
     path: str                  # the final path, placeholders filled
     args: dict[str, Any]       # tool arguments left after path placeholders are removed
     source: dict[str, Any]     # the citation, filled in once the path is known
+    gate: Any = None           # app/core/limits.py Gate, when the chat engine passes one
 
 
 def _prepare(config: RunnableConfig, path: str, args: dict[str, Any] | None,
@@ -269,7 +273,7 @@ def _prepare(config: RunnableConfig, path: str, args: dict[str, Any] | None,
             return no_account(ctx_key)
         rest[param] = ctx_vals[ctx_key]  # overrides anything the model sent
 
-    return _Request(ctx, http, path.format(**values), rest, source), None
+    return _Request(ctx, http, path.format(**values), rest, source, conf.get("gate")), None
 
 
 def _response_failure(resp: httpx.Response, source: dict[str, Any], denied: str, refused: str):
@@ -315,9 +319,13 @@ async def _send_tool_request(req: _Request, method: str, denied: str, refused: s
     req.source.update(endpoint=f"{method} {req.path}",
                       fetched_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     try:
-        resp = await req.http.request(
-            method, f"{settings.base_url}{req.path}", headers={"Authorization": f"Bearer {req.ctx.token}"},
-            timeout=settings.REQUEST_TIMEOUT_SECONDS, **kw)
+        # With a gate, the request waits for a free backend slot (bounded), so one user cannot flood the backend.
+        async with (req.gate.backend(req.ctx.user_id) if req.gate else nullcontext()):
+            resp = await req.http.request(
+                method, f"{settings.base_url}{req.path}", headers={"Authorization": f"Bearer {req.ctx.token}"},
+                timeout=settings.REQUEST_TIMEOUT_SECONDS, **kw)
+    except GateBusy as e:
+        return _fail(str(e), req.source)
     except httpx.HTTPError as e:
         logger.warning("tool_backend_unreachable", extra={"path": req.path, "error": type(e).__name__})
         return _fail("The backend could not be reached.", req.source)

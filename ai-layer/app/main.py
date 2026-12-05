@@ -38,9 +38,20 @@ from app.files.edits import Edit, apply_edits
 from app.files.store import FileNotFound, FileStore, FileStoreFull
 from app.core.llm import create_llm
 from app.core.observability import Tracing
-from app.session.context import UserContext, build_context
+from app.session.context import UserContext, build_context, set_context_cache
+from app.session.context_cache import create_context_cache
 from app.core.cache import SingleFlight, create_cache
+from app.core.idempotency import create_idempotency, run_once
+from app.core.limits import create_gate, create_limiter, rate_limit_dependency
 from app.history import create_history
+from app.history.features import Features
+from app.history.usage import QuotaExceeded
+from app.routes import alerts as alerts_routes
+from app.routes import export as export_routes
+from app.routes import feedback as feedback_routes
+from app.routes import preferences as preferences_routes
+from app.routes import reports as reports_routes
+from app.routes import usage as usage_routes
 from app.session.store import MemoryStore, SessionOwnerError, create_store
 from app.files.sheets import SheetError, inspect_sheet, parse_sheet
 from app.files.templates import template_headers, upload_limit_mb
@@ -64,7 +75,17 @@ async def lifespan(app: FastAPI):
     app.state.history = await create_history(settings.DATABASE_URL)
     app.state.cache = await create_cache(settings.REDIS_URL, settings.TOOL_CACHE_SECONDS)
     app.state.flight = SingleFlight()
+    app.state.features = Features.from_history(app.state.history)
+    app.state.limiter = await create_limiter(settings.REDIS_URL)
+    app.state.gate = create_gate()
+    app.state.idempotency = await create_idempotency(settings.REDIS_URL, settings.IDEMPOTENCY_TTL_SECONDS)
+    app.state.context_cache = await create_context_cache(settings.REDIS_URL, settings.TOKEN_CONTEXT_CACHE_SECONDS)
+    set_context_cache(app.state.context_cache)
     yield
+    set_context_cache(None)
+    await app.state.context_cache.close()
+    await app.state.idempotency.close()
+    await app.state.limiter.close()
     await app.state.cache.close()
     await app.state.history.close()
     await app.state.sessions.close()
@@ -75,7 +96,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Agtive AI Chat", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware, allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
-    allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    expose_headers=["Idempotent-Replay", "Retry-After", "Content-Disposition"],
 )
 
 
@@ -85,6 +108,8 @@ class ChatRequest(BaseModel):
     file_ids: list[Annotated[str, Field(max_length=64)]] = Field(default_factory=list, max_length=6)
     # becomes part of a Redis key, so only plain characters
     session_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_.:-]{1,128}$")
+    # the language to answer in (en, hi, ta, ...); without it the saved preference, then the language of the question
+    language: str | None = Field(None, pattern=r"^[a-z]{2}$")
 
     @model_validator(mode="after")
     def message_or_file(self) -> "ChatRequest":
@@ -121,6 +146,9 @@ async def current_context(request: Request, authorization: str | None = Header(d
         raise HTTPException(502, "Backend error while loading your profile") from None
     except httpx.HTTPError:
         raise HTTPException(502, "Backend could not be reached") from None
+
+
+rate_limited_context = rate_limit_dependency(lambda: app.state.limiter, current_context)
 
 
 class LoginRequest(BaseModel):
@@ -208,14 +236,48 @@ async def open_session(req: ChatRequest, ctx: UserContext) -> tuple[str, dict]:
     return sid, sess
 
 
-async def remember(sid: str, sess: dict, question: str, answer: str) -> None:
-    await app.state.sessions.remember(sid, sess, question, answer)
+async def remember(sid: str, sess: dict, question: str, answer: str, focus: dict | None = None) -> None:
+    await app.state.sessions.remember(sid, sess, question, answer, focus=focus)
+
+
+async def chat_options(req: ChatRequest, ctx: UserContext) -> dict:
+    """The per-request inputs of the engine: the answer language (asked for, or saved; English = mirror the user)."""
+    language = req.language
+    features = app.state.features
+    if language is None and features is not None:
+        saved = (await features.preferences.get(ctx.user_id)).get("language")
+        language = saved if saved and saved != "en" else None
+    return {"language": language}
+
+
+async def check_quota(ctx: UserContext) -> None:
+    features = app.state.features
+    if features is None:
+        return
+    try:
+        await features.usage.check_quota(ctx.user_id)
+    except QuotaExceeded as e:
+        raise HTTPException(429, f"Daily token limit reached ({e.used} of {e.limit}). It resets at 00:00 UTC.") from None
+
+
+async def record_usage(ctx: UserContext, sid: str, result: dict) -> None:
+    features = app.state.features
+    if features is not None:
+        tools = [{"tool": t.get("tool"), "ms": t.get("ms", 0)} for t in (result.get("usage") or {}).get("tool_ms") or []]
+        await features.usage.record(ctx, sid, result.get("usage"), tools)
+
+
+def public(result: dict) -> dict:
+    """What the client gets: the answer and what goes with it, not the internal usage and focus."""
+    return {k: v for k, v in result.items() if k not in ("usage", "focus")}
 
 
 async def record_turn(ctx: UserContext, sid: str, req: ChatRequest, result: dict, started: float) -> None:
     await app.state.history.record_turn(
         ctx=ctx, session_id=sid, question=question_for(req.message), answer=result["answer"],
-        sources=result.get("sources"), files=len(req.file_ids), duration_ms=int((time.monotonic() - started) * 1000))
+        sources=result.get("sources"), blocks=result.get("blocks"), files=len(req.file_ids),
+        duration_ms=int((time.monotonic() - started) * 1000))
+    await record_usage(ctx, sid, result)
 
 
 async def record_failure(ctx: UserContext, sid: str, req: ChatRequest, status: int, started: float) -> None:
@@ -226,24 +288,33 @@ async def record_failure(ctx: UserContext, sid: str, req: ChatRequest, status: i
 
 def new_engine() -> ChatEngine:
     return ChatEngine(create_llm(), app.state.http, app.state.tracing, files=app.state.files, cache=app.state.cache,
-                      flight=app.state.flight)
+                      flight=app.state.flight, gate=app.state.gate)
 
 
 @app.post("/chat")
-async def chat(req: ChatRequest, ctx: UserContext = Depends(current_context)):
-    """The whole answer as JSON: {session_id, answer, followups, sources, tool_calls, files, cards}."""
-    started = time.monotonic()
-    sid, sess = await open_session(req, ctx)
-    engine = new_engine()
-    try:
-        result = await engine.answer(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids)
-    except Exception as e:
-        status, message = llm_error(e, ctx)
-        await record_failure(ctx, sid, req, status, started)
-        raise HTTPException(status, message) from None
-    await remember(sid, sess, question_for(req.message), result["answer"])  # never store an empty user turn
-    await record_turn(ctx, sid, req, result, started)
-    return {"session_id": sid, **result}
+async def chat(req: ChatRequest, request: Request, ctx: UserContext = Depends(rate_limited_context)):
+    """The whole answer as JSON: {session_id, answer, followups, sources, tool_calls, files, cards, blocks}.
+
+    A retry with the same Idempotency-Key header gets the first answer back instead of asking the model again."""
+    async def handler():
+        started = time.monotonic()
+        await check_quota(ctx)
+        sid, sess = await open_session(req, ctx)
+        engine = new_engine()
+        try:
+            result = await engine.answer(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids,
+                                         focus=sess.get("focus"), **await chat_options(req, ctx))
+        except Exception as e:
+            status, message = llm_error(e, ctx)
+            await record_failure(ctx, sid, req, status, started)
+            raise HTTPException(status, message) from None
+        # never store an empty user turn
+        await remember(sid, sess, question_for(req.message), result["answer"], focus=result.get("focus"))
+        await record_turn(ctx, sid, req, result, started)
+        return {"session_id": sid, **public(result)}
+
+    return await run_once(app.state.idempotency, request, ctx.user_id, "POST /chat",
+                          req.model_dump_json().encode(), handler)
 
 
 def sse(event: str, data: dict) -> str:
@@ -251,28 +322,31 @@ def sse(event: str, data: dict) -> str:
 
 
 @app.post("/chat/stream")
-async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(current_context)):
+async def chat_stream(req: ChatRequest, ctx: UserContext = Depends(rate_limited_context)):
     """Same as /chat, but sent as Server-Sent Events while the model writes.
 
     Events: `session` (session_id, first), `token` ({text}), `tool` ({name}: drop the text shown so far,
-    the model is calling a tool), `done` (the final {answer, followups, sources, tool_calls, files, cards}),
+    the model is calling a tool), `done` (the final {answer, followups, sources, tool_calls, files, cards, blocks}),
     `followups` ({questions}: up to 3 suggested next questions, right after `done`), then `files`
     ({files}: downloadable files from this turn, only when there are any) and one `card` ({card}) per
     confirm-upload or edit-proposal card, or `error` ({status, detail}) if it fails after the stream has started.
     """
     started = time.monotonic()
+    await check_quota(ctx)
     sid, sess = await open_session(req, ctx)  # auth / session errors are still plain HTTP errors
     engine = new_engine()
+    options = await chat_options(req, ctx)
 
     async def events():
         yield sse("session", {"session_id": sid})
         try:
-            async for ev in engine.stream(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids):
+            async for ev in engine.stream(ctx, sess["turns"], req.message, session_id=sid, file_ids=req.file_ids,
+                                          focus=sess.get("focus"), **options):
                 if ev["type"] == "done":
                     result = ev["result"]
-                    await remember(sid, sess, question_for(req.message), result["answer"])
+                    await remember(sid, sess, question_for(req.message), result["answer"], focus=result.get("focus"))
                     await record_turn(ctx, sid, req, result, started)
-                    yield sse("done", {"session_id": sid, **result})
+                    yield sse("done", {"session_id": sid, **public(result)})
                     yield sse("followups", {"questions": result["followups"]})
                     if files := result.get("files"):
                         yield sse("files", {"files": files})
@@ -330,6 +404,11 @@ async def delete_conversation(session_id: str = PathParam(pattern=SESSION_ID_PAT
     except SessionOwnerError:
         pass
     return {"deleted": True}
+
+
+# ---- optional features, each a router (needs DATABASE_URL where it stores something) ----
+for _routes in (feedback_routes, reports_routes, preferences_routes, usage_routes, export_routes, alerts_routes):
+    app.include_router(_routes.make_router(current_context))
 
 
 # ---- chat files: attach, download, confirm, delete ----
@@ -457,6 +536,11 @@ def _current_proposal(f, ref: ProposalRef) -> None:
 @app.post("/chat/files/{file_id}/edits/approve")
 async def approve_edits(file_id: str, ref: ProposalRef, request: Request,
                         ctx: UserContext = Depends(current_context)):
+    return await run_once(app.state.idempotency, request, ctx.user_id, f"POST /chat/files/{file_id}/edits/approve",
+                          ref.model_dump_json().encode(), lambda: _approve_edits(file_id, ref, request, ctx))
+
+
+async def _approve_edits(file_id: str, ref: ProposalRef, request: Request, ctx: UserContext):
     """The user's Approve button: the ONLY place staged edits are applied, and only the proposal whose
     id the button carries. Applies them to the working copy and confirms it for the re-upload (one click
     for fixes + upload). All-or-nothing."""
@@ -484,6 +568,11 @@ async def approve_edits(file_id: str, ref: ProposalRef, request: Request,
 @app.post("/chat/files/{file_id}/edits/reject")
 async def reject_edits(file_id: str, ref: ProposalRef, request: Request,
                        ctx: UserContext = Depends(current_context)):
+    return await run_once(app.state.idempotency, request, ctx.user_id, f"POST /chat/files/{file_id}/edits/reject",
+                          ref.model_dump_json().encode(), lambda: _reject_edits(file_id, ref, request, ctx))
+
+
+async def _reject_edits(file_id: str, ref: ProposalRef, request: Request, ctx: UserContext):
     """The user's Reject button: drop the named proposal; the file itself is untouched. A stale card
     (a newer proposal replaced it) gets 409 and cannot clear the newer one."""
     f = _owned_file(request, ctx, file_id)

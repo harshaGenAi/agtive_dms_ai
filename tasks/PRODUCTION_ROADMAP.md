@@ -11,7 +11,11 @@ Suggested order: Redis sessions, Postgres conversations with the audit log, the 
 | Redis session store | **Done 2026-12-05** (`app/session/store.py`, `REDIS_URL`; not yet checked against a real Redis server) |
 | Postgres conversations and messages, audit log (Database items 1 and 2) | **Done 2026-12-05** (`app/history/`, `DATABASE_URL`; tested on SQLite, not yet on a real Postgres; no migrations tool or retention yet) |
 | Tool-result cache (Redis item 2) | **Done 2026-12-05** (`app/core/cache.py`, `TOOL_CACHE_SECONDS`, memory or Redis; fakeredis only) |
-| Everything else below | Not started |
+| Rate limits, concurrency gate, user-context cache, idempotency keys (Redis 3, 4, 6) | **Done 2026-12-05** (`app/core/limits.py`, `idempotency.py`, `app/session/context_cache.py`) |
+| Feedback, saved reports, preferences, usage and quota (Database 3 to 6) | **Done 2026-12-05** (`app/history/`, `app/routes/`) |
+| Charts and tables, multilingual replies, follow-up focus, insight cards (Features 1, 5, 7, 9) | **Done 2026-12-05** (`app/chat/blocks.py`, `focus.py`, `app/insights.py`; the web app does not draw them yet) |
+| Export to Excel and PDF, pull-model alerts (Features 2, 3) | **Done 2026-12-05** (`app/files/export.py`, `app/alerts/`) |
+| Not done: background job queue (Redis 5), pgvector (Database 7), confirmed write actions (Features 4), scheduled reports and push delivery (Features 3, 6), voice, cross-portal comparisons (Features 8) | Need a decision, a credential or a backend route: see the reasons in the session summary |
 
 ## Redis
 

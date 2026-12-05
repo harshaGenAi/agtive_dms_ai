@@ -6,8 +6,10 @@ The tools live in the `tools` package. This module only decides WHICH of them th
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
+import time
 from datetime import date
 from typing import Any, AsyncIterator, Sequence
 
@@ -24,6 +26,9 @@ from app.files.attachments import collect_cards, collect_files, confirm_cards, d
 from app.core.cache import SingleFlight, ToolCache
 from app.core.config import settings
 from app.files.store import FileStore
+from app.chat.blocks import build_blocks
+from app.chat.focus import derive_focus, focus_note
+from app.insights import build_insights
 from app.chat.followups import FollowupFilter, split_followups
 from app.core.observability import Tracing
 from app.session.context import UserContext
@@ -78,21 +83,49 @@ SYSTEM_PROMPT = _prompt(uploads=True)            # the full prompt, for users wh
 READ_ONLY_PROMPT = _prompt(uploads=False)
 
 
+# Languages the web app offers (code -> name used in the prompt). Anything else is ignored.
+LANGUAGES = {"en": "English", "hi": "Hindi", "bn": "Bengali", "ta": "Tamil", "te": "Telugu", "kn": "Kannada",
+             "ml": "Malayalam", "mr": "Marathi", "gu": "Gujarati", "pa": "Punjabi", "or": "Odia", "as": "Assamese",
+             "ur": "Urdu"}
+
+
+def language_name(code: str | None) -> str | None:
+    """The language name for a code such as "hi", or None for no or an unknown code."""
+    return LANGUAGES.get((code or "").strip().lower()[:2]) if code else None
+
+
+def language_rule(code: str | None) -> str:
+    """The prompt paragraph for the answer language. Names, codes, numbers and units are not translated."""
+    name = language_name(code)
+    keep = ("Keep names, codes, ids and numbers exactly as they are, and keep units such as kg or INR recognisable "
+            "(the rupee sign and digits stay as they are).")
+    if name:
+        return (f"Answer language:\n- Write the whole answer, including the follow-up questions, in {name}. {keep} "
+                "The <followups> tags themselves stay as written above.")
+    return ("Answer language:\n- Reply in the language the user wrote their question in. " + keep)
+
+
 EMPTY_ANSWER ="I couldn't put together an answer for that. Please try rephrasing the question."
 TOOL_LIMIT_ANSWER = "I couldn't finish looking that up. Please try a more specific question."
 
 
 # --- building the conversation -----------------------------------------------------------------
-def build_system_prompt(ctx: UserContext, uploads: bool = True) -> str:
+def build_system_prompt(ctx: UserContext, uploads: bool = True, language: str | None = None,
+                        focus: dict[str, Any] | None = None) -> str:
+    """The prompt for this user, then the answer-language rule and, when there is one, the focus note.
+    They are part of the one system message: some providers accept a system message only first."""
     portal = (ctx.org_type or "").title() or "portal"
     prompt = SYSTEM_PROMPT if uploads else READ_ONLY_PROMPT
-    return prompt.format(portal=portal, today=date.today().isoformat())
+    text = prompt.format(portal=portal, today=date.today().isoformat()).rstrip() + "\n\n" + language_rule(language)
+    note = focus_note(focus)
+    return f"{text}\n\n{note}" if note else text
 
 
 def build_messages(ctx: UserContext, history: list[dict[str, Any]], question: str,
-                   uploads: bool = True) -> list[BaseMessage]:
+                   uploads: bool = True, language: str | None = None,
+                   focus: dict[str, Any] | None = None) -> list[BaseMessage]:
     """System prompt, then the stored turns, then the new question."""
-    messages: list[BaseMessage] = [SystemMessage(build_system_prompt(ctx, uploads))]
+    messages: list[BaseMessage] = [SystemMessage(build_system_prompt(ctx, uploads, language, focus))]
     for turn in history:
         messages.append((HumanMessage if turn["role"] == "user" else AIMessage)(turn["content"]))
     messages.append(HumanMessage(question))
@@ -136,7 +169,27 @@ def source_of(tool_call: dict[str, Any], msg: ToolMessage) -> dict[str, Any]:
     artifact = msg.artifact if isinstance(msg.artifact, dict) else {}
     ok = bool(artifact.get("ok")) and msg.status != "error"
     cited = {k: v for k, v in artifact.items() if k != "cards"}  # cards (with cell values) travel in result["cards"]
-    return {"tool": tool_call["name"], **cited, "ok": ok}
+    # `args` are the model's own arguments (not the user or token), kept so a saved report can be run again
+    args = {k: v for k, v in (tool_call.get("args") or {}).items() if v is not None and v != "" and v != [] and v != {}}
+    return {"tool": tool_call["name"], **cited, "args": args, "ok": ok}
+
+
+def parsed_result(tool_call: dict[str, Any], msg: ToolMessage) -> dict[str, Any]:
+    """The tool message as {"tool", "ok", "data", "note"} for build_blocks. Unreadable content is a failed result."""
+    try:
+        body = json.loads(msg.content) if isinstance(msg.content, str) else {}
+    except ValueError:
+        body = {}
+    body = body if isinstance(body, dict) else {}
+    return {"tool": tool_call["name"], "ok": bool(body.get("ok")) and msg.status != "error",
+            "data": body.get("data"), "note": body.get("note")}
+
+
+def usage_of(ai: AIMessage | None) -> tuple[int, int, int]:
+    """(input, output, total) tokens of one model call; a provider that reports none counts as 0."""
+    meta = getattr(ai, "usage_metadata", None) or {}
+    inp, out = int(meta.get("input_tokens") or 0), int(meta.get("output_tokens") or 0)
+    return inp, out, int(meta.get("total_tokens") or inp + out)
 
 
 # --- reading the model's reply -----------------------------------------------------------------
@@ -157,27 +210,34 @@ def without_empty_text(ai: AIMessage) -> AIMessage:
 # --- the engine --------------------------------------------------------------------------------
 class ChatEngine:
     def __init__(self, llm: BaseChatModel, http_client: httpx.AsyncClient, tracing: Tracing | None = None,
-                 files: FileStore | None = None, cache: ToolCache | None = None, flight: SingleFlight | None = None):
+                 files: FileStore | None = None, cache: ToolCache | None = None, flight: SingleFlight | None = None,
+                 gate: Any = None):
         self.llm = llm
         self.http = http_client
         self.tracing = tracing or Tracing()  # a Tracing that was never started is a no-op
         self.files = files  # chat file store; without one, no file tools are offered
         self.cache = cache  # short-lived tool results; without one every read goes to the backend
         self.flight = flight  # one backend read for identical reads started together
+        self.gate = gate  # limits (app/core/limits.py): `gate.llm()` around each model call; tools use gate.backend()
 
     async def answer(self, ctx: UserContext, history: list[dict[str, Any]], question: str,
-                     session_id: str | None = None, file_ids: Sequence[str] = ()) -> dict[str, Any]:
+                     session_id: str | None = None, file_ids: Sequence[str] = (), language: str | None = None,
+                     focus: dict[str, Any] | None = None) -> dict[str, Any]:
         """The whole answer at once: runs the event stream to its end and returns the final result."""
         result: dict[str, Any] = {}
-        async for event in self.stream(ctx, history, question, session_id, file_ids=file_ids):
+        async for event in self.stream(ctx, history, question, session_id, file_ids=file_ids, language=language,
+                                       focus=focus):
             if event["type"] == "done":
                 result = event["result"]
         return result
 
     async def stream(self, ctx: UserContext, history: list[dict[str, Any]], question: str,
-                     session_id: str | None = None, file_ids: Sequence[str] = ()) -> AsyncIterator[dict[str, Any]]:
+                     session_id: str | None = None, file_ids: Sequence[str] = (), language: str | None = None,
+                     focus: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
         """Events for one question: {"type": "token", "text"}, {"type": "tool", "name"}, then one
-        {"type": "done", "result": {answer, followups, sources, tool_calls, files, cards}}.
+        {"type": "done", "result": {answer, followups, sources, tool_calls, files, cards, blocks, usage, focus}}.
+
+        `language` is a code such as "hi" (see LANGUAGES); `focus` is the session's last focus (focus.py).
 
         Text before a tool call is a preamble that is NOT part of the final answer, so a "tool" event
         tells the client to discard what it has shown so far; "done" carries the authoritative answer.
@@ -186,10 +246,32 @@ class ChatEngine:
         if file_ids:
             question = question_for(question)
         with self.tracing.trace(ctx, session_id, question) as run:
-            async for event in self._events(ctx, history, question, file_ids, run.callbacks):
+            async for event in self._events(ctx, history, question, file_ids, run.callbacks, language, focus):
                 if event["type"] == "done":
                     run.set_output(event["result"]["answer"], tool_calls=event["result"]["tool_calls"])
                 yield event
+
+    def _llm_slot(self):
+        """`async with` around one model call: the gate's llm slot, or nothing without a gate."""
+        return self.gate.llm() if self.gate is not None else contextlib.nullcontext()
+
+    @staticmethod
+    def _blocks(results: list[dict[str, Any]], ctx: UserContext) -> list[dict[str, Any]]:
+        """Tables and charts from the tool output. Drawing them is a bonus: it never fails the answer."""
+        try:
+            return build_blocks(results)
+        except Exception:
+            logger.exception("blocks_failed", extra={"user_id": ctx.user_id})
+            return []
+
+    @staticmethod
+    def _insights(results: list[dict[str, Any]], ctx: UserContext) -> list[dict[str, Any]]:
+        """Cards such as "sales are down 30%", from the figures the tools returned. A bonus: never fails the answer."""
+        try:
+            return build_insights(results)
+        except Exception:
+            logger.exception("insights_failed", extra={"user_id": ctx.user_id})
+            return []
 
     def _tools(self, ctx: UserContext) -> list[BaseTool]:
         """Portal lock + menu lock (+ role for file tools). File tools only when there is a file store."""
@@ -203,12 +285,13 @@ class ChatEngine:
         return self.files is not None and bool(file_tools_for(ctx.org_type, ctx.allowed_modules, ctx.role))
 
     async def _events(self, ctx: UserContext, history: list[dict[str, Any]], question: str,
-                      file_ids: Sequence[str], callbacks: list[Any]) -> AsyncIterator[dict[str, Any]]:
+                      file_ids: Sequence[str], callbacks: list[Any], language: str | None = None,
+                      focus: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
         tools = self._tools(ctx)
         by_name = {t.name: t for t in tools}  # only tools this user may use can execute
         # `configurable` carries the user, HTTP client and file store to the tools and is never traced.
         config = {"configurable": {"user_ctx": ctx, "http": self.http, "files": self.files, "cache": self.cache,
-                                   "flight": self.flight}, "callbacks": callbacks}
+                                   "flight": self.flight, "gate": self.gate}, "callbacks": callbacks}
 
         block, attached = describe_attachments(self.files, ctx.user_id, file_ids)
         if file_ids:
@@ -216,8 +299,12 @@ class ChatEngine:
                                                    "missing": len(set(file_ids)) - len(attached)})
         consumed_before = {f.file_id for f in attached if f.consumed}
         messages = build_messages(ctx, history, f"{block}\n\n{question}" if block else question,
-                                  uploads=self._can_upload(ctx) or bool(file_ids))
+                                  uploads=self._can_upload(ctx) or bool(file_ids), language=language, focus=focus)
         sources: list[dict[str, Any]] = []
+        results: list[dict[str, Any]] = []  # parsed tool messages, for the blocks
+        tokens = [0, 0, 0]
+        llm_calls = 0
+        tool_ms: list[dict[str, Any]] = []
         calls = 0
         retried_empty = False
 
@@ -225,14 +312,17 @@ class ChatEngine:
             model = bind_tools_for_turn(self.llm, tools, calls)
             ai: AIMessage | None = None
             hide_block = FollowupFilter()  # keeps the <followups> block off the screen
-            async for chunk in model.astream(messages, config={"callbacks": callbacks}):
-                ai = chunk if ai is None else ai + chunk  # chunks add up to the full message, tool calls included
-                shown = hide_block.feed(chunk.text) if chunk.text else ""
-                if shown:
-                    yield {"type": "token", "text": shown}
+            async with self._llm_slot():
+                async for chunk in model.astream(messages, config={"callbacks": callbacks}):
+                    ai = chunk if ai is None else ai + chunk  # chunks add up to the full message, tool calls included
+                    shown = hide_block.feed(chunk.text) if chunk.text else ""
+                    if shown:
+                        yield {"type": "token", "text": shown}
             if tail := hide_block.flush():
                 yield {"type": "token", "text": tail}
             ai = ai or AIMessage("")
+            llm_calls += 1
+            tokens = [a + b for a, b in zip(tokens, usage_of(ai))]
 
             # The model sometimes writes a tool call as text instead of making it. Run it for real, so
             # the markup is never shown as the answer; markup that can't be read is cut from the answer.
@@ -262,7 +352,12 @@ class ChatEngine:
                 yield {"type": "done", "result": {"answer": answer or (TOOL_LIMIT_ANSWER if over_budget else EMPTY_ANSWER),
                                                   "followups": followups,
                                                   "sources": sources, "tool_calls": calls,
-                                                  "files": collect_files(messages), "cards": cards}}
+                                                  "files": collect_files(messages), "cards": cards,
+                                                  "blocks": self._insights(results, ctx) + self._blocks(results, ctx),
+                                                  "usage": {"model": settings.LLM_MODEL, "input_tokens": tokens[0],
+                                                            "output_tokens": tokens[1], "total_tokens": tokens[2],
+                                                            "llm_calls": llm_calls, "tool_ms": tool_ms},
+                                                  "focus": derive_focus(focus, sources)}}
                 return
 
             messages.append(without_empty_text(ai))
@@ -273,8 +368,11 @@ class ChatEngine:
                     continue
                 calls += 1
                 yield {"type": "tool", "name": tc["name"]}
+                started = time.perf_counter()
                 msg = await run_tool_call(tc, by_name, config, ctx)
+                tool_ms.append({"tool": tc["name"], "ms": round((time.perf_counter() - started) * 1000)})
                 source = source_of(tc, msg)
                 sources.append(source)
+                results.append(parsed_result(tc, msg))
                 logger.info("tool_call", extra={"tool": tc["name"], "ok": source["ok"], "user_id": ctx.user_id})
                 messages.append(msg)

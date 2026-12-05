@@ -19,3 +19,4 @@ fakeredis>=2.20             # tests/test_sessions.py
 sqlalchemy[asyncio]>=2.0    # chat history and audit log (app/history/); only used when DATABASE_URL is set
 asyncpg>=0.29               # the Postgres driver for it
 aiosqlite>=0.20             # tests/app/test_history.py runs the same SQL on SQLite
+reportlab>=4.0               # PDF export of an answer (app/files/export.py)

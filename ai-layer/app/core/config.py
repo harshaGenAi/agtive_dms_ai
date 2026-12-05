@@ -34,8 +34,22 @@ class Settings(BaseSettings):
     SESSION_TTL_SECONDS: int = 86400
     # Tool results are reused for this many seconds (per user; in Redis when REDIS_URL is set). 0 turns it off.
     TOOL_CACHE_SECONDS: int = 60
+    # Usage (app/history/usage.py). Tokens one user may use per UTC day; 0 turns the quota off.
+    DAILY_TOKEN_QUOTA_PER_USER: int = 0
     # Permanent chat history and audit log. Empty keeps nothing (see app/history/). postgresql://user:pass@host/db
     DATABASE_URL: str = ""
+    # Limits (app/core/limits.py). Requests per minute per user and per organisation; 0 turns a limit off.
+    RATE_LIMIT_PER_USER_PER_MINUTE: int = 30
+    RATE_LIMIT_PER_ORG_PER_MINUTE: int = 300
+    # Concurrency caps, per process. 0 means no cap. A call waits at most GATE_WAIT_SECONDS for a slot.
+    MAX_CONCURRENT_LLM_CALLS: int = 8
+    MAX_CONCURRENT_BACKEND_CALLS: int = 24
+    MAX_CONCURRENT_BACKEND_CALLS_PER_USER: int = 4
+    GATE_WAIT_SECONDS: float = 20
+    # The user context (menu and profile) is reused per token for this many seconds. 0 turns it off.
+    TOKEN_CONTEXT_CACHE_SECONDS: int = 120
+    # An Idempotency-Key replays the first answer for this long (app/core/idempotency.py).
+    IDEMPOTENCY_TTL_SECONDS: int = 86400
 
     @property
     def base_url(self) -> str:

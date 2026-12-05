@@ -20,6 +20,7 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool, StaticPool
 
+from . import models_extra  # noqa: F401  (registers the feedback, report, preference and usage tables)
 from .models import audit_log, conversations, messages, metadata
 
 logger = logging.getLogger(__name__)
@@ -75,7 +76,8 @@ class HistoryStore:
         self.engine = engine
 
     async def record_turn(self, *, ctx: Any, session_id: str, question: str, answer: str,
-                          sources: list[dict[str, Any]] | None, files: int, duration_ms: int) -> None:
+                          sources: list[dict[str, Any]] | None, files: int, duration_ms: int,
+                          blocks: list[dict[str, Any]] | None = None) -> None:
         """One question and answer: the conversation row, both messages and the audit row, in one transaction."""
         try:
             async with self.engine.begin() as conn:
@@ -89,9 +91,9 @@ class HistoryStore:
                     logger.warning("history_owner_mismatch", extra={"user_id": ctx.user_id})
                     return
                 await conn.execute(insert(messages), [
-                    {"conversation_id": session_id, "role": "user", "content": question, "sources": None},
+                    {"conversation_id": session_id, "role": "user", "content": question, "sources": None, "blocks": None},
                     {"conversation_id": session_id, "role": "assistant", "content": answer,
-                     "sources": sources or None},
+                     "sources": sources or None, "blocks": blocks or None},
                 ])
                 await conn.execute(update(conversations).where(conversations.c.id == session_id).values(
                     message_count=conversations.c.message_count + 2, updated_at=func.now()))
@@ -154,7 +156,7 @@ class HistoryStore:
             return None
         return {"id": conv.id, "title": conv.title, "created_at": _iso(conv.created_at),
                 "updated_at": _iso(conv.updated_at),
-                "messages": [{"role": m.role, "content": m.content, "sources": m.sources,
+                "messages": [{"role": m.role, "content": m.content, "sources": m.sources, "blocks": m.blocks,
                               "created_at": _iso(m.created_at)} for m in rows]}
 
     async def delete_conversation(self, user_id: str | None, session_id: str) -> bool:

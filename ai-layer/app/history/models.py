@@ -33,6 +33,7 @@ messages = Table(
     Column("role", String(16), nullable=False),  # "user" or "assistant"
     Column("content", Text, nullable=False),
     Column("sources", _json),  # citations of an assistant answer
+    Column("blocks", _json),  # tables and charts shown with an assistant answer (see app/chat/blocks.py)
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Index("ix_messages_conversation", "conversation_id", "id"),
 )

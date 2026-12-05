@@ -11,7 +11,10 @@ ai-layer/
     core/                   config, LLM client, Langfuse tracing, result trimmer, tool-result cache
     chat/                   chat engine (tool loop), follow-ups, text-call parsing
     session/                who is asking (context.py) and the fast conversation copy (store.py: memory or Redis)
-    history/                the permanent record in SQL: conversations, messages, audit log
+    history/                the permanent record in SQL: conversations, messages, audit log, feedback, reports, preferences, usage
+    routes/                 HTTP routes of the optional features (feedback, reports, preferences, usage, export, alerts)
+    alerts/                 alert rules per portal and their snooze state
+    insights.py             insight cards from tool figures
     files/                  attachments, sheet parsing, templates, bulk upload, edits, file store
   tools/                  the read tools the model may call
     _base.py                decorators and the one function that calls the backend
@@ -166,6 +169,41 @@ A read tool's result is reused for `TOOL_CACHE_SECONDS` (default 60, 0 turns it 
 - Only successful reads are kept. After a bulk upload the user's cached reads are dropped, so the next question sees the new data. Data changed elsewhere (another screen, another user) can still show up to `TOOL_CACHE_SECONDS` late.
 - A cache hit shows `"cached": true` in the citation. A Redis problem is just a miss.
 - Two partner readers (`campaigns/metrics.py`, `inventory/metrics.py`) call the backend directly and are not cached yet.
+
+## Limits and retries
+
+**Limits and retries.** `app/core/limits.py` protects the service from overload. Chat requests are limited per user and per organisation in a one-minute window (`RATE_LIMIT_PER_USER_PER_MINUTE`, `RATE_LIMIT_PER_ORG_PER_MINUTE`, 0 = off); over the limit the answer is 429 with a `Retry-After` header. A gate caps concurrent LLM calls (`MAX_CONCURRENT_LLM_CALLS`) and backend reads, globally and per user (`MAX_CONCURRENT_BACKEND_CALLS`, `..._PER_USER`), so one heavy question cannot flood the DMS backend; a call that cannot get a slot within `GATE_WAIT_SECONDS` fails with a plain "busy, try again" message. Counters live in Redis when `REDIS_URL` is set (shared by every worker) and in memory otherwise; a broken Redis lets requests through. Gate caps are per process.
+
+The user context (menu and profile) is cached per token for `TOKEN_CONTEXT_CACHE_SECONDS` (key = SHA-256 of the token; a revoked permission can show for up to that long; failed or partial results are never cached).
+
+`app/core/idempotency.py`: a POST with an `Idempotency-Key` header (1-128 characters: letters, digits, `- _ . :`) returns the first 2xx answer on retry (header `Idempotent-Replay: true`), kept 24 hours per user and route. The same key while the first request runs, or with a different body, gets 409; errors release the key. `/chat/stream` is not replayed.
+
+## Answers with charts, tables and insights
+
+**Answers with charts and tables.** After the tools have run, `app/chat/blocks.py` turns their output into at most three
+structured blocks (tables of list results, bar/line/pie charts of the groupings the totals tools already compute)
+and returns them as `blocks` next to `sources`. They come from tool output only, never from the model's text, and carry
+no ids, contact details or secrets. Each turn also returns `usage` (tokens of every model call, model name and the time of
+each tool call), a `focus` (the last period and the names or business ids looked up, from `app/chat/focus.py`, kept in
+the session store next to the turns so "last month?" and "and for him?" work), and every source carries the model's
+tool `args`. `language` (en, hi, bn, ta, te, kn, ml, mr, gu, pa, or, as, ur) makes the assistant answer in that language
+(names, codes and numbers stay as they are); without it the assistant replies in the language the user wrote in.
+`ChatEngine(gate=...)` wraps each model call in `gate.llm()` (see `app/core/limits.py`).
+
+## Feedback, saved reports, preferences and usage
+
+**Feedback, saved reports, preferences and usage.** With `DATABASE_URL` set, four more small features use the same database (`app/history/features.py`, routes in `app/routes/`). `POST /feedback` records a thumbs up or down (with an optional reason of up to 500 characters) on an answer; one vote per user and answer, a second vote replaces the first. `scripts/export_feedback.py --i-understand-this-contains-business-data` writes the rated answers as JSONL (question, answer, tools, rating, reason; no user ids) as the seed of a regression question set. `POST /reports` pins an answer; `POST /reports/{id}/run` repeats its tool calls with fresh data (no model, the user's own role and menu lock apply, at most 8 calls, the tool cache is bypassed). `GET/PUT /preferences` keep the language, the default period and up to 10 favourite questions. `usage_events` records tokens and tool time per request; `GET /usage/me` shows the caller's totals and `GET /usage/summary` (Super Admin only) the totals per day, tool and organisation type. `DAILY_TOKEN_QUOTA_PER_USER` (default 0 = off) refuses a chat with 429 once the user's tokens for the UTC day are used up. Reasons, favourite questions and report answers are user or business text: they are stored, never logged.
+
+## Export, alerts and insight cards
+
+**Export, alerts and insight cards.** `POST /export` turns a stored answer (text, tables and charts) into an XLSX or a
+PDF for the owner of the chat (needs `DATABASE_URL`); cells that start with `=`, `+`, `-` or `@` are neutralised, sheets
+are capped at 5000 rows and PDFs at 30 pages. `GET /alerts` works out rules such as stuck orders, low or expiring stock,
+overdue invoices and waiting payouts, per portal, from the existing read tools with the caller's own token and tool
+locks; `POST /alerts/{rule_id}/snooze` and `/dismiss` hide a rule for that user (kept in the `alert_state` table, 503
+without a database). Alerts are pulled when the app asks: scheduled reports and WhatsApp or e-mail delivery need a
+long-lived background credential the backend does not give us, so they are out of scope. Answers can also carry up to
+three deterministic insight cards (blocks of type `insight`, from `app/insights.py`) with figures copied from the tool output.
 
 ## Tracing with Langfuse
 
