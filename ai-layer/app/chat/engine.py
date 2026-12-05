@@ -21,6 +21,7 @@ from tools import tools_for
 from tools.files import file_tools_for
 
 from app.files.attachments import collect_cards, collect_files, confirm_cards, describe_attachments, question_for
+from app.core.cache import SingleFlight, ToolCache
 from app.core.config import settings
 from app.files.store import FileStore
 from app.chat.followups import FollowupFilter, split_followups
@@ -156,11 +157,13 @@ def without_empty_text(ai: AIMessage) -> AIMessage:
 # --- the engine --------------------------------------------------------------------------------
 class ChatEngine:
     def __init__(self, llm: BaseChatModel, http_client: httpx.AsyncClient, tracing: Tracing | None = None,
-                 files: FileStore | None = None):
+                 files: FileStore | None = None, cache: ToolCache | None = None, flight: SingleFlight | None = None):
         self.llm = llm
         self.http = http_client
         self.tracing = tracing or Tracing()  # a Tracing that was never started is a no-op
         self.files = files  # chat file store; without one, no file tools are offered
+        self.cache = cache  # short-lived tool results; without one every read goes to the backend
+        self.flight = flight  # one backend read for identical reads started together
 
     async def answer(self, ctx: UserContext, history: list[dict[str, Any]], question: str,
                      session_id: str | None = None, file_ids: Sequence[str] = ()) -> dict[str, Any]:
@@ -204,7 +207,8 @@ class ChatEngine:
         tools = self._tools(ctx)
         by_name = {t.name: t for t in tools}  # only tools this user may use can execute
         # `configurable` carries the user, HTTP client and file store to the tools and is never traced.
-        config = {"configurable": {"user_ctx": ctx, "http": self.http, "files": self.files}, "callbacks": callbacks}
+        config = {"configurable": {"user_ctx": ctx, "http": self.http, "files": self.files, "cache": self.cache,
+                                   "flight": self.flight}, "callbacks": callbacks}
 
         block, attached = describe_attachments(self.files, ctx.user_id, file_ids)
         if file_ids:

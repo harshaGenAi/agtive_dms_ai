@@ -10,6 +10,7 @@ Suggested order: Redis sessions, Postgres conversations with the audit log, the 
 |---|---|
 | Redis session store | **Done 2026-12-05** (`app/session/store.py`, `REDIS_URL`; not yet checked against a real Redis server) |
 | Postgres conversations and messages, audit log (Database items 1 and 2) | **Done 2026-12-05** (`app/history/`, `DATABASE_URL`; tested on SQLite, not yet on a real Postgres; no migrations tool or retention yet) |
+| Tool-result cache (Redis item 2) | **Done 2026-12-05** (`app/core/cache.py`, `TOOL_CACHE_SECONDS`, memory or Redis; fakeredis only) |
 | Everything else below | Not started |
 
 ## Redis

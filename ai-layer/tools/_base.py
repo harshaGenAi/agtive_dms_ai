@@ -11,7 +11,8 @@ signature, and any value put into a path is refused if it is "." or "..".
 {org_id}-style placeholders in a path come from the logged-in user, never from the model.
 
 Run-time inputs (the user and the HTTP client) travel in `config["configurable"]`, which the model
-never sees: {"user_ctx": UserContext, "http": httpx.AsyncClient}.
+never sees: {"user_ctx": UserContext, "http": httpx.AsyncClient}, and optionally "cache" and "flight"
+(app/core/cache.py), which `call` uses to reuse a result for a few seconds.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from langchain_core.tools import StructuredTool
 from langchain_core.tools import tool as lc_tool
 from pydantic import Field
 
+from app.core.cache import cache_key
 from app.core.config import settings
 from app.session.context import UserContext
 from app.core.trimmer import _rows_of, trim
@@ -347,8 +349,36 @@ async def call(config: RunnableConfig, path: str, args: dict[str, Any] | None = 
     req, failure = _prepare(config, path, args, context_query)
     if failure:
         return failure
-    return await _send_tool_request(req, "GET", "You don't have access to this data.",
-                                    "The backend returned an error", fields=fields, enrich=enrich, record=record, params=req.args)
+
+    async def fetch():
+        return await _send_tool_request(req, "GET", "You don't have access to this data.",
+                                        "The backend returned an error", fields=fields, enrich=enrich, record=record,
+                                        params=req.args)
+
+    conf = (config or {}).get("configurable", {})
+    cache = conf.get("cache")
+    if cache is None or cache.ttl <= 0 or not req.ctx.user_id:
+        return await fetch()
+    key = cache_key(req.ctx.user_id, req.ctx.token, [req.path, req.args, fields, _callable_id(enrich), record])
+    if hit := await cache.get(key):
+        return hit[0], {**hit[1], "cached": True}
+
+    async def fetch_and_keep():
+        result = await fetch()
+        if result[1].get("ok"):  # a refusal or an outage is never kept
+            await cache.set(key, result)
+        return result
+
+    flight = conf.get("flight")
+    return await (flight.run(key, fetch_and_keep) if flight else fetch_and_keep())
+
+
+def _callable_id(fn: Callable | None) -> str | None:
+    """A stable name for the enrich function, so two tools that read the same route differently never share an entry."""
+    code = getattr(fn, "__code__", None)
+    if fn is None:
+        return None
+    return f"{fn.__module__}:{fn.__qualname__}:{code.co_firstlineno}" if code else repr(fn)
 
 
 async def write_call(config: RunnableConfig, path: str, args: dict[str, Any] | None = None,

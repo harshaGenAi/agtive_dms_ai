@@ -8,7 +8,7 @@ A separate FastAPI app that answers partner questions in chat. It answers questi
 ai-layer/
   app/                    the FastAPI service
     main.py                 routes and start-up (run it: uvicorn app.main:app)
-    core/                   config, LLM client, Langfuse tracing, result trimmer
+    core/                   config, LLM client, Langfuse tracing, result trimmer, tool-result cache
     chat/                   chat engine (tool loop), follow-ups, text-call parsing
     session/                who is asking (context.py) and the fast conversation copy (store.py: memory or Redis)
     history/                the permanent record in SQL: conversations, messages, audit log
@@ -156,6 +156,16 @@ Optional. Set `DATABASE_URL=postgresql://user:password@host:5432/dbname` and eve
 - The audit log has one row per request: user, organisation, role, session, status, the tool names that ran (with ok or not), counts of characters and files, and the duration. It holds no question or answer text and no tool results, and it survives the deletion of a chat.
 - A database problem never fails a chat: the write is logged (`history_unavailable`) and skipped.
 - The messages are a permanent copy of business questions and answers. Decide a retention period before production; there is none yet.
+
+## Tool-result cache
+
+A read tool's result is reused for `TOOL_CACHE_SECONDS` (default 60, 0 turns it off). It saves the repeat reads of one question (the model calling the same tool twice, or the totals tools that read 20 to 30 pages) and identical reads started together make one backend call. It is kept in memory, or in Redis when `REDIS_URL` is set so every worker shares it (`app/core/cache.py`).
+
+- What is kept is the finished tool result (already slimmed and redacted), never the backend's raw reply.
+- Keys start with the user id and hold a hash of the token, so one user is never served another's result and a new login starts empty.
+- Only successful reads are kept. After a bulk upload the user's cached reads are dropped, so the next question sees the new data. Data changed elsewhere (another screen, another user) can still show up to `TOOL_CACHE_SECONDS` late.
+- A cache hit shows `"cached": true` in the citation. A Redis problem is just a miss.
+- Two partner readers (`campaigns/metrics.py`, `inventory/metrics.py`) call the backend directly and are not cached yet.
 
 ## Tracing with Langfuse
 

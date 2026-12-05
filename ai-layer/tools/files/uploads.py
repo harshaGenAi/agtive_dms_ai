@@ -189,7 +189,7 @@ class DocSlot:
     required: bool = True
 
 
-async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str, file_id: str,
+async def _upload_now(config: RunnableConfig, kind: str, path: str, file_field: str, file_id: str,
                   companion_field: str, companion_id: str | None,
                   override_duplicate: bool = False, *, docs: Sequence[DocSlot] = (),
                   form: dict[str, str] | None = None, echo: dict[str, Any] | None = None) -> tuple[str, dict]:
@@ -313,6 +313,18 @@ async def _upload(config: RunnableConfig, kind: str, path: str, file_field: str,
     out.update(echo or {})  # what was sent besides the sheet, so the answer can state it exactly
     artifact = {"ok": True, **source, "files": [_file_ref(working)] if working else []}
     return json.dumps(out), artifact
+
+
+async def _upload(config: RunnableConfig, *args: Any, **kwargs: Any) -> tuple[str, dict]:
+    """Run the upload, then drop the user's cached reads: the upload may have changed what the read tools return
+    (cleared even when the upload failed, since a part of it may have gone through)."""
+    try:
+        return await _upload_now(config, *args, **kwargs)
+    finally:
+        cache = ((config or {}).get("configurable") or {}).get("cache")
+        ctx = ((config or {}).get("configurable") or {}).get("user_ctx")
+        if cache is not None and ctx is not None and ctx.user_id:
+            await cache.clear_user(ctx.user_id)
 
 
 @file_tool(PRODUCT_UPLOAD_PORTALS, PRODUCT_UPLOAD_MODULE)

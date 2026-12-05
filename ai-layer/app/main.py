@@ -39,6 +39,7 @@ from app.files.store import FileNotFound, FileStore, FileStoreFull
 from app.core.llm import create_llm
 from app.core.observability import Tracing
 from app.session.context import UserContext, build_context
+from app.core.cache import SingleFlight, create_cache
 from app.history import create_history
 from app.session.store import MemoryStore, SessionOwnerError, create_store
 from app.files.sheets import SheetError, inspect_sheet, parse_sheet
@@ -61,7 +62,10 @@ async def lifespan(app: FastAPI):
     app.state.sessions = await create_store(settings.REDIS_URL, ttl=settings.SESSION_TTL_SECONDS,
                                             max_turns=MAX_HISTORY_TURNS, memory=_memory_sessions)
     app.state.history = await create_history(settings.DATABASE_URL)
+    app.state.cache = await create_cache(settings.REDIS_URL, settings.TOOL_CACHE_SECONDS)
+    app.state.flight = SingleFlight()
     yield
+    await app.state.cache.close()
     await app.state.history.close()
     await app.state.sessions.close()
     app.state.tracing.stop()
@@ -221,7 +225,8 @@ async def record_failure(ctx: UserContext, sid: str, req: ChatRequest, status: i
 
 
 def new_engine() -> ChatEngine:
-    return ChatEngine(create_llm(), app.state.http, app.state.tracing, files=app.state.files)
+    return ChatEngine(create_llm(), app.state.http, app.state.tracing, files=app.state.files, cache=app.state.cache,
+                      flight=app.state.flight)
 
 
 @app.post("/chat")

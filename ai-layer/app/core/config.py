@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # Chat sessions. Empty REDIS_URL keeps them in memory (lost on restart, not shared between workers).
     REDIS_URL: str = ""
     SESSION_TTL_SECONDS: int = 86400
+    # Tool results are reused for this many seconds (per user; in Redis when REDIS_URL is set). 0 turns it off.
+    TOOL_CACHE_SECONDS: int = 60
     # Permanent chat history and audit log. Empty keeps nothing (see app/history/). postgresql://user:pass@host/db
     DATABASE_URL: str = ""
 
