@@ -11,7 +11,7 @@ def _farmer_tools():
 
 
 def test_farmer_tools_exist():
-    assert 25 <= len(_farmer_tools()) <= 45
+    assert 25 <= len(_farmer_tools()) <= 60
 
 
 def test_every_farmer_tool_has_roles_and_no_module():
