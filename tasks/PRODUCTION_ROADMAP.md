@@ -9,7 +9,7 @@ Suggested order: Redis sessions, Postgres conversations with the audit log, the 
 | Item | State |
 |---|---|
 | Redis session store | **Done 2026-12-05** (`app/session/store.py`, `REDIS_URL`; not yet checked against a real Redis server) |
-| Postgres conversations and messages, audit log (Database items 1 and 2) | **Done 2026-12-05** (`app/history/`, `DATABASE_URL`; tested on SQLite, not yet on a real Postgres; no migrations tool or retention yet) |
+| Postgres conversations and messages, audit log (Database items 1 and 2) | **Done 2026-12-05** (`app/history/`, `DATABASE_URL`; verified on real Postgres 2026-12-06; Alembic migrations and retention added 2026-12-06) |
 | Tool-result cache (Redis item 2) | **Done 2026-12-05** (`app/core/cache.py`, `TOOL_CACHE_SECONDS`, memory or Redis; fakeredis only) |
 | Rate limits, concurrency gate, user-context cache, idempotency keys (Redis 3, 4, 6) | **Done 2026-12-05** (`app/core/limits.py`, `idempotency.py`, `app/session/context_cache.py`) |
 | Feedback, saved reports, preferences, usage and quota (Database 3 to 6) | **Done 2026-12-05** (`app/history/`, `app/routes/`) |

@@ -20,3 +20,4 @@ sqlalchemy[asyncio]>=2.0    # chat history and audit log (app/history/); only us
 asyncpg>=0.29               # the Postgres driver for it
 aiosqlite>=0.20             # tests/app/test_history.py runs the same SQL on SQLite
 reportlab>=4.0               # PDF export of an answer (app/files/export.py)
+alembic>=1.13               # schema migrations of the history tables (migrations/)

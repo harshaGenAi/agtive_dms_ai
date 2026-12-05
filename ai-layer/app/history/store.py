@@ -7,8 +7,8 @@ after the fast copy expired, and gives the owner of the system an audit trail.
 Failures never reach the user's chat: every write logs `history_unavailable` and moves on, every read returns
 an empty result. With no DATABASE_URL, NullHistory is used and the history routes answer 503.
 
-Tables are created at start-up if missing (create_all). That is enough for the first version; adopt Alembic
-before the first change to a table.
+Postgres: the schema is brought up to date at start-up by the Alembic migrations in ai-layer/migrations
+(DB_AUTO_MIGRATE=false skips that when a release process runs `alembic upgrade head` itself). SQLite (tests): create_all.
 """
 from __future__ import annotations
 
@@ -21,6 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool, StaticPool
 
 from . import models_extra  # noqa: F401  (registers the feedback, report, preference and usage tables)
+from app.core.config import settings
+from .migrate import upgrade_to_head
+from .retention import purge
 from .models import audit_log, conversations, messages, metadata
 
 logger = logging.getLogger(__name__)
@@ -64,6 +67,9 @@ class NullHistory:
 
     async def delete_conversation(self, *args: Any, **kwargs: Any) -> bool:
         return False
+
+    async def purge(self, *args: Any, **kwargs: Any) -> dict[str, int]:
+        return {}
 
     async def close(self) -> None:
         return None
@@ -173,6 +179,10 @@ class HistoryStore:
             logger.warning("history_unavailable", extra={"op": "delete"}, exc_info=True)
             return False
 
+    async def purge(self, history_days: int, log_days: int) -> dict[str, int]:
+        """Delete what is older than the retention periods (0 keeps that kind). See app/history/retention.py."""
+        return await purge(self.engine, history_days, log_days)
+
     async def close(self) -> None:
         try:
             await self.engine.dispose()
@@ -203,7 +213,10 @@ async def create_history(url: str) -> HistoryStore | NullHistory:
         engine = create_async_engine(url, pool_pre_ping=True)
     try:
         async with engine.begin() as conn:
-            await conn.run_sync(metadata.create_all)
+            if url.startswith("sqlite"):  # tests: no migrations, just the tables
+                await conn.run_sync(metadata.create_all)
+            elif settings.DB_AUTO_MIGRATE:
+                await conn.run_sync(upgrade_to_head)
         logger.info("history=database")
     except Exception:
         logger.warning("history=database but it is not reachable or the tables could not be created; "

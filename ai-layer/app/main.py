@@ -5,6 +5,7 @@ Run: uvicorn app.main:app --port 8019
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import time
@@ -44,6 +45,7 @@ from app.core.cache import SingleFlight, create_cache
 from app.core.idempotency import create_idempotency, run_once
 from app.core.limits import create_gate, create_limiter, rate_limit_dependency
 from app.history import create_history
+from app.history.retention import run_forever as retention_loop
 from app.history.features import Features
 from app.history.usage import QuotaExceeded
 from app.routes import alerts as alerts_routes
@@ -81,7 +83,10 @@ async def lifespan(app: FastAPI):
     app.state.idempotency = await create_idempotency(settings.REDIS_URL, settings.IDEMPOTENCY_TTL_SECONDS)
     app.state.context_cache = await create_context_cache(settings.REDIS_URL, settings.TOKEN_CONTEXT_CACHE_SECONDS)
     set_context_cache(app.state.context_cache)
+    retention = asyncio.create_task(retention_loop(app.state.history, settings.HISTORY_RETENTION_DAYS,
+                                                   settings.LOG_RETENTION_DAYS, settings.RETENTION_CHECK_HOURS))
     yield
+    retention.cancel()
     set_context_cache(None)
     await app.state.context_cache.close()
     await app.state.idempotency.close()

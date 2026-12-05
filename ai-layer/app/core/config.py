@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     DAILY_TOKEN_QUOTA_PER_USER: int = 0
     # Permanent chat history and audit log. Empty keeps nothing (see app/history/). postgresql://user:pass@host/db
     DATABASE_URL: str = ""
+    # Apply pending migrations (ai-layer/migrations) when the service starts. Turn off if you run `alembic upgrade head`.
+    DB_AUTO_MIGRATE: bool = True
+    # Retention, in days; 0 keeps everything. Chats (with their messages and votes) are dropped when not touched for
+    # HISTORY_RETENTION_DAYS; audit rows and usage events after LOG_RETENTION_DAYS. Checked every RETENTION_CHECK_HOURS.
+    HISTORY_RETENTION_DAYS: int = 0
+    LOG_RETENTION_DAYS: int = 0
+    RETENTION_CHECK_HOURS: int = 6
     # Limits (app/core/limits.py). Requests per minute per user and per organisation; 0 turns a limit off.
     RATE_LIMIT_PER_USER_PER_MINUTE: int = 30
     RATE_LIMIT_PER_ORG_PER_MINUTE: int = 300

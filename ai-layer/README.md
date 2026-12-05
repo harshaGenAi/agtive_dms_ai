@@ -160,7 +160,7 @@ Optional. Set `DATABASE_URL=postgresql://user:password@host:5432/dbname` and eve
 - A chat continues where it left off: if the session's fast copy expired or the service restarted, the last turns are loaded back from the database.
 - The audit log has one row per request: user, organisation, role, session, status, the tool names that ran (with ok or not), counts of characters and files, and the duration. It holds no question or answer text and no tool results, and it survives the deletion of a chat.
 - A database problem never fails a chat: the write is logged (`history_unavailable`) and skipped.
-- The messages are a permanent copy of business questions and answers. Decide a retention period before production; there is none yet.
+- The messages are a permanent copy of business questions and answers. Set `HISTORY_RETENTION_DAYS` (chats) and `LOG_RETENTION_DAYS` (audit and usage rows) before production; 0 keeps everything. A background task purges every `RETENTION_CHECK_HOURS`. The schema is versioned with Alembic (`migrations/README.md`) and applied at start-up on Postgres.
 
 ## Tool-result cache
 
