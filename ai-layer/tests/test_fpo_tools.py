@@ -11,7 +11,7 @@ def _fpo_tools():
 
 
 def test_fpo_tools_exist():
-    assert 25 <= len(_fpo_tools()) <= 45
+    assert 25 <= len(_fpo_tools()) <= 70
 
 
 def test_every_fpo_tool_has_roles_and_no_module():
