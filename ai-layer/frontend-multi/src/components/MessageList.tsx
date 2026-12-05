@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { ActionResult, Card, FileRef } from "../api/types";
 import { cardKey, type ChatMessage } from "../hooks/useChat";
-import { MessageBubble } from "./MessageBubble";
+import { storedIndexes } from "../lib/messageIndex";
+import { MessageBubble, type AnswerContext } from "./MessageBubble";
 
 interface Props {
   messages: ChatMessage[];
@@ -12,11 +13,13 @@ interface Props {
   onApprove: (card: Card) => Promise<ActionResult>;
   onReject: (card: Card) => Promise<ActionResult>;
   onDownload: (file: FileRef) => Promise<string | null>;
+  /** Shared by every answer; the list adds each answer's own index and question. */
+  answerBase?: Omit<AnswerContext, "messageIndex" | "question">;
 }
 
 const NEAR_BOTTOM_PX = 80;
 
-export function MessageList({ messages, busy, onRetry, onConfirm, onCancel, onApprove, onReject, onDownload }: Props) {
+export function MessageList({ messages, busy, onRetry, onConfirm, onCancel, onApprove, onReject, onDownload, answerBase }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const stick = useRef(true); // follow new text only while the user is already at the bottom
 
@@ -35,10 +38,12 @@ export function MessageList({ messages, busy, onRetry, onConfirm, onCancel, onAp
   for (const m of messages)
     for (const c of m.cards ?? []) if (c.type === "edit_proposal") latestProposal.set(c.file_id, `${m.id}:${cardKey(c)}`);
 
+  const indexes = storedIndexes(messages);
+
   return (
     <div className="log" ref={box} onScroll={onScroll} aria-live="polite">
-      {messages.map((m) => (
-        <MessageBubble key={m.id} message={m} onRetry={onRetry} canRetry={!busy} busy={busy} onConfirm={onConfirm} onCancel={onCancel} onApprove={onApprove} onReject={onReject} latestProposal={latestProposal} onDownload={onDownload} />
+      {messages.map((m, i) => (
+        <MessageBubble key={m.id} message={m} answer={answerBase && { ...answerBase, messageIndex: indexes.get(m.id) ?? null, question: messages[i - 1]?.text }} onRetry={onRetry} canRetry={!busy} busy={busy} onConfirm={onConfirm} onCancel={onCancel} onApprove={onApprove} onReject={onReject} latestProposal={latestProposal} onDownload={onDownload} />
       ))}
     </div>
   );

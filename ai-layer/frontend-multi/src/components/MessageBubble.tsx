@@ -2,7 +2,8 @@ import type { ActionResult, Card, FileRef } from "../api/types";
 import { cardKey, type ChatMessage } from "../hooks/useChat";
 import { CardView } from "./ConfirmCard";
 import { FileChip } from "./FileChip";
-import { CopyButton } from "./CopyButton";
+import { AnswerActions } from "./AnswerActions";
+import { BlockList } from "./blocks/BlockList";
 import { Markdown } from "./Markdown";
 
 interface Props {
@@ -17,9 +18,22 @@ interface Props {
   /** file_id -> `${message id}:${card key}` of the newest edit proposal for that file. */
   latestProposal: Map<string, string>;
   onDownload: (file: FileRef) => Promise<string | null>;
+  /** What the answer actions (feedback, export, save as report) need. Without it only Copy is shown. */
+  answer?: AnswerContext;
 }
 
-export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onCancel, onApprove, onReject, latestProposal, onDownload }: Props) {
+export interface AnswerContext {
+  token: string;
+  sessionId: string | null;
+  /** Position among the stored messages; null when the server has not stored this answer. */
+  messageIndex: number | null;
+  historyOn: boolean;
+  question?: string;
+  onUnauthorized: () => void;
+  onSaved?: () => void;
+}
+
+export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onCancel, onApprove, onReject, latestProposal, onDownload, answer }: Props) {
   if (message.role === "user") {
     return (
       <div className="bubble user">
@@ -75,11 +89,8 @@ export function MessageBubble({ message, onRetry, canRetry, busy, onConfirm, onC
             superseded={c.type === "edit_proposal" && latestProposal.get(c.file_id) !== `${message.id}:${cardKey(c)}`}
           />
         ))}
-      {message.status === "done" && (
-        <div className="actions">
-          <CopyButton text={message.text} />
-        </div>
-      )}
+      {message.status === "done" && <BlockList blocks={message.blocks} />}
+      {message.status === "done" && <AnswerActions text={message.text} {...(answer ?? { token: "", sessionId: null, messageIndex: null, historyOn: false, onUnauthorized: () => undefined })} />}
     </div>
   );
 }

@@ -25,6 +25,7 @@ import pytest
 from tests.fixtures.partner.orders import AUDIT, BY_NUMBER, NOW, ORDERS, PRICE, TODAY, backend
 from tests.helpers import CTX, invoke
 from tools.partner.orders import metrics as order_metrics
+from tools.partner.orders import totals as order_totals
 
 FINISHED = {"Delivered", "Collected", "Order Closed", "CANCELLED"}
 VALID, PARTIAL, GAP, WRONG = "VALID", "PARTIAL", "GAP", "WRONG"
@@ -46,7 +47,9 @@ class Ask:
 
     def __call__(self, tool: str, **args) -> dict:
         self.calls.append(tool)
+        # totals.py imported _today by name, so it needs its own patch (without it the answer depends on the real date)
         with mock.patch.object(order_metrics, "_today", return_value=TODAY), \
+                mock.patch.object(order_totals, "_today", return_value=TODAY), \
                 mock.patch.object(order_metrics, "_now", return_value=NOW):
             return json.loads(invoke(tool, args, backend, CTX).content)
 

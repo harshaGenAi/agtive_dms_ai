@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { approveEdits as approveEditsCall, confirmFile, deleteFile, downloadFile, rejectEdits as rejectEditsCall, streamChat, uploadFile } from "../api/client";
-import { ApiError, type ActionResult, type Card, type FileRef, type Inspection } from "../api/types";
+import { ApiError, type ActionResult, type Block, type Card, type Conversation, type FileRef, type Inspection } from "../api/types";
 import {
   companionsComplete,
   COMPANION_TTL_MS,
@@ -34,6 +34,8 @@ export interface ChatMessage {
   files?: FileRef[];
   /** Cards shown under the answer. */
   cards?: Card[];
+  /** Tables, charts and insight cards under the answer. */
+  blocks?: Block[];
   /** Ids sent with this user message (not shown), so a retry sends the same ones. */
   fileIds?: string[];
   /** False for errors where asking again would not help (a rejected upload). */
@@ -126,11 +128,13 @@ function planSend(ready: ReadyFile[], pending: Pending | null, held: (sheetId: s
 }
 
 /** The conversation: sends questions, fills the answer in as it streams, supports retry and file attachments. */
-export function useChat(token: string, onUnauthorized: () => void) {
+export function useChat(token: string, onUnauthorized: () => void, language: string | null = null) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusyState] = useState(false);
   const busyRef = useRef(false); // current value, for checks inside async code
   const sessionId = useRef<string | null>(null);
+  const [sid, setSid] = useState<string | null>(null); // the same id, for components that need it to render
+  const langRef = useRef(language); // only set when the user picked a language in this session
   const nextId = useRef(1);
   const abort = useRef<AbortController | null>(null); // the streaming turn
   const ops = useRef<AbortController | null>(null); // upload / confirm / cancel requests
@@ -149,6 +153,15 @@ export function useChat(token: string, onUnauthorized: () => void) {
   useEffect(() => {
     tokenRef.current = token;
   }, [token]);
+
+  useEffect(() => {
+    langRef.current = language;
+  }, [language]);
+
+  const setSession = (id: string | null) => {
+    sessionId.current = id;
+    if (mounted.current) setSid(id);
+  };
 
   const setBusy = (b: boolean) => {
     busyRef.current = b;
@@ -216,7 +229,7 @@ export function useChat(token: string, onUnauthorized: () => void) {
           question,
           sessionId.current,
           {
-            onSession: (id) => (sessionId.current = id),
+            onSession: (id) => setSession(id),
             onToken: (t) => {
               shown += t;
               patchLast({ text: shown, status: "streaming" });
@@ -231,14 +244,16 @@ export function useChat(token: string, onUnauthorized: () => void) {
           },
           abort.current.signal,
           fileIds,
+          langRef.current,
         );
-        sessionId.current = result.session_id;
+        setSession(result.session_id);
         setMessages((all) =>
           patchLastOf(all, (m) => ({
             text: result.answer,
             status: "done",
             files: addNew(m.files, result.files, sameFile),
             cards: addNew(m.cards, result.cards, sameCard),
+            blocks: result.blocks,
           })),
         );
       } catch (err) {
@@ -521,12 +536,31 @@ export function useChat(token: string, onUnauthorized: () => void) {
     ops.current?.abort();
     ops.current = null;
     discardTray();
-    sessionId.current = null;
+    setSession(null);
     pendingCompanion.current = null;
     companions.current.clear();
     setMessages([]);
     setBusy(false);
   }, []);
 
-  return { messages, busy, send, sendText, retry, reset, staged, trayNotice, stage, unstage, confirm, cancel, approveEdits, rejectEdits, download };
+  /** Shows a stored conversation and continues it: the next question uses its id as the session. */
+  const open = useCallback(
+    (conv: Conversation) => {
+      reset();
+      setSession(conv.id);
+      setMessages(
+        conv.messages.map((m) => ({
+          id: nextId.current++,
+          role: m.role,
+          text: m.content,
+          status: "done" as const,
+          blocks: m.role === "assistant" ? (m.blocks ?? undefined) : undefined,
+          fileIds: m.role === "user" ? [] : undefined,
+        })),
+      );
+    },
+    [reset],
+  );
+
+  return { messages, busy, sessionId: sid, open, send, sendText, retry, reset, staged, trayNotice, stage, unstage, confirm, cancel, approveEdits, rejectEdits, download };
 }

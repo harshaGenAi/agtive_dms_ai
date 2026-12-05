@@ -94,6 +94,8 @@ export interface ChatResult {
   followups?: string[];
   files?: FileRef[];
   cards?: Card[];
+  /** Tables, charts and insight cards built from the tool output. */
+  blocks?: Block[];
   sources: unknown[];
   tool_calls: number;
 }
@@ -117,4 +119,147 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);
   }
+}
+
+// ---------- blocks: tables, charts and insight cards under an answer ----------
+
+export type ColumnKind = "text" | "number" | "money" | "date" | "percent";
+export type Cell = string | number | null;
+
+export interface TableColumn {
+  key: string;
+  label: string;
+  kind: ColumnKind;
+}
+
+export interface TableBlock {
+  type: "table";
+  title: string;
+  columns: TableColumn[];
+  rows: Record<string, Cell>[];
+  total_rows?: number | null;
+  truncated?: boolean;
+}
+
+export interface ChartSeries {
+  name: string;
+  values: number[];
+}
+
+export interface ChartBlock {
+  type: "chart";
+  kind: "bar" | "line" | "pie";
+  title: string;
+  labels: string[];
+  series: ChartSeries[];
+  unit?: "INR" | "qty" | "count" | null;
+}
+
+export interface InsightBlock {
+  type: "insight";
+  severity: "info" | "warning" | "alert";
+  title: string;
+  detail: string;
+  figures: Record<string, number | string>;
+  tool: string;
+}
+
+/** A discriminated union on `type`: add new members here. Unknown types are skipped by the renderer. */
+export type Block = TableBlock | ChartBlock | InsightBlock;
+
+// ---------- history, feedback, reports ----------
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StoredMessage {
+  role: "user" | "assistant";
+  content: string;
+  sources: unknown[] | null;
+  blocks: Block[] | null;
+  created_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  messages: StoredMessage[];
+}
+
+export type Rating = "up" | "down";
+export type ExportFormat = "xlsx" | "pdf";
+
+export interface ReportSummary {
+  id: string;
+  title: string;
+  question: string;
+  tools: string[];
+  created_at: string;
+  last_run_at: string | null;
+}
+
+export interface ReportRunResult {
+  tool: string;
+  ok: boolean;
+  data: unknown;
+  note: string | null;
+}
+
+export interface ReportRun {
+  title: string;
+  question: string;
+  ran_at: string;
+  results: ReportRunResult[];
+}
+
+// ---------- preferences ----------
+
+export const LANGUAGES: { code: string; name: string }[] = [
+  { code: "en", name: "English" },
+  { code: "hi", name: "हिन्दी" },
+  { code: "bn", name: "বাংলা" },
+  { code: "ta", name: "தமிழ்" },
+  { code: "te", name: "తెలుగు" },
+  { code: "kn", name: "ಕನ್ನಡ" },
+  { code: "ml", name: "മലയാളം" },
+  { code: "mr", name: "मराठी" },
+  { code: "gu", name: "ગુજરાતી" },
+  { code: "pa", name: "ਪੰਜਾਬੀ" },
+  { code: "or", name: "ଓଡ଼ିଆ" },
+  { code: "as", name: "অসমীয়া" },
+  { code: "ur", name: "اردو" },
+];
+
+export const PERIODS: { value: string; label: string }[] = [
+  { value: "today", label: "Today" },
+  { value: "last_7_days", label: "Last 7 days" },
+  { value: "last_30_days", label: "Last 30 days" },
+  { value: "this_month", label: "This month" },
+  { value: "last_month", label: "Last month" },
+  { value: "this_quarter", label: "This quarter" },
+  { value: "this_year", label: "This year" },
+];
+
+export interface Preferences {
+  language: string;
+  default_period: string;
+  favourite_questions: string[];
+}
+
+// ---------- alerts ----------
+
+export interface Alert {
+  rule_id: string;
+  severity: "alert" | "warning" | "info";
+  title: string;
+  detail: string;
+  count: number;
+  figures: Record<string, number>;
 }

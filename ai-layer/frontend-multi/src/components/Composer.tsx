@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import { ATTACH_ACCEPT, type StagedFile } from "../lib/attachments";
 import { AttachmentTray } from "./AttachmentTray";
 
@@ -12,15 +12,23 @@ interface Props {
   /** Files were picked or dropped: they upload in the background; no turn starts. */
   onStage: (files: File[]) => void;
   onUnstage: (localId: string) => void;
+  /** Puts text in the box without sending it (a new id each time, so the same text can be set again). */
+  prefill?: { id: number; text: string } | null;
 }
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
-export function Composer({ busy, staged, trayNotice, onSend, onStage, onUnstage }: Props) {
+export function Composer({ busy, staged, trayNotice, onSend, onStage, onUnstage, prefill }: Props) {
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setText(prefill.text);
+    box.current?.focus();
+  }, [prefill]);
 
   const uploading = staged.some((f) => f.state === "uploading");
   const canSend = !busy && !uploading && (text.trim() !== "" || staged.some((f) => f.state === "ready"));

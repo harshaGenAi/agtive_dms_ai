@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { fetchTools } from "../api/client";
+import { useAlerts } from "../hooks/useAlerts";
+import { useConversations } from "../hooks/useConversations";
+import { usePreferences } from "../hooks/usePreferences";
+import { useReports } from "../hooks/useReports";
 import type { ToolInfo } from "../api/types";
 import { useChat } from "../hooks/useChat";
 import type { Panel } from "../hooks/useSessions";
 import { accentFor, initials } from "../lib/roles";
 import { FALLBACK_SUGGESTIONS, suggestionsFor } from "../lib/suggestions";
+import { AlertsBell } from "./AlertsBell";
 import { Composer } from "./Composer";
 import { FollowUps } from "./FollowUps";
+import { HistoryDrawer } from "./HistoryDrawer";
 import { MessageList } from "./MessageList";
+import { SettingsPopover } from "./SettingsPopover";
 import { Suggestions } from "./Suggestions";
 import { ToolsDrawer } from "./ToolsDrawer";
 
@@ -28,10 +35,24 @@ function firstName(username: string): string {
 
 export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
   const root = useRef<HTMLElement>(null);
-  const { messages, busy, send, sendText, retry, reset, staged, trayNotice, stage, unstage, confirm, cancel, approveEdits, rejectEdits, download } = useChat(
+  // The language the user picked in this session; without a pick the server uses the saved preference.
+  const [language, setLanguage] = useState<string | null>(null);
+  const { messages, busy, sessionId, open, send, sendText, retry, reset, staged, trayNotice, stage, unstage, confirm, cancel, approveEdits, rejectEdits, download } = useChat(
     panel.accessToken,
     onClose,
+    language,
   );
+  // A stable function: the data hooks refetch when their inputs change, and onClose is a new function every render.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const onUnauthorized = useCallback(() => closeRef.current(), []);
+  const conversations = useConversations(panel.accessToken, onUnauthorized);
+  const historyOn = conversations.available === true;
+  const reports = useReports(panel.accessToken, historyOn, onUnauthorized);
+  const preferences = usePreferences(panel.accessToken, historyOn, onUnauthorized);
+  const alerts = useAlerts(panel.accessToken, view === "full", onUnauthorized);
+  const [prefill, setPrefill] = useState<{ id: number; text: string } | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
   const [starters, setStarters] = useState<string[]>(FALLBACK_SUGGESTIONS);
   const [tools, setTools] = useState<ToolInfo[] | null>(null);
   const [showTools, setShowTools] = useState(false);
@@ -69,7 +90,15 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
   const empty = messages.length === 0;
   const last = messages[messages.length - 1];
   const followups = !busy && last?.role === "assistant" && last.status === "done" ? (last.followups ?? []) : [];
-  const picker = <Suggestions questions={starters} onPick={sendText} />;
+  const favourites = preferences.prefs?.favourite_questions ?? [];
+  const picker = (
+    <Suggestions
+      questions={starters}
+      onPick={sendText}
+      favourites={favourites}
+      onRemoveFavourite={(q) => void preferences.save({ favourite_questions: favourites.filter((f) => f !== q) })}
+    />
+  );
 
   return (
     <section ref={root} className={`panel ${view}`} id={`panel-${panel.id}`} style={style} hidden={view === "hidden"} tabIndex={-1} aria-label={`${panel.username}, ${panel.role}`}>
@@ -89,6 +118,16 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
               <button type="button" className="ghost small" onClick={() => setShowTools((s) => !s)} disabled={!tools} aria-pressed={showTools}>
                 {showTools ? "Hide tools" : "Tools"}
               </button>
+              {historyOn && (
+                <button type="button" className="ghost small" onClick={() => {
+                    if (!showHistory) void conversations.refresh();
+                    setShowHistory((s) => !s);
+                  }} aria-pressed={showHistory}>
+                  History
+                </button>
+              )}
+              <AlertsBell alerts={alerts.alerts} error={alerts.error} canHide={historyOn} onHide={alerts.hide} onAsk={(text) => setPrefill({ id: (prefill?.id ?? 0) + 1, text })} />
+              <SettingsPopover prefs={preferences.prefs} language={language} error={preferences.error} onLanguage={setLanguage} onSave={preferences.save} />
               <button type="button" className="ghost small" onClick={reset} disabled={empty && !busy && staged.length === 0}>
                 New chat
               </button>
@@ -118,12 +157,28 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
               picker
             )
           ) : (
-            <MessageList messages={messages} busy={busy} onRetry={retry} onConfirm={confirm} onCancel={cancel} onApprove={approveEdits} onReject={rejectEdits} onDownload={download} />
+            <MessageList messages={messages} busy={busy} onRetry={retry} onConfirm={confirm} onCancel={cancel} onApprove={approveEdits} onReject={rejectEdits} onDownload={download}
+              answerBase={{ token: panel.accessToken, sessionId, historyOn, onUnauthorized, onSaved: () => void reports.refresh() }}
+            />
           )}
           <FollowUps questions={followups} onPick={sendText} />
-          <Composer busy={busy} staged={staged} trayNotice={trayNotice} onSend={send} onStage={stage} onUnstage={unstage} />
+          <Composer busy={busy} staged={staged} trayNotice={trayNotice} onSend={send} onStage={stage} onUnstage={unstage} prefill={prefill} />
           {full && <p className="keys">Enter to send. Shift+Enter for a new line.</p>}
         </div>
+        {full && showHistory && historyOn && (
+          <HistoryDrawer
+            token={panel.accessToken}
+            conversations={conversations}
+            reports={reports}
+            currentId={sessionId}
+            onOpen={(conv) => {
+              open(conv);
+              void conversations.refresh();
+            }}
+            onUnauthorized={onUnauthorized}
+            onClose={() => setShowHistory(false)}
+          />
+        )}
         {full && showTools && tools && <ToolsDrawer tools={tools} onClose={() => setShowTools(false)} />}
       </div>
     </section>

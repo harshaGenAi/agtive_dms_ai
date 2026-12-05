@@ -28,7 +28,7 @@ export default defineConfig({
   plugins: [react(), savedAccounts()],
   server: {
     port: 5174,
-    proxy: { "/auth": API, "/chat": API, "/tools": API, "/health": API },
+    proxy: Object.fromEntries(["/auth", "/chat", "/tools", "/health", "/conversations", "/feedback", "/export", "/reports", "/preferences", "/alerts", "/usage"].map((p) => [p, API])),
   },
   build: { outDir: "dist", sourcemap: false },
 });

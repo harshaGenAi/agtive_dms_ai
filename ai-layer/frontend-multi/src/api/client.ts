@@ -1,10 +1,18 @@
 import { readSse } from "./sse";
 import { ApiError, type ChatResult, type FileRef, type Session, type StreamHandlers, type ToolInfo, type UploadedFile } from "./types";
 
-async function errorOf(r: Response): Promise<ApiError> {
+export async function errorOf(r: Response): Promise<ApiError> {
   const body = await r.json().catch(() => ({}));
   // `detail` is a string, except for validation errors (a list or object): never show that raw.
-  return new ApiError(typeof body.detail === "string" && body.detail ? body.detail : `Request failed (${r.status})`, r.status);
+  const detail = typeof body.detail === "string" && body.detail ? body.detail : "";
+  if (r.status === 429) {
+    // A per-minute limit sends Retry-After; the daily limit does not and explains itself in the body.
+    const wait = Number(r.headers.get("Retry-After"));
+    if (Number.isFinite(wait) && wait > 0) return new ApiError(`You are asking too fast, try again in ${Math.ceil(wait)} seconds.`, 429);
+    return new ApiError(detail || "You are asking too fast, please try again in a moment.", 429);
+  }
+  if (r.status === 409) return new ApiError(detail || "Your previous request is still running. Please try again in a moment.", 409);
+  return new ApiError(detail || `Request failed (${r.status})`, r.status);
 }
 
 export async function login(email: string, password: string): Promise<Session> {
@@ -32,11 +40,13 @@ export async function streamChat(
   handlers: StreamHandlers,
   signal?: AbortSignal,
   fileIds: string[] = [],
+  language?: string | null,
 ): Promise<ChatResult> {
+  // Streams are never retried by the client, so no Idempotency-Key is sent. `language` only when the user picked one.
   const r = await fetch("/chat/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ message, session_id: sessionId, file_ids: fileIds }),
+    body: JSON.stringify({ message, session_id: sessionId, file_ids: fileIds, ...(language ? { language } : {}) }),
     signal,
   });
   if (!r.ok || !r.body) throw await errorOf(r);
