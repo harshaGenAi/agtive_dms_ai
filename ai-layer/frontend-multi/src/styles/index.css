@@ -348,3 +348,11 @@ button.danger { color: var(--err); border-color: var(--err); }
 .run { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
 .run-result pre { margin: 4px 0 0; padding: 6px; max-height: 200px; overflow: auto; font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; }
 .tools.history .table-wrap { max-height: 200px; }
+
+.usage { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+.usage table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.usage th, .usage td { padding: 3px 0; text-align: right; font-weight: 400; }
+.usage th:first-child, .usage thead th:first-child { text-align: left; }
+.usage thead th { color: var(--mute); }
+.usage tbody tr { border-top: 1px solid var(--line); }
+.usage progress { width: 100%; height: 8px; }

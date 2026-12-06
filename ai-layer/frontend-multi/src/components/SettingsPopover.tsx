@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePopover } from "../hooks/usePopover";
-import { LANGUAGES, PERIODS, type Preferences } from "../api/types";
+import { LANGUAGES, PERIODS, type Preferences, type Usage } from "../api/types";
+import { UsageSummary } from "./UsageSummary";
 
 interface Props {
   /** Null when preferences are not available (history is off). */
@@ -8,6 +9,9 @@ interface Props {
   /** The language picked in this session, if any. */
   language: string | null;
   error: string | null;
+  /** The caller's own usage; null until loaded (and when history is off). */
+  usage: Usage | null;
+  usageError: string | null;
   onLanguage: (code: string) => void;
   onSave: (patch: Partial<Preferences>) => Promise<string | null>;
 }
@@ -15,7 +19,7 @@ interface Props {
 const MAX_FAVOURITES = 10;
 
 /** Language, default period and favourite questions. */
-export function SettingsPopover({ prefs, language, error, onLanguage, onSave }: Props) {
+export function SettingsPopover({ prefs, language, error, usage, usageError, onLanguage, onSave }: Props) {
   const { open, toggle, ref } = usePopover();
   const [draft, setDraft] = useState("");
 
@@ -93,6 +97,7 @@ export function SettingsPopover({ prefs, language, error, onLanguage, onSave }: 
           ) : (
             <p className="mute">The default period and favourite questions are saved with the chat history, which is not set up here. The language applies to this session only.</p>
           )}
+          {prefs && <UsageSummary usage={usage} error={usageError} />}
           {error && <p className="error" role="alert">{error}</p>}
         </div>
       )}

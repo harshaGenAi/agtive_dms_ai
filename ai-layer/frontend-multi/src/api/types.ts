@@ -263,3 +263,21 @@ export interface Alert {
   count: number;
   figures: Record<string, number>;
 }
+
+// ---------- usage ----------
+
+export interface UsageWindow {
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+}
+
+export interface Usage {
+  today: UsageWindow;
+  last_7_days: UsageWindow;
+  last_30_days: UsageWindow;
+  top_tools: { tool: string; calls: number }[];
+  /** Tokens one user may use per day; 0 = no limit. */
+  daily_token_quota: number;
+}

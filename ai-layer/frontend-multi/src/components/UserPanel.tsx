@@ -3,6 +3,7 @@ import { fetchTools } from "../api/client";
 import { useAlerts } from "../hooks/useAlerts";
 import { useConversations } from "../hooks/useConversations";
 import { usePreferences } from "../hooks/usePreferences";
+import { useUsage } from "../hooks/useUsage";
 import { useReports } from "../hooks/useReports";
 import type { ToolInfo } from "../api/types";
 import { useChat } from "../hooks/useChat";
@@ -50,6 +51,7 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
   const historyOn = conversations.available === true;
   const reports = useReports(panel.accessToken, historyOn, onUnauthorized);
   const preferences = usePreferences(panel.accessToken, historyOn, onUnauthorized);
+  const usage = useUsage(panel.accessToken, historyOn && view === "full", onUnauthorized);
   const alerts = useAlerts(panel.accessToken, view === "full", onUnauthorized);
   const [prefill, setPrefill] = useState<{ id: number; text: string } | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -127,7 +129,7 @@ export function UserPanel({ panel, onClose, onOpen, broadcast, view }: Props) {
                 </button>
               )}
               <AlertsBell alerts={alerts.alerts} error={alerts.error} canHide={historyOn} onHide={alerts.hide} onAsk={(text) => setPrefill({ id: (prefill?.id ?? 0) + 1, text })} />
-              <SettingsPopover prefs={preferences.prefs} language={language} error={preferences.error} onLanguage={setLanguage} onSave={preferences.save} />
+              <SettingsPopover prefs={preferences.prefs} language={language} error={preferences.error} usage={usage.usage} usageError={usage.error} onLanguage={setLanguage} onSave={preferences.save} />
               <button type="button" className="ghost small" onClick={reset} disabled={empty && !busy && staged.length === 0}>
                 New chat
               </button>

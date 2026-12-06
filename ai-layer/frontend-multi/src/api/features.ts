@@ -1,5 +1,5 @@
 import { errorOf } from "./client";
-import type { Alert, Conversation, ConversationSummary, ExportFormat, Preferences, Rating, ReportRun, ReportSummary } from "./types";
+import type { Alert, Conversation, Usage, ConversationSummary, ExportFormat, Preferences, Rating, ReportRun, ReportSummary } from "./types";
 
 const headers = (token: string, json = false): Record<string, string> => ({ Authorization: `Bearer ${token}`, ...(json ? { "Content-Type": "application/json" } : {}) });
 
@@ -85,3 +85,8 @@ export const snoozeAlert = (token: string, ruleId: string, days: number) =>
   call<{ hidden_until: string }>(token, `/alerts/${encodeURIComponent(ruleId)}/snooze`, { method: "POST", body: { days } });
 
 export const dismissAlert = (token: string, ruleId: string) => call<{ hidden_until: string }>(token, `/alerts/${encodeURIComponent(ruleId)}/dismiss`, { method: "POST" });
+
+// ----- usage -----
+
+/** The caller's own token use (503 when the service has no database). */
+export const myUsage = (token: string, signal?: AbortSignal) => call<Usage>(token, "/usage/me", { signal });
