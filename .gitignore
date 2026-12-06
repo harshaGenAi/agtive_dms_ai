@@ -34,6 +34,12 @@ Thumbs.db
 .vscode/
 .idea/
 
+.postman
+postman
+sample_uploads
+ai-layer/ai_layer.zip
+
+
 # Screenshots from the web app walkthrough (local only)
 ai-layer/walkthrough-screenshots/
 .playwright-mcp/

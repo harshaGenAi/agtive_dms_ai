@@ -27,8 +27,8 @@ export function AddUserForm({ onAdd }: Props) {
 
   return (
     <form className="add-user" onSubmit={submit}>
-      <input type="email" placeholder="Email" aria-label="Email" autoComplete="off" required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <input type="password" placeholder="Password" aria-label="Password" autoComplete="off" required value={password} onChange={(e) => setPassword(e.target.value)} />
+      <input type="email" placeholder="Email" aria-label="Email" autoComplete="off" name="add-user-email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input type="password" placeholder="Password" aria-label="Password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       <button className="secondary wide" type="submit" disabled={busy}>
         {busy ? "Adding…" : "Add user"}
       </button>
