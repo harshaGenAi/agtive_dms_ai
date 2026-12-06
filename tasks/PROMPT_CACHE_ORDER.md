@@ -3,6 +3,17 @@
 Written 2026-12-06. Goal: cut input tokens and latency by keeping the start of every model request byte-identical
 between calls, so a provider that caches prefixes can reuse it. Nothing here is implemented.
 
+## Update 2026-12-06: tool routing changes the picture
+
+`TOOL_ROUTING` (app/chat/tool_router.py, on by default) now offers only the 5 to 16 tools that match the question, and
+`app/chat/tool_schema.py` shrinks each definition. On the 59 live order questions input tokens fell from 5.69M to 1.20M
+(-79%) with the same pass rate. Two consequences for this plan:
+
+- The tool list now differs between questions, so it no longer sits in a shared cached prefix. With about 4k tokens of
+  tools instead of 20k, caching is worth less. Re-measure the tokens per question before building any of this.
+- If caching is still wanted, steps 2 and 3 below (move date, language, focus out of the system message; portal-neutral
+  system text) still help the system prompt itself, which is now the larger fixed part.
+
 ## The rule
 
 A prefix cache matches from the first token and stops at the first difference. So the request is ordered from

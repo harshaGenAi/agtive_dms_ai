@@ -19,6 +19,8 @@ from langchain_core.runnables import Runnable
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool
 
+from app.chat.tool_router import route as route_tools
+from app.chat.tool_schema import compact_tool
 from tools import tools_for
 from tools.files import file_tools_for
 
@@ -142,8 +144,8 @@ def bind_tools_for_turn(llm: BaseChatModel, tools: list[BaseTool], calls_used: i
     if not tools:
         return llm
     if calls_used < settings.MAX_TOOL_CALLS:
-        return llm.bind_tools(tools)
-    return llm.bind_tools(tools, tool_choice="none")
+        return llm.bind_tools([compact_tool(t) for t in tools])
+    return llm.bind_tools([compact_tool(t) for t in tools], tool_choice="none")
 
 
 # --- running the tools the model asked for -----------------------------------------------------
@@ -289,6 +291,10 @@ class ChatEngine:
                       focus: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
         tools = self._tools(ctx)
         by_name = {t.name: t for t in tools}  # only tools this user may use can execute
+        if settings.TOOL_ROUTING:  # the model is shown the matching ones; `by_name` still holds them all
+            before = [turn["content"] for turn in history if turn["role"] == "user"]
+            tools = route_tools(tools, question, before[-1] if before else "")
+            logger.info("tools_routed", extra={"offered": len(tools), "allowed": len(by_name)})
         # `configurable` carries the user, HTTP client and file store to the tools and is never traced.
         config = {"configurable": {"user_ctx": ctx, "http": self.http, "files": self.files, "cache": self.cache,
                                    "flight": self.flight, "gate": self.gate}, "callbacks": callbacks}

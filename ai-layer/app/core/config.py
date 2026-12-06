@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     FALLBACK_UPLOAD_LIMIT_MB: int = 10
     MAX_READ_ROWS: int = 25
     MAX_EDITS_PER_PROPOSAL: int = 50
+    # Offer the model only the tools that match the question (app/chat/tool_router.py): far fewer input tokens per call.
+    # A question with no clear match still gets every tool.
+    TOOL_ROUTING: bool = True
     TEMPLATE_CACHE_SECONDS: int = 3600
     # Chat sessions. Empty REDIS_URL keeps them in memory (lost on restart, not shared between workers).
     REDIS_URL: str = ""
