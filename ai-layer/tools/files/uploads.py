@@ -270,6 +270,7 @@ async def _upload_now(config: RunnableConfig, kind: str, path: str, file_field: 
     # (the duplicate card), whatever override_duplicate says.
     prev_consumed, prev_unknown, prev_confirmed = f.consumed, f.outcome_unknown, f.confirmed
     f.consumed, f.outcome_unknown, f.confirmed = True, False, False
+    f.sends += 1
     logger.info("bulk_upload_sent", extra={"kind": kind, "size": len(f.content)})
     try:
         body = await post_multipart(ctx, http, path, files, data=form)
@@ -277,6 +278,7 @@ async def _upload_now(config: RunnableConfig, kind: str, path: str, file_field: 
         if 400 <= e.status < 500:
             # the backend rejected the request outright: nothing was saved, the user may try again
             f.consumed, f.outcome_unknown, f.confirmed = prev_consumed, prev_unknown, prev_confirmed
+            f.sends -= 1
             msg = e.message + (f" The system said: {e.detail}" if e.detail else "")
             return _fail(msg, source)
         # timeout / lost connection (0), 5xx after the request reached a server, unreadable 2xx

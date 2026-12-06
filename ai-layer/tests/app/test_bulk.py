@@ -4,7 +4,7 @@ import asyncio
 import httpx
 import pytest
 
-from app.files.bulk import LOOKUP_PATHS, BulkOutcome, RowError, explain, parse_outcome, valid_values
+from app.files.bulk import LOOKUP_PATHS, BulkOutcome, RowError, explain, parse_outcome, scrub, valid_values
 from app.session.context import UserContext
 
 CTX = UserContext(token="user-token-123", org_id="o1", org_type="PARTNER")
@@ -256,3 +256,21 @@ def test_saved_is_derived_from_created_when_success_count_is_missing():
     assert out.saved == 2 and out.total == 2
     # an explicit success count always wins
     assert parse_outcome("dealers", {"success": 1, "failed": 0, "created": [{}, {}]}).saved == 1
+
+
+# --- the scrubber: personal numbers typed in the ways people really type them ---
+@pytest.mark.parametrize("text", [
+    "abcde1234f", "ABCDE1234F", "AbCdE1234f",                      # PAN in any letter case
+    "9876543210", "98765 43210", "98765-43210", "987 654 3210",    # mobile with separators
+    "+91 98765 43210", "+91-98765-43210", "91 9876543210",
+    "123456789012", "1234 5678 9012", "1234-5678-9012",            # Aadhaar
+    "27aapfu0939f1zv", "27AAPFU0939F1ZV",                          # GST
+])
+def test_scrub_masks_personal_numbers_however_they_are_written(text):
+    out = scrub(f"value {text} end")
+    assert "*" in out and text not in out
+
+
+def test_scrub_leaves_ordinary_numbers_and_words_alone():
+    for text in ("Order SO-2026-00395 for 12 bags", "Total 94,500.50 on 06 Dec 2026", "quantity 250 kg", "PIN 560001"):
+        assert scrub(text) == text

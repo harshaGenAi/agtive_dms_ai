@@ -303,7 +303,7 @@ class ChatEngine:
         if file_ids:
             logger.info("chat_attachments", extra={"user_id": ctx.user_id, "file_ids": [f.file_id for f in attached],
                                                    "missing": len(set(file_ids)) - len(attached)})
-        consumed_before = {f.file_id for f in attached if f.consumed}
+        sends_before = {f.file_id: f.sends for f in attached}
         messages = build_messages(ctx, history, f"{block}\n\n{question}" if block else question,
                                   uploads=self._can_upload(ctx) or bool(file_ids), language=language, focus=focus)
         sources: list[dict[str, Any]] = []
@@ -350,7 +350,8 @@ class ChatEngine:
                 logger.warning("tool_budget_ignored", extra={"user_id": ctx.user_id, "calls": calls})
             if not ai.tool_calls or over_budget:
                 answer, followups = split_followups(ai.text or "")
-                uploaded_now = {f.file_id for f in attached if f.consumed} - consumed_before
+                # sent this turn, including a file that was already uploaded and went again (its `consumed` did not change)
+                uploaded_now = {f.file_id for f in attached if f.sends > sends_before.get(f.file_id, 0)}
                 cards = confirm_cards(attached, self.files, ctx.user_id, uploaded_now)
                 keys = {(c["type"], c["file_id"]) for c in cards}
                 cards += [c for c in collect_cards(messages, self.files, ctx.user_id)

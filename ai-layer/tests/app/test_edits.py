@@ -274,6 +274,14 @@ def test_canonical_equal_lookup_edit_is_rejected():
     assert acc == [] and len(rej) == 1
 
 
+def test_a_guess_at_a_protected_value_does_not_say_whether_it_is_right():
+    """The same rejection whether or not the guess equals the real PAN, so it cannot be probed one guess at a time."""
+    sheet = parse_sheet(_csv(["Organization Name", "PAN"], [["Acme", "ABCDE1234F"]]), "d.csv")
+    right = ed.validate_edits("dealers", sheet, [{"row": 2, "column": "PAN", "new": "ABCDE1234F"}], {})[1]
+    wrong = ed.validate_edits("dealers", sheet, [{"row": 2, "column": "PAN", "new": "ZZZZZ9999Z"}], {})[1]
+    assert right[0]["reason"] == wrong[0]["reason"] == ed.BLOCKED_REASON
+
+
 @pytest.mark.parametrize("fmt", ["csv", "xlsx"])
 def test_apply_edits_raises_for_missing_row_or_column(fmt):
     data = _csv(["A", "B"], [["x", "y"]]) if fmt == "csv" else _xlsx(["A", "B"], [["x", "y"]])

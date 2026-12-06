@@ -37,6 +37,7 @@ class StoredFile:
     inspection: dict | None = None
     confirmed: bool = False
     consumed: bool = False
+    sends: int = 0  # how many times this file was sent to the backend (a re-upload leaves `consumed` as it was)
     outcome_unknown: bool = False
     source_id: str | None = None
     row_map: dict[int, int] = field(default_factory=dict)

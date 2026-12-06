@@ -144,9 +144,8 @@ def validate_edits(
             reject("This column name appears more than once")
             continue
         old = row.values.get(column, "")
-        if new == old:
-            reject("The new value is the same as the current value")
-            continue
+        # (an unchanged value is rejected below, after the blocked-column check: otherwise "same as the current value"
+        # would tell the model whether a guess at a protected value such as a PAN is right)
         if (row_no, column) in seen:
             reject("This cell already has a proposed edit")
             continue

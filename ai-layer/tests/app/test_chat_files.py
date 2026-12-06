@@ -360,6 +360,40 @@ def test_system_prompt_no_longer_says_read_only_and_mentions_upload_rules():
 
 
 # --- end to end -----------------------------------------------------------------------------------
+def test_a_file_uploaded_again_this_turn_gets_no_upload_again_card():
+    store = new_store()
+    f = attach(store)
+    f.consumed = True      # uploaded in an earlier turn
+    f.confirmed = True     # the user pressed the button on the "upload again" card
+
+    def backend(req):
+        if req.url.path.endswith("/partner/products/bulk-upload"):
+            return httpx.Response(200, json={"code": 200, "data": {"success": 3, "failed": 0, "total": 3,
+                                                                    "warnings": [], "errors": []}})
+        return ok_handler(req)
+
+    res, _ = run_files(PARTNER, [ask_tools(("bulk_upload_products", {"file_id": f.file_id, "override_duplicate": True})),
+                                 AIMessage("3 rows saved.")],
+                       store, [f.file_id], question="upload it again", handler=backend)
+    assert f.sends == 1 and res["sources"][0]["ok"] is True
+    assert res["cards"] == []  # it just went again: do not offer the same button straight away
+
+
+def test_a_rejected_upload_does_not_count_as_sent():
+    store = new_store()
+    f = attach(store)
+    f.confirmed = True
+
+    def backend(req):
+        if req.url.path.endswith("/partner/products/bulk-upload"):
+            return httpx.Response(422, json={"detail": "bad sheet"})
+        return ok_handler(req)
+
+    res, _ = run_files(PARTNER, [ask_tools(("bulk_upload_products", {"file_id": f.file_id})), AIMessage("it was refused")],
+                       store, [f.file_id], question="upload it", handler=backend)
+    assert f.sends == 0 and f.consumed is False  # nothing was saved: the plain card may come back
+
+
 def test_end_to_end_with_fake_model():
     store = new_store()
     f = attach(store)

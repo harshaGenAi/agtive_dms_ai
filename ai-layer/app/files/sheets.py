@@ -20,6 +20,9 @@ MATCH_GAP = 0.2
 MAX_DATA_ROWS = 10_000
 MAX_COLUMNS = 200
 MAX_BLANK_RUN = 1_000  # stop after this many consecutive blank rows (styled empty rows at the end)
+MAX_HEADER_CHARS = 100  # a column name longer than this is not a column name: it would reach the model as a row key
+HEADER_TOO_LONG = (f"A column name in the first row is longer than {MAX_HEADER_CHARS} characters. "
+                   "Column names must be short labels: check that row 1 holds the headers.")
 TOO_BIG = (f"The sheet is too large: at most {MAX_DATA_ROWS:,} data rows and {MAX_COLUMNS} columns "
            "can be checked here. Split it into smaller files.")
 
@@ -71,6 +74,8 @@ def _build(raw_rows: Iterable[Iterable[Any]], fmt: str, sheet_name: str | None) 
                 cells.pop()
             if len(cells) > MAX_COLUMNS:
                 raise SheetError(TOO_BIG)
+            if any(len(c) > MAX_HEADER_CHARS for c in cells):
+                raise SheetError(HEADER_TOO_LONG)
             headers = cells
             blank_header = not any(cells)
             if blank_header:

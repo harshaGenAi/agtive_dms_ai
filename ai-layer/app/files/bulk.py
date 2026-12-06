@@ -52,10 +52,12 @@ class BulkOutcome:
 
 
 _EMAIL = re.compile(r"[^\s'\"<>@]+@[^\s'\"<>]+")
-_MOBILE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?\d{10}(?!\d)")
-_AADHAAR = re.compile(r"(?<!\d)\d{4}\s?\d{4}\s?\d{4}(?!\d)")
-_GST = re.compile(r"\b\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]\b")
-_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
+# People type these with spaces or hyphens ("98765 43210", "1234-5678-9012") and in any letter case ("abcde1234f").
+_SEP = r"[\s-]?"
+_MOBILE = re.compile(r"(?<!\d)(?:\+?91" + _SEP + r")?\d(?:" + _SEP + r"\d){9}(?!\d)")
+_AADHAAR = re.compile(r"(?<!\d)\d{4}" + _SEP + r"\d{4}" + _SEP + r"\d{4}(?!\d)")
+_GST = re.compile(r"\b\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]\b", re.I)
+_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b", re.I)
 
 
 def scrub(text: str) -> str:
