@@ -141,6 +141,8 @@ def _build_working_copy(store: FileStore, owner: str, f: StoredFile,
     # working row i (header is row 1) -> the row in the user's ORIGINAL file
     w.row_map = {i: f.row_map.get(n, n) for i, n in enumerate(kept, start=2)}
     w.inspection = copy.deepcopy(f.inspection)
+    if w.inspection:  # the same checks, but it holds only the failed rows (the card shows this count)
+        w.inspection.update(rows=len(kept), empty_rows=0)
     w.confirmed = False
     return w, None
 

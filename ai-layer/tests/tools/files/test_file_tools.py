@@ -242,7 +242,8 @@ def test_partial_success_returns_counts_errors_with_explanations_and_a_working_f
     w = store.get("u1", content["working_file_id"])
     assert w.kind == "working" and w.source_id == f.file_id and w.confirmed is False
     assert w.row_map == {2: 3, 3: 4}
-    assert w.inspection == f.inspection and w.inspection is not f.inspection
+    # the same checks as the original, but the row count is the working copy's own (the confirm card shows it)
+    assert w.inspection == {**f.inspection, "rows": 2, "empty_rows": 0} and w.inspection is not f.inspection
     sheet = parse_sheet(w.content, w.name)
     assert sheet.headers == ["Product Name", "UOM"]
     assert [r.values["Product Name"] for r in sheet.rows] == ["B", "C"]
